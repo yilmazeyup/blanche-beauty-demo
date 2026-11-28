@@ -62,7 +62,9 @@ preview) the panel never connects. `?api=local` points the website, app and pane
 apps/app/          the member app (Expo SDK 58, Expo Router), also exported for the web
 apps/admin/        the admin panel (Vite, React, Three.js)
 packages/shared/   languages (nl, en, ar, fr, de, it), formatting, and the studio's data and texts
-site/              the demo site's start page, the studio's website (site/website/) and the help page (site/hulp/)
+site/              the demo site's start page, the studio's website (site/website/), the help page (site/hulp/) and the
+                   Instagram proposal (site/instagram/)
+marketing/         Instagram for Blanche: marketing/instagram/build.mjs renders it into site/instagram/
 scripts/           builds and serves the demo site the way GitHub Pages publishes it
 ```
 
@@ -96,6 +98,26 @@ blanche.savastana.com (`SITE_BASE=/folder` serves it under a folder). For work o
 show at once: `rm -rf _site/website && ln -s ../site/website _site/website`.
 
 Every push to `main` builds the site and publishes it (`.github/workflows/pages.yml`).
+
+## Instagram
+
+https://blanche.savastana.com/instagram/ is a proposal for the studio's Instagram in December 2026, after Hawin's
+references: Blanche UK's calm grid of the studio's own work, and MECCA's playful choices and colours. It has:
+- twelve feed posts, photo and type in turn, so the grid reads as a checkerboard;
+- covers in one style for every highlight;
+- stories for the new highlights (prices, gift card, info) and for Uden;
+- the bio, with Dutch captions and alt texts for every post.
+
+Notes on the page say what the studio still has to confirm, such as the gift card amounts and photos that were posted
+before.
+
+`node --experimental-websocket marketing/instagram/build.mjs` renders the images with Chrome. They are made from
+Blanche's own photos (the Blanche Beauty part of the photo credits) in the website's fonts and colours. Prices come from
+`site/website/data/catalog.json`. The script writes `site/instagram/`: the page, `teksten.txt` and a zip of everything.
+
+Pass a file prefix (`08`, `hoogtepunt`, `verhaal`) to render only those images. The script checks each layout and warns
+about text near an edge, under Instagram's bars in a story, or running into the footer. The images are committed,
+because the Pages build does not run Chrome.
 
 ## Languages
 

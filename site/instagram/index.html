@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Instagram · Blanche Beauty</title>
+<meta name="description" content="Voorstel voor de Instagram van Blanche Beauty in december 2026: twaalf posts, hoogtepunten en bio.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="../app/favicon.ico">
+<style>
+@font-face{font-family:'Instrument Serif';src:url('../website/fonts/InstrumentSerif_400Regular.ttf');font-display:swap;}
+@font-face{font-family:'Instrument Serif';src:url('../website/fonts/InstrumentSerif_400Regular_Italic.ttf');font-display:swap;font-style:italic;}
+@font-face{font-family:'Pinyon Script';src:url('../website/fonts/PinyonScript_400Regular.ttf');font-display:swap;}
+@font-face{font-family:'Bricolage Grotesque';src:url('../website/fonts/BricolageGrotesque_400Regular.ttf');font-display:swap;font-weight:400;}
+@font-face{font-family:'Bricolage Grotesque';src:url('../website/fonts/BricolageGrotesque_600SemiBold.ttf');font-display:swap;font-weight:600;}
+@font-face{font-family:'Bricolage Grotesque';src:url('../website/fonts/BricolageGrotesque_700Bold.ttf');font-display:swap;font-weight:700;}
+:root{--paper:#fff;--chalk:#f6f4f8;--ink:#141114;--ink-soft:#3a333e;--muted:#776f7e;--line:#eeeaf2;--line-strong:#dcd5e3;
+  --cherry:#d81e47;--cherry-soft:#ffe3ea;--lilac:#6f4fe8;--honey:#b86e0f;--gutter:clamp(16px,4vw,64px)}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{background:var(--paper);color:var(--ink);font:400 17px/1.55 'Bricolage Grotesque',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+em{font-family:'Instrument Serif',serif;font-style:italic;color:var(--cherry);font-weight:400}
+a{color:inherit}
+img{display:block;max-width:100%}
+.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:18px;padding:14px var(--gutter);background:rgba(255,255,255,.94);
+  backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.brand{display:inline-flex;flex-direction:column;align-items:center;line-height:1;text-decoration:none}
+.brand .script{font:400 38px/.95 'Pinyon Script',cursive;padding:0 6px}
+.brand .beauty{font:400 10px/1 'Instrument Serif',serif;letter-spacing:5px;margin-left:5px}
+.top .tag{font:600 13px/1 'Bricolage Grotesque';letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.top .dl{margin-left:auto}
+.sticker{display:inline-flex;align-items:center;gap:8px;background:var(--paper);color:var(--ink);border:2px solid var(--ink);border-radius:12px;
+  box-shadow:2px 3px 0 var(--ink);padding:9px 14px 8px;font:700 13px/1 'Bricolage Grotesque';letter-spacing:.1em;text-transform:uppercase;
+  text-decoration:none;cursor:pointer;white-space:nowrap}
+.sticker.fill{background:var(--cherry);color:#fff}
+.sticker:active{transform:translate(2px,3px);box-shadow:none}
+h1,h2{font-family:'Instrument Serif',serif;font-weight:400;letter-spacing:-.02em;line-height:.95}
+h1{font-size:clamp(52px,7vw,104px)}
+h2{font-size:clamp(40px,5vw,72px);margin-bottom:28px}
+section{padding:56px var(--gutter)}
+section + section{border-top:1px solid var(--line)}
+.intro{display:grid;grid-template-columns:minmax(300px,420px) 1fr;gap:clamp(28px,5vw,80px);align-items:start}
+.intro .text p{max-width:62ch;margin-top:18px;color:var(--ink-soft)}
+.intro .text h3{font:600 13px/1 'Bricolage Grotesque';letter-spacing:.14em;text-transform:uppercase;margin:40px 0 14px}
+.facts{list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:28px}
+.facts li{background:var(--chalk);border-radius:18px;padding:18px 20px}
+.facts b{display:block;font:400 44px/1 'Instrument Serif',serif}
+.check{list-style:none;display:grid;gap:8px;max-width:80ch}
+.check li{padding:12px 16px;border:1px solid var(--line-strong);border-radius:14px;background:#fff}
+.check li b{font-weight:600}
+.bio{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}
+.bio pre{font:500 16px/1.5 'Bricolage Grotesque';white-space:pre-wrap;background:var(--chalk);border-radius:16px;padding:16px 18px;flex:1;min-width:260px}
+
+/* The phone: Instagram's profile with the new grid */
+.phone{background:#fff;border:2px solid var(--ink);border-radius:34px;box-shadow:4px 6px 0 var(--ink);overflow:hidden}
+.ig-head{display:flex;align-items:center;gap:16px;padding:18px 16px 10px}
+.avatar{width:76px;height:76px;border-radius:50%;border:1px solid var(--line-strong);display:grid;place-items:center;flex:none;background:#fff;overflow:hidden}
+.avatar span{font:400 19px/1 'Pinyon Script',cursive}
+.ig-name{font:700 15px/1.2 'Bricolage Grotesque'}
+.ig-bio{padding:0 16px 12px;font:400 14px/1.45 'Bricolage Grotesque';white-space:pre-wrap}
+.ig-bio a{color:#2b4a8e;text-decoration:none;font-weight:600}
+.ig-hl{display:flex;gap:12px;overflow-x:auto;padding:6px 16px 14px;scrollbar-width:none}
+.ig-hl figure{flex:none;width:64px;text-align:center}
+.ig-hl img,.covers img{aspect-ratio:1;border-radius:50%;object-fit:cover;outline:1px solid var(--line-strong);outline-offset:2px}
+.ig-hl figcaption{font:400 11px/1.2 'Bricolage Grotesque';margin-top:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ig-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;border-top:1px solid var(--line)}
+.ig-grid a{position:relative;display:block}
+.ig-grid img{width:100%;aspect-ratio:3/4;object-fit:cover}
+.ig-grid span{position:absolute;right:6px;top:6px;font:700 11px/1 'Bricolage Grotesque';background:#fff;border:1.5px solid var(--ink);border-radius:7px;padding:4px 6px}
+
+/* The posts in order */
+.posts-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,560px),1fr));gap:22px}
+.post{border:1px solid var(--line-strong);border-radius:26px;padding:18px;display:flex;flex-direction:column;gap:14px;scroll-margin-top:90px}
+.post-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.post-head .no{font:400 48px/1 'Instrument Serif',serif}
+.post-head .when{font:600 15px/1 'Bricolage Grotesque'}
+.post-head .kind{font:500 13px/1 'Bricolage Grotesque';color:var(--muted)}
+.post-head .pin{font:700 11px/1 'Bricolage Grotesque';letter-spacing:.1em;text-transform:uppercase;background:var(--cherry-soft);color:var(--cherry);
+  border-radius:999px;padding:5px 9px}
+.slides{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:4px}
+.slides a{flex:0 0 min(100%,300px);scroll-snap-align:start}
+.slides img{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:14px;border:1px solid var(--line)}
+.caption{font:400 15px/1.5 'Bricolage Grotesque';white-space:pre-wrap;background:var(--chalk);border-radius:16px;padding:14px 16px}
+.meta{font:400 13px/1.45 'Bricolage Grotesque';color:var(--muted)}
+.meta b{color:var(--ink-soft);font-weight:600}
+.note{font:500 13px/1.4 'Bricolage Grotesque';background:#fff6dc;border-radius:12px;padding:9px 12px}
+.post-actions{display:flex;gap:10px;flex-wrap:wrap}
+
+/* Highlights */
+.covers{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:22px;margin-bottom:44px}
+.covers figure{text-align:center}
+.covers figcaption{font:600 12px/1.3 'Bricolage Grotesque';letter-spacing:.08em;margin-top:10px}
+.covers figcaption small{display:block;color:var(--cherry);letter-spacing:.1em;font-size:10px}
+.stories{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:16px}
+.stories figure img{aspect-ratio:9/16;object-fit:cover;border-radius:16px;border:1px solid var(--line)}
+.stories figcaption{font:600 12px/1.3 'Bricolage Grotesque';margin-top:8px;letter-spacing:.06em}
+footer{padding:40px var(--gutter) 64px;border-top:1px solid var(--line);color:var(--muted);font-size:14px}
+footer p{max-width:90ch}
+footer p + p{margin-top:10px}
+@media (max-width:900px){.intro{grid-template-columns:1fr}.phone{position:static;max-width:440px}}
+@media (max-width:600px){.top .tag{display:none}section{padding:40px var(--gutter)}}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="../" aria-label="Blanche Beauty"><span class="script">Blanche</span><span class="beauty">BEAUTY</span></a>
+  <span class="tag">Instagram · december 2026</span>
+  <a class="sticker fill dl" href="blanche-instagram-december-2026.zip" download>Alles downloaden</a>
+</header>
+<main>
+<section class="intro">
+  <div class="phone" aria-label="Zo ziet het profiel eruit">
+    <div class="ig-head"><div class="avatar"><span>Blanche</span></div><div class="ig-name">blanchebeauty.nl</div></div>
+    <p class="ig-bio"><b>Blanche Beauty | Nijmegen</b>
+BIAB · Korean lash lift · Brow lamination
+📍 Sint Annastraat 1, Nijmegen · lash lifts ook in Uden
+Boek je moment ↓
+<a href="https://www.blanchebeauty.nl" rel="noopener">www.blanchebeauty.nl</a></p>
+    <div class="ig-hl"><figure><img src="beelden/hoogtepunt-prijzen.jpg" alt="" loading="lazy" decoding="async"><figcaption>PRIJZEN</figcaption></figure><figure><img src="beelden/hoogtepunt-biab.jpg" alt="" loading="lazy" decoding="async"><figcaption>BIAB</figcaption></figure><figure><img src="beelden/hoogtepunt-lashes.jpg" alt="" loading="lazy" decoding="async"><figcaption>LASHES</figcaption></figure><figure><img src="beelden/hoogtepunt-brows.jpg" alt="" loading="lazy" decoding="async"><figcaption>BROWS</figcaption></figure><figure><img src="beelden/hoogtepunt-pedicure.jpg" alt="" loading="lazy" decoding="async"><figcaption>PEDICURE</figcaption></figure><figure><img src="beelden/hoogtepunt-uden.jpg" alt="" loading="lazy" decoding="async"><figcaption>UDEN</figcaption></figure><figure><img src="beelden/hoogtepunt-cadeau.jpg" alt="" loading="lazy" decoding="async"><figcaption>CADEAUBON</figcaption></figure><figure><img src="beelden/hoogtepunt-info.jpg" alt="" loading="lazy" decoding="async"><figcaption>INFO</figcaption></figure><figure><img src="beelden/hoogtepunt-trends.jpg" alt="" loading="lazy" decoding="async"><figcaption>TRENDS</figcaption></figure><figure><img src="beelden/hoogtepunt-clients.jpg" alt="" loading="lazy" decoding="async"><figcaption>CLIENTS</figcaption></figure><figure><img src="beelden/hoogtepunt-products.jpg" alt="" loading="lazy" decoding="async"><figcaption>PRODUCTS</figcaption></figure><figure><img src="beelden/hoogtepunt-vacature.jpg" alt="" loading="lazy" decoding="async"><figcaption>VACATURE</figcaption></figure></div>
+    <div class="ig-grid"><a href="#post-1"><img src="beelden/01-menu-1.jpg" alt="Het menu van Blanche Beauty: nagels, wimpers en brows met hun prijzen." loading="lazy" decoding="async"><span>1 · vast</span></a><a href="#post-12"><img src="beelden/12-sparkle.jpg" alt="Hand met nude nagels met steentjes en glitter: Blanche’s Sparkle set." loading="lazy" decoding="async"><span>12</span></a><a href="#post-11"><img src="beelden/11-biab-tips-1.jpg" alt="3 tips voor je BIAB." loading="lazy" decoding="async"><span>11</span></a><a href="#post-10"><img src="beelden/10-nude.jpg" alt="Hand met natuurlijke nude BIAB-nagels." loading="lazy" decoding="async"><span>10</span></a><a href="#post-9"><img src="beelden/09-jouw-moment.jpg" alt="Twee keuzes voor je afspraak: liever rustig of gezellig kletsen." loading="lazy" decoding="async"><span>9</span></a><a href="#post-8"><img src="beelden/08-true-red.jpg" alt="Hand met dieprode, glanzende BIAB-nagels in de kleur True Red." loading="lazy" decoding="async"><span>8</span></a><a href="#post-7"><img src="beelden/07-kleuren.jpg" alt="Zes nagelkleuren voor de feestdagen: True Red, Cherry Cola, Mocha Mousse, Peony, Milk Bath, Liquid Silver." loading="lazy" decoding="async"><span>7</span></a><a href="#post-6"><img src="beelden/06-peony.jpg" alt="Hand met zachtroze BIAB-nagels in de kleur Peony." loading="lazy" decoding="async"><span>6</span></a><a href="#post-5"><img src="beelden/05-brows.jpg" alt="Twee foto’s van een brow-behandeling: de vorm wordt afgetekend, en er gaat serum op de wenkbrauwen." loading="lazy" decoding="async"><span>5</span></a><a href="#post-4"><img src="beelden/04-lash-lift.jpg" alt="Close-up van een oog met gelifte, gekrulde wimpers na een Korean lash lift." loading="lazy" decoding="async"><span>4</span></a><a href="#post-3"><img src="beelden/03-cadeaubon.jpg" alt="Cadeaubon van Blanche Beauty, in bedragen van €25 tot €100." loading="lazy" decoding="async"><span>3</span></a><a href="#post-2"><img src="beelden/02-milky.jpg" alt="Hand met melkwitte, glanzende BIAB-nagels." loading="lazy" decoding="async"><span>2</span></a></div>
+  </div>
+  <div class="text">
+    <h1>Instagram voor <em>Blanche.</em></h1>
+    <p>Een voorstel voor december, naar de voorbeelden van Blanche UK en MECCA: rustige, grote foto’s van het eigen werk, en speelse keuzes en kleuren. Alles in de stijl van Blanche zelf: de letters en kleuren van de website, stickers in plaats van iconen.</p>
+    <ul class="facts">
+      <li><b>12 posts</b>drie per week, van 1 tot en met 26 december</li>
+      <li><b>Om en om</b>een foto, dan tekst: zo wordt het raster een dambord</li>
+      <li><b>12 hoogtepunten</b>één stijl voor alle covers, drie nieuwe met verhalen</li>
+    </ul>
+    <h3>Zo plaats je ze</h3>
+    <p>Plaats nummer 1 eerst en daarna op volgorde. Kies bij elk beeld 4:5 en kopieer de tekst eronder. Zet alleen het menu vast: vastgezette posts staan altijd vooraan, en zo blijft het raster een dambord. De covers zet je bij elk hoogtepunt via Hoogtepunt bewerken › Cover bewerken.</p>
+    <h3>Nog even nakijken</h3>
+    <ul class="check"><li><b>Post 2:</b> Foto van de Blanche-pagina op pureclinics.nl.</li><li><b>Post 3:</b> Bedragen nakijken: Salonized heeft bonnen van €10 tot €150. Online kopen kan nog niet.</li><li><b>Post 4:</b> Foto uit de lash lift-post van 6 mei 2026.</li><li><b>Post 5:</b> Foto’s uit twee brow-reels van juni 2024. Ze zijn klein, daarom als twee kaartjes.</li><li><b>Post 6:</b> Deze foto stond al op Instagram (Peony, 10 september 2026).</li><li><b>Post 7:</b> De kleurnamen komen uit de kleurstudio van de demo. Pas ze aan naar de kleuren die Blanche echt heeft.</li><li><b>Post 8:</b> Deze foto stond al op Instagram (True Red, 27 november 2025).</li><li><b>Post 9:</b> Alleen plaatsen als Blanche dit echt zo doet.</li><li><b>Post 10:</b> Foto uit de Laguna-post van 8 augustus 2025.</li><li><b>Post 12:</b> Deze foto stond al op Instagram (Sparkle set, 23 mei 2026).</li></ul>
+    <h3>Bio</h3>
+    <div class="bio"><pre id="bio">Blanche Beauty | Nijmegen
+BIAB · Korean lash lift · Brow lamination
+📍 Sint Annastraat 1, Nijmegen · lash lifts ook in Uden
+Boek je moment ↓
+www.blanchebeauty.nl</pre><button class="sticker" data-copy="bio">Kopieer bio</button></div>
+  </div>
+</section>
+<section>
+  <h2>De <em>posts</em></h2>
+  <div class="posts-list"><article class="post" id="post-1">
+  <div class="post-head"><span class="no">01</span><span class="when">Dinsdag 1 december</span>
+    <span class="kind">Carrousel · 3 beelden</span><span class="pin">Vastzetten</span></div>
+  <div class="slides"><a href="beelden/01-menu-1.jpg" download><img src="beelden/01-menu-1.jpg" alt="Het menu van Blanche Beauty: nagels, wimpers en brows met hun prijzen." loading="lazy" decoding="async"></a><a href="beelden/01-menu-2.jpg" download><img src="beelden/01-menu-2.jpg" alt="Prijslijst nagels: BIAB, manicure, teennagels en nail art." loading="lazy" decoding="async"></a><a href="beelden/01-menu-3.jpg" download><img src="beelden/01-menu-3.jpg" alt="Prijslijst wimpers en brows." loading="lazy" decoding="async"></a></div>
+  <p class="caption" id="caption-1">Het menu van Blanche ✨ Nagels, wimpers en brows, met de prijs vooraf.
+
+💅 BIAB vanaf €50, manicure €25
+🫧 Korean lash lift €60, ook in Uden
+🤎 Brow lamination €50
+
+Swipe voor alles op een rij en boek via de link in bio.
+
+#blanchebeauty #biabnijmegen #koreanlashlift #browlamination #nijmegen</p>
+  <p class="meta"><b>Alt-tekst:</b> Het menu van Blanche Beauty: nagels, wimpers en brows met hun prijzen. / Prijslijst nagels: BIAB, manicure, teennagels en nail art. / Prijslijst wimpers en brows.</p>
+  
+  <div class="post-actions"><button class="sticker fill" data-copy="caption-1">Kopieer tekst</button>
+    <a class="sticker" href="beelden/01-menu-1.jpg" download>Beeld 1</a><a class="sticker" href="beelden/01-menu-2.jpg" download>Beeld 2</a><a class="sticker" href="beelden/01-menu-3.jpg" download>Beeld 3</a></div>
+</article>
+<article class="post" id="post-2">
+  <div class="post-head"><span class="no">02</span><span class="when">Donderdag 3 december</span>
+    <span class="kind">Eén beeld</span></div>
+  <div class="slides"><a href="beelden/02-milky.jpg" download><img src="beelden/02-milky.jpg" alt="Hand met melkwitte, glanzende BIAB-nagels." loading="lazy" decoding="async"></a></div>
+  <p class="caption" id="caption-2">Milky BIAB 🤍 Clean, glanzend en sterk. Altijd goed, ook tijdens de feestdagen.
+
+BIAB Nude · €50 · gaat 3 à 4 weken mee
+
+Boek via de link in bio.
+
+#biab #biabnagels #milkynails #biabnijmegen #blanchebeauty</p>
+  <p class="meta"><b>Alt-tekst:</b> Hand met melkwitte, glanzende BIAB-nagels.</p>
+  <p class="note">Foto van de Blanche-pagina op pureclinics.nl.</p>
+  <div class="post-actions"><button class="sticker fill" data-copy="caption-2">Kopieer tekst</button>
+    <a class="sticker" href="beelden/02-milky.jpg" download>Beeld</a></div>
+</article>
+<article class="post" id="post-3">
+  <div class="post-head"><span class="no">03</span><span class="when">Zaterdag 5 december</span>
+    <span class="kind">Eén beeld</span></div>
+  <div class="slides"><a href="beelden/03-cadeaubon.jpg" download><img src="beelden/03-cadeaubon.jpg" alt="Cadeaubon van Blanche Beauty, in bedragen van €25 tot €100." loading="lazy" decoding="async"></a></div>
+  <p class="caption" id="caption-3">Nog een cadeautje nodig? 🎁 Geef een moment bij Blanche cadeau, met een bon voor nagels, wimpers of brows. De ontvanger kiest zelf de behandeling en het moment.
+
+Te koop in de studio. Vragen? Stuur ons een DM.
+
+#cadeaubon #cadeautip #sinterklaas #kerstcadeau #blanchebeauty</p>
+  <p class="meta"><b>Alt-tekst:</b> Cadeaubon van Blanche Beauty, in bedragen van €25 tot €100.</p>
+  <p class="note">Bedragen nakijken: Salonized heeft bonnen van €10 tot €150. Online kopen kan nog niet.</p>
+  <div class="post-actions"><button class="sticker fill" data-copy="caption-3">Kopieer tekst</button>
+    <a class="sticker" href="beelden/03-cadeaubon.jpg" download>Beeld</a></div>
+</article>
+<article class="post" id="post-4">
+  <div class="post-head"><span class="no">04</span><span class="when">Dinsdag 8 december</span>
+    <span class="kind">Eén beeld</span></div>
+  <div class="slides"><a href="beelden/04-lash-lift.jpg" download><img src="beelden/04-lash-lift.jpg" alt="Close-up van een oog met gelifte, gekrulde wimpers na een Korean lash lift." loading="lazy" decoding="async"></a></div>
+  <p class="caption" id="caption-4">Korean lash lift 🫧 Je eigen wimpers, gelift en gekruld. Geen wimperkruller nodig tijdens de feestdagen, en het blijft 6 à 8 weken mooi.
+
+Korean lash lift · €60
+Met verven · €65
+
+In Nijmegen én in Uden 📍
+
+#koreanlashlift #lashlift #lashliftnijmegen #lashliftuden #blanchebeauty</p>
+  <p class="meta"><b>Alt-tekst:</b> Close-up van een oog met gelifte, gekrulde wimpers na een Korean lash lift.</p>
+  <p class="note">Foto uit de lash lift-post van 6 mei 2026.</p>
+  <div class="post-actions"><button class="sticker fill" data-copy="caption-4">Kopieer tekst</button>
+    <a class="sticker" href="beelden/04-lash-lift.jpg" download>Beeld</a></div>
+</article>
+<article class="post" id="post-5">
+  <div class="post-head"><span class="no">05</span><span class="when">Donderdag 10 december</span>
+    <span class="kind">Eén beeld</span></div>
+  <div class="slides"><a href="beelden/05-brows.jpg" download><img src="beelden/05-brows.jpg" alt="Twee foto’s van een brow-behandeling: de vorm wordt afgetekend, en er gaat serum op de wenkbrauwen." loading="lazy" decoding="async"></a></div>
+  <p class="caption" id="caption-5">Brows die blijven liggen 🤎 Na een brow lamination zitten je wenkbrauwen 6 à 8 weken in model: voller en netjes, zonder browgel ’s ochtends.
+
+Brow lamination · €50
+Brow shaping · €20
+
+Boek via de link in bio.
+
+#browlamination #wenkbrauwen #browsnijmegen #blanchebeauty #nijmegen</p>
+  <p class="meta"><b>Alt-tekst:</b> Twee foto’s van een brow-behandeling: de vorm wordt afgetekend, en er gaat serum op de wenkbrauwen.</p>
+  <p class="note">Foto’s uit twee brow-reels van juni 2024. Ze zijn klein, daarom als twee kaartjes.</p>
+  <div class="post-actions"><button class="sticker fill" data-copy="caption-5">Kopieer tekst</button>
+    <a class="sticker" href="beelden/05-brows.jpg" download>Beeld</a></div>
+</article>
+<article class="post" id="post-6">
+  <div class="post-head"><span class="no">06</span><span class="when">Zaterdag 12 december</span>
+    <span class="kind">Eén beeld</span></div>
+  <div class="slides"><a href="beelden/06-peony.jpg" download><img src="beelden/06-peony.jpg" alt="Hand met zachtroze BIAB-nagels in de kleur Peony." loading="lazy" decoding="async"></a></div>
+  <p class="caption" id="caption-6">Peony 🩷🌺 Zachtroze BIAB met een glanzende finish. Een kleur die altijd goed staat.
+
+BIAB + gelkleur · €55
+
+#biab #biabnagels #rozenagels #biabnijmegen #blanchebeauty</p>
+  <p class="meta"><b>Alt-tekst:</b> Hand met zachtroze BIAB-nagels in de kleur Peony.</p>
+  <p class="note">Deze foto stond al op Instagram (Peony, 10 september 2026).</p>
+  <div class="post-actions"><button class="sticker fill" data-copy="caption-6">Kopieer tekst</button>
+    <a class="sticker" href="beelden/06-peony.jpg" download>Beeld</a></div>
+</article>
+<article class="post" id="post-7">
+  <div class="post-head"><span class="no">07</span><span class="when">Dinsdag 15 december</span>
+    <span class="kind">Eén beeld</span></div>
+  <div class="slides"><a href="beelden/07-kleuren.jpg" download><img src="beelden/07-kleuren.jpg" alt="Zes nagelkleuren voor de feestdagen: True Red, Cherry Cola, Mocha Mousse, Peony, Milk Bath, Liquid Silver." loading="lazy" decoding="async"></a></div>
+  <p class="caption" id="caption-7">Welke kleur wordt het voor de feestdagen? 💅 Rood, nude of toch chrome? Zet je favoriet in de comments 👇
+
+BIAB + gelkleur · €55
+Chrome erbij · €5
+
+#nagelkleur #kerstnagels #biab #biabnijmegen #blanchebeauty</p>
+  <p class="meta"><b>Alt-tekst:</b> Zes nagelkleuren voor de feestdagen: True Red, Cherry Cola, Mocha Mousse, Peony, Milk Bath, Liquid Silver.</p>
+  <p class="note">De kleurnamen komen uit de kleurstudio van de demo. Pas ze aan naar de kleuren die Blanche echt heeft.</p>
+  <div class="post-actions"><button class="sticker fill" data-copy="caption-7">Kopieer tekst</button>
+    <a class="sticker" href="beelden/07-kleuren.jpg" download>Beeld</a></div>
+</article>
+<article class="post" id="post-8">
+  <div class="post-head"><span class="no">08</span><span class="when">Donderdag 17 december</span>
+    <span class="kind">Eén beeld</span></div>
+  <div class="slides"><a href="beelden/08-true-red.jpg" download><img src="beelden/08-true-red.jpg" alt="Hand met dieprode, glanzende BIAB-nagels in de kleur True Red." loading="lazy" decoding="async"></a></div>
+  <p class="caption" id="caption-8">True Red voor kerst 🍒 Dé kleur van december: dieprood en glanzend, en sterk tot in januari.
+
+BIAB + gelkleur · €55
+
+Boek je kerstnagels via de link in bio.
+
+#truered #rodenagels #kerstnagels #biabnijmegen #blanchebeauty</p>
+  <p class="meta"><b>Alt-tekst:</b> Hand met dieprode, glanzende BIAB-nagels in de kleur True Red.</p>
+  <p class="note">Deze foto stond al op Instagram (True Red, 27 november 2025).</p>
+  <div class="post-actions"><button class="sticker fill" data-copy="caption-8">Kopieer tekst</button>
+    <a class="sticker" href="beelden/08-true-red.jpg" download>Beeld</a></div>
+</article>
+<article class="post" id="post-9">
+  <div class="post-head"><span class="no">09</span><span class="when">Zaterdag 19 december</span>
+    <span class="kind">Eén beeld</span></div>
+  <div class="slides"><a href="beelden/09-jouw-moment.jpg" download><img src="beelden/09-jouw-moment.jpg" alt="Twee keuzes voor je afspraak: liever rustig of gezellig kletsen." loading="lazy" decoding="async"></a></div>
+  <p class="caption" id="caption-9">Stil of kletsen? 🤍 Bij Blanche bepaal jij de sfeer van je afspraak. Lekker bijpraten of even wegdromen: zeg het als je boekt, dan houden we er rekening mee.
+
+#metime #selfcare #nagelstudionijmegen #nijmegen #blanchebeauty</p>
+  <p class="meta"><b>Alt-tekst:</b> Twee keuzes voor je afspraak: liever rustig of gezellig kletsen.</p>
+  <p class="note">Alleen plaatsen als Blanche dit echt zo doet.</p>
+  <div class="post-actions"><button class="sticker fill" data-copy="caption-9">Kopieer tekst</button>
+    <a class="sticker" href="beelden/09-jouw-moment.jpg" download>Beeld</a></div>
+</article>
+<article class="post" id="post-10">
+  <div class="post-head"><span class="no">10</span><span class="when">Dinsdag 22 december</span>
+    <span class="kind">Eén beeld</span></div>
+  <div class="slides"><a href="beelden/10-nude.jpg" download><img src="beelden/10-nude.jpg" alt="Hand met natuurlijke nude BIAB-nagels." loading="lazy" decoding="async"></a></div>
+  <p class="caption" id="caption-10">BIAB Nude ☁️ Sterk en glanzend: je eigen nagels, maar dan mooier.
+
+BIAB Nude · €50
+
+#biabnude #naturalnails #biab #biabnijmegen #blanchebeauty</p>
+  <p class="meta"><b>Alt-tekst:</b> Hand met natuurlijke nude BIAB-nagels.</p>
+  <p class="note">Foto uit de Laguna-post van 8 augustus 2025.</p>
+  <div class="post-actions"><button class="sticker fill" data-copy="caption-10">Kopieer tekst</button>
+    <a class="sticker" href="beelden/10-nude.jpg" download>Beeld</a></div>
+</article>
+<article class="post" id="post-11">
+  <div class="post-head"><span class="no">11</span><span class="when">Donderdag 24 december</span>
+    <span class="kind">Carrousel · 2 beelden</span></div>
+  <div class="slides"><a href="beelden/11-biab-tips-1.jpg" download><img src="beelden/11-biab-tips-1.jpg" alt="3 tips voor je BIAB." loading="lazy" decoding="async"></a><a href="beelden/11-biab-tips-2.jpg" download><img src="beelden/11-biab-tips-2.jpg" alt="De drie tips: Smeer elke avond nagelolie op je nagelriemen. Draag handschoenen bij schoonmaken en afwassen. Niet pulken: laat je BIAB altijd in de studio verwijderen." loading="lazy" decoding="async"></a></div>
+  <p class="caption" id="caption-11">3 tips voor je BIAB tijdens de feestdagen 💅
+
+1. Smeer elke avond nagelolie op je nagelriemen.
+2. Draag handschoenen bij schoonmaken en afwassen.
+3. Niet pulken: laat je BIAB altijd in de studio verwijderen.
+
+Plan je refill na 3 à 4 weken. Fijne kerstdagen! 🎄
+
+#biab #biabtips #nagelverzorging #blanchebeauty #nijmegen</p>
+  <p class="meta"><b>Alt-tekst:</b> 3 tips voor je BIAB. / De drie tips: Smeer elke avond nagelolie op je nagelriemen. Draag handschoenen bij schoonmaken en afwassen. Niet pulken: laat je BIAB altijd in de studio verwijderen.</p>
+  
+  <div class="post-actions"><button class="sticker fill" data-copy="caption-11">Kopieer tekst</button>
+    <a class="sticker" href="beelden/11-biab-tips-1.jpg" download>Beeld 1</a><a class="sticker" href="beelden/11-biab-tips-2.jpg" download>Beeld 2</a></div>
+</article>
+<article class="post" id="post-12">
+  <div class="post-head"><span class="no">12</span><span class="when">Zaterdag 26 december</span>
+    <span class="kind">Eén beeld</span></div>
+  <div class="slides"><a href="beelden/12-sparkle.jpg" download><img src="beelden/12-sparkle.jpg" alt="Hand met nude nagels met steentjes en glitter: Blanche’s Sparkle set." loading="lazy" decoding="async"></a></div>
+  <p class="caption" id="caption-12">Blanche’s Sparkle set ✨ Steentjes en glitter op een zachte nude basis, klaar voor oud en nieuw.
+
+Sparkle set · +€15 op je BIAB
+
+Boek nog vóór oud en nieuw via de link in bio 🥂
+
+#sparklenails #oudennieuw #nailart #biabnijmegen #blanchebeauty</p>
+  <p class="meta"><b>Alt-tekst:</b> Hand met nude nagels met steentjes en glitter: Blanche’s Sparkle set.</p>
+  <p class="note">Deze foto stond al op Instagram (Sparkle set, 23 mei 2026).</p>
+  <div class="post-actions"><button class="sticker fill" data-copy="caption-12">Kopieer tekst</button>
+    <a class="sticker" href="beelden/12-sparkle.jpg" download>Beeld</a></div>
+</article></div>
+</section>
+<section>
+  <h2>De <em>hoogtepunten</em></h2>
+  <div class="covers"><figure><a href="beelden/hoogtepunt-prijzen.jpg" download><img src="beelden/hoogtepunt-prijzen.jpg" alt="Cover PRIJZEN" loading="lazy" decoding="async"></a><figcaption>PRIJZEN<small>nieuw</small></figcaption></figure><figure><a href="beelden/hoogtepunt-biab.jpg" download><img src="beelden/hoogtepunt-biab.jpg" alt="Cover BIAB" loading="lazy" decoding="async"></a><figcaption>BIAB</figcaption></figure><figure><a href="beelden/hoogtepunt-lashes.jpg" download><img src="beelden/hoogtepunt-lashes.jpg" alt="Cover LASHES" loading="lazy" decoding="async"></a><figcaption>LASHES</figcaption></figure><figure><a href="beelden/hoogtepunt-brows.jpg" download><img src="beelden/hoogtepunt-brows.jpg" alt="Cover BROWS" loading="lazy" decoding="async"></a><figcaption>BROWS</figcaption></figure><figure><a href="beelden/hoogtepunt-pedicure.jpg" download><img src="beelden/hoogtepunt-pedicure.jpg" alt="Cover PEDICURE" loading="lazy" decoding="async"></a><figcaption>PEDICURE</figcaption></figure><figure><a href="beelden/hoogtepunt-uden.jpg" download><img src="beelden/hoogtepunt-uden.jpg" alt="Cover UDEN" loading="lazy" decoding="async"></a><figcaption>UDEN</figcaption></figure><figure><a href="beelden/hoogtepunt-cadeau.jpg" download><img src="beelden/hoogtepunt-cadeau.jpg" alt="Cover CADEAUBON" loading="lazy" decoding="async"></a><figcaption>CADEAUBON<small>nieuw</small></figcaption></figure><figure><a href="beelden/hoogtepunt-info.jpg" download><img src="beelden/hoogtepunt-info.jpg" alt="Cover INFO" loading="lazy" decoding="async"></a><figcaption>INFO<small>nieuw</small></figcaption></figure><figure><a href="beelden/hoogtepunt-trends.jpg" download><img src="beelden/hoogtepunt-trends.jpg" alt="Cover TRENDS" loading="lazy" decoding="async"></a><figcaption>TRENDS</figcaption></figure><figure><a href="beelden/hoogtepunt-clients.jpg" download><img src="beelden/hoogtepunt-clients.jpg" alt="Cover CLIENTS" loading="lazy" decoding="async"></a><figcaption>CLIENTS</figcaption></figure><figure><a href="beelden/hoogtepunt-products.jpg" download><img src="beelden/hoogtepunt-products.jpg" alt="Cover PRODUCTS" loading="lazy" decoding="async"></a><figcaption>PRODUCTS</figcaption></figure><figure><a href="beelden/hoogtepunt-vacature.jpg" download><img src="beelden/hoogtepunt-vacature.jpg" alt="Cover VACATURE" loading="lazy" decoding="async"></a><figcaption>VACATURE</figcaption></figure></div>
+  <div class="stories"><figure><a href="beelden/verhaal-prijzen-1.jpg" download><img src="beelden/verhaal-prijzen-1.jpg" alt="Verhaal PRIJZEN" loading="lazy" decoding="async"></a><figcaption>PRIJZEN</figcaption></figure><figure><a href="beelden/verhaal-prijzen-2.jpg" download><img src="beelden/verhaal-prijzen-2.jpg" alt="Verhaal PRIJZEN" loading="lazy" decoding="async"></a><figcaption>PRIJZEN</figcaption></figure><figure><a href="beelden/verhaal-cadeaubon.jpg" download><img src="beelden/verhaal-cadeaubon.jpg" alt="Verhaal CADEAUBON" loading="lazy" decoding="async"></a><figcaption>CADEAUBON</figcaption></figure><figure><a href="beelden/verhaal-info-1.jpg" download><img src="beelden/verhaal-info-1.jpg" alt="Verhaal INFO" loading="lazy" decoding="async"></a><figcaption>INFO</figcaption></figure><figure><a href="beelden/verhaal-info-2.jpg" download><img src="beelden/verhaal-info-2.jpg" alt="Verhaal INFO" loading="lazy" decoding="async"></a><figcaption>INFO</figcaption></figure><figure><a href="beelden/verhaal-uden.jpg" download><img src="beelden/verhaal-uden.jpg" alt="Verhaal UDEN" loading="lazy" decoding="async"></a><figcaption>UDEN</figcaption></figure></div>
+</section>
+</main>
+<footer>
+  <p>De foto’s zijn het eigen werk van Blanche Beauty, van Instagram en van de Blanche-pagina op pureclinics.nl. De prijzen komen uit het menu van de website (Huidly).</p>
+  <p>Alles in één keer: <a href="blanche-instagram-december-2026.zip" download>blanche-instagram-december-2026.zip</a>, met de beelden en teksten.txt.</p>
+</footer>
+<script>
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-copy]');
+  if (!b) return;
+  const text = document.getElementById(b.dataset.copy).textContent;
+  try { await navigator.clipboard.writeText(text); } catch { return; }
+  const was = b.textContent;
+  b.textContent = 'Gekopieerd';
+  setTimeout(() => { b.textContent = was; }, 1600);
+});
+</script>
+</body>
+</html>
