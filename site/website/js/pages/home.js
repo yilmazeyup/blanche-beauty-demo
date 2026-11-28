@@ -1,0 +1,311 @@
+// The home page: one craft at a time in the opening (True Red, the Korean lash lift, brow lamination), the menu in
+// three columns with prices, the shade studio on a real hand, looks to save and book, what a visit is like, Blanche Club
+// and the app, gift cards, the studio's Instagram, and both places with their hours.
+import { api } from '../api.js';
+import { $, L, S, appLink, byId, categoryName, data, esc, img, inSentence, link, listOf, money, onUpdate, reveal, saved, state, treatments, weekdayName } from '../core.js';
+import { palette, tryOn } from '../kleurstudio.js';
+import { arrow, brand, placeCard } from '../shell.js';
+
+const SLIDES = [
+  { photo: 'nails-red', craft: 'nails', key: 'Nails', treatment: 'biab-color', more: 'kleurstudio/?kleur=truered' },
+  { photo: 'lashes-lift', craft: 'lashes', key: 'Lash', treatment: 'lash-lift', more: 'behandeling/?id=lash-lift' },
+  { photo: 'brows-lami', craft: 'brows', key: 'Brow', treatment: 'brow-lamination', more: 'behandeling/?id=brow-lamination' },
+];
+const STICKER = { nails: 'cherry', lashes: 'lilac', brows: 'honey' };
+const OWN = ['nails-red', 'nails-peony', 'nails-sparkle', 'lashes-lift', 'brows-map', 'nails-nude'];
+const TEASER_SHADES = ['truered', 'peony', 'ballet', 'milk', 'cherry', 'lilac', 'glazed', 'noir'];
+
+let slide = 0;
+let timer = null;
+
+function hero() {
+  const s = SLIDES[slide];
+  const t = byId[s.treatment];
+  return `
+    <section class="hero" aria-roledescription="carousel">
+      <div class="hero-text">
+        <p class="eyebrow">${esc(categoryName(s.craft))}${t ? ` · ${S('from')} ${money(t.priceFrom)}` : ''}</p>
+        <h1 class="display">${S(`hero${s.key}Title`)}</h1>
+        <p class="lede">${S(`hero${s.key}Text`)}</p>
+        <div class="actions">
+          <a class="btn btn-cherry" href="${link(`afspraak/?behandeling=${s.treatment}`)}">${S('bookThis', { t: esc(L(t?.name)) })}</a>
+          <a class="btn btn-line" href="${link(s.more)}">${S(`hero${s.key}More`)}</a>
+        </div>
+        <div class="hero-nav">
+          <div class="bars">${SLIDES.map((x, i) => `<button type="button" class="bar${i === slide ? ' on' : ''}" data-slide="${i}" aria-label="${esc(categoryName(x.craft))}"><i></i></button>`).join('')}</div>
+          <button type="button" class="link" data-step="-1">${S('prev')}</button>
+          <button type="button" class="link" data-step="1">${S('next')}</button>
+        </div>
+      </div>
+      <div class="hero-photo">
+        ${SLIDES.map((x, i) => `<img src="${img(x.photo)}" alt="" class="${i === slide ? 'on' : ''}" ${i ? 'loading="lazy"' : 'fetchpriority="high"'} />`).join('')}
+        <span class="sticker sticker-${STICKER[s.craft]}">${esc(L(t?.name))}</span>
+      </div>
+    </section>`;
+}
+
+/** The studio in four numbers, like a price card: open days, the menu, the places, the latest hour. */
+function facts() {
+  const nijmegen = data.catalog.locations.find((l) => l.id === 'nijmegen');
+  const open = Object.entries(nijmegen?.hours ?? {}).filter(([, h]) => h);
+  const late = open.reduce((m, [, h]) => (h.close > m ? h.close : m), '00:00');
+  const lateDays = open.filter(([, h]) => h.close === late).map(([d]) => weekdayName(Number(d)));
+  return `
+    <section class="facts" data-reveal>
+      <div><b class="num">${open.length}</b><span>${S('factDays')}</span></div>
+      <div><b class="num">${treatments().length}</b><span>${S('factMenu')}</span></div>
+      <div><b class="num">${data.catalog.locations.length}</b><span>${S('factPlaces')}</span></div>
+      <div><b class="num">${late}</b><span>${S('factLate', { d: esc(listOf(lateDays)) })}</span></div>
+    </section>`;
+}
+
+function crafts() {
+  const col = (c) => {
+    const list = treatments().filter((t) => t.category === c.id);
+    const tagline = data.content.categories.find((x) => x.id === c.id)?.tagline;
+    return `
+      <article class="craft" data-reveal>
+        <a class="craft-photo" href="${link(`behandelingen/#${c.id}`)}"><img src="${img(data.content.categoryPhotos[c.id])}" alt="" loading="lazy" /><span class="sticker sticker-${STICKER[c.id]}">${esc(L(tagline))}</span></a>
+        <h3 class="craft-name">${esc(L(c.name))}</h3>
+        <ul class="price-list">${list
+          .slice(0, 4)
+          .map((t) => `<li><a href="${link(`behandeling/?id=${t.id}`)}"><span>${esc(L(t.name))}</span><span class="dots"></span><b>${money(t.priceFrom)}</b></a></li>`)
+          .join('')}</ul>
+        <a class="link" href="${link(`behandelingen/#${c.id}`)}">${S('allOf', { c: esc(inSentence(L(c.name))) })} ${arrow}</a>
+      </article>`;
+  };
+  return `
+    <section class="band crafts-band">
+      <div class="band-head" data-reveal>
+        <p class="eyebrow">${S('whatWeDo')}</p>
+        <h2 class="title">${S('craftsTitle')}</h2>
+        <p class="lede">${S('craftsText')}</p>
+      </div>
+      <div class="crafts">${data.catalog.categories.map(col).join('')}</div>
+    </section>`;
+}
+
+function shades() {
+  return `
+    <section class="band studio-band" id="kleurstudio">
+      <div class="studio-hand" data-reveal></div>
+      <div class="studio-text" data-reveal>
+        <p class="eyebrow">${S('shadeStudio')}</p>
+        <h2 class="title">${S('shadesTitle')}</h2>
+        <p class="lede">${S('shadesText', { n: data.content.polish.length })}</p>
+        <div class="studio-palette"></div>
+        <p class="studio-pick" aria-live="polite"></p>
+        <div class="actions">
+          <a class="btn btn-ink" data-book-shade href="#">${S('bookShade')}</a>
+          <a class="btn btn-line" href="${link('kleurstudio/')}">${S('openStudio')} ${arrow}</a>
+        </div>
+      </div>
+    </section>`;
+}
+
+function looks() {
+  const mine = saved.all();
+  const cards = data.content.looks
+    .map((l) => {
+      const t = byId[l.service];
+      const on = mine.includes(l.id);
+      return `
+      <article class="look" data-reveal>
+        <a class="look-photo" href="${link(`afspraak/?behandeling=${l.service}&kleur=${l.shade}&look=${l.id}`)}"><img src="${img(l.photo)}" alt="" loading="lazy" /></a>
+        <button type="button" class="heart${on ? ' on' : ''}" data-save="${l.id}" aria-pressed="${on}" aria-label="${esc(S('saveLook'))}"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></button>
+        <div class="look-text">
+          <h3>${esc(L(l.name))}</h3>
+          <p>${esc(L(t?.name))}${t ? ` · ${money(t.priceFrom)}` : ''}</p>
+        </div>
+      </article>`;
+    })
+    .join('');
+  return `
+    <section class="band looks-band" id="inspiratie">
+      <div class="band-head row" data-reveal>
+        <div>
+          <p class="eyebrow">${S('inspo')}</p>
+          <h2 class="title">${S('looksTitle')}</h2>
+          <p class="lede">${S('looksText')}</p>
+        </div>
+        <a class="btn btn-line" href="${appLink('inspiratie')}">${S('swipeInApp')} ${arrow}</a>
+      </div>
+      <div class="looks" tabindex="0" aria-label="${esc(S('inspo'))}">${cards}</div>
+    </section>`;
+}
+
+function moment() {
+  const items = ['Quiet', 'Price', 'Own', 'Refill'];
+  return `
+    <section class="band moment-band">
+      <div class="band-head" data-reveal>
+        <p class="eyebrow">${S('yourMoment')}</p>
+        <h2 class="title">${S('momentTitle')}</h2>
+      </div>
+      <div class="moments">${items
+        .map((k, i) => `<article class="moment" data-reveal><span class="moment-n">0${i + 1}</span><h3>${S(`moment${k}Title`)}</h3><p>${S(`moment${k}Text`)}</p></article>`)
+        .join('')}</div>
+    </section>`;
+}
+
+function club() {
+  return `
+    <section class="band club-band">
+      <div class="club-card" data-reveal aria-hidden="true">
+        <span class="club-shine"></span>
+        ${brand()}
+        <span class="club-tier">Rosé</span>
+        <span class="club-points">380 <small>${S('points')}</small></span>
+      </div>
+      <div class="club-text" data-reveal>
+        <p class="eyebrow">Blanche Club</p>
+        <h2 class="title">${S('clubTitle')}</h2>
+        <p class="lede">${S('clubText')}</p>
+        <ul class="ticks">
+          <li>${S('clubTick1')}</li>
+          <li>${S('clubTick2')}</li>
+          <li>${S('clubTick3')}</li>
+        </ul>
+        <a class="btn btn-ink" href="${appLink('club')}">${S('clubCta')} ${arrow}</a>
+      </div>
+    </section>`;
+}
+
+function gift() {
+  return `
+    <section class="band gift-band">
+      <div class="gift-text" data-reveal>
+        <p class="eyebrow">${S('navGift')}</p>
+        <h2 class="title">${S('giftTitle')}</h2>
+        <p class="lede">${S('giftText')}</p>
+        <div class="amounts" data-amounts>${[25, 50, 75, 100].map((n) => `<a class="amount" href="${link(`cadeaubon/?bedrag=${n}`)}">${money(n)}</a>`).join('')}</div>
+        <a class="btn btn-cherry" href="${link('cadeaubon/')}">${S('giftCta')}</a>
+      </div>
+      <div class="gift-card" data-reveal aria-hidden="true">
+        ${brand('on-dark')}
+        <span class="gift-amount">${money(50)}</span>
+        <span class="sticker sticker-cherry">${S('giftSticker')}</span>
+      </div>
+    </section>`;
+}
+
+function app() {
+  return `
+    <section class="band app-band">
+      <div class="app-text" data-reveal>
+        <p class="eyebrow">${S('theApp')}</p>
+        <h2 class="title">${S('appTitle')}</h2>
+        <ul class="ticks">
+          <li>${S('appTick1')}</li>
+          <li>${S('appTick2')}</li>
+          <li>${S('appTick3')}</li>
+          <li>${S('appTick4')}</li>
+        </ul>
+        <a class="btn btn-ink" href="${appLink('')}">${S('openApp')} ${arrow}</a>
+      </div>
+      <div class="app-phone" data-reveal><div class="phone"><div class="screen" data-app-frame></div></div></div>
+    </section>`;
+}
+
+function insta() {
+  const handle = data.content.studio.instagram;
+  return `
+    <section class="band insta-band">
+      <div class="band-head row" data-reveal>
+        <div><p class="eyebrow">Instagram</p><h2 class="title">${S('instaTitle')}</h2></div>
+        <a class="btn btn-line" href="https://www.instagram.com/${esc(handle)}/" rel="noopener">@${esc(handle)} ${arrow}</a>
+      </div>
+      <div class="insta">${OWN.map((p) => `<a href="https://www.instagram.com/${esc(handle)}/" rel="noopener" data-reveal><img src="${img(p)}" alt="" loading="lazy" /></a>`).join('')}</div>
+      <p class="fine">${S('instaNote')}</p>
+    </section>`;
+}
+
+function visit() {
+  return `
+    <section class="band visit-band">
+      <div class="band-head" data-reveal><p class="eyebrow">${S('visit')}</p><h2 class="title">${S('visitTitle')}</h2></div>
+      <div class="places">${data.catalog.locations.map(placeCard).join('')}</div>
+    </section>`;
+}
+
+// The opening: one craft at a time, on its own every few seconds (not for people who prefer less motion).
+function go(n) {
+  slide = (n + SLIDES.length) % SLIDES.length;
+  $('#main .hero').outerHTML = hero();
+  $('#main .hero').classList.add('swap');
+  schedule();
+}
+function schedule() {
+  clearTimeout(timer);
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  timer = setTimeout(() => go(slide + 1), 7000);
+}
+
+/** What the page does on a click: the opening's controls and the hearts on the looks. Listened to once. */
+function listen(main) {
+  main.addEventListener('click', (e) => {
+    const bar = e.target.closest('[data-slide]');
+    if (bar) go(Number(bar.dataset.slide));
+    const step = e.target.closest('[data-step]');
+    if (step) go(slide + Number(step.dataset.step));
+    const heart = e.target.closest('[data-save]');
+    if (heart) {
+      const on = saved.toggle(heart.dataset.save);
+      heart.classList.toggle('on', on);
+      heart.setAttribute('aria-pressed', String(on));
+    }
+  });
+}
+
+/** The live parts of a freshly drawn page. */
+function mount(main) {
+  schedule();
+  // The shade studio's teaser: a real hand, eight shades.
+  const shadesOf = TEASER_SHADES.map((id) => data.content.polish.find((p) => p.id === id)).filter(Boolean);
+  const hand = tryOn($('.studio-hand', main), { photo: img('nails-hand'), alt: S('handAlt') });
+  const pick = (shade) => {
+    hand.set(shade);
+    $('.studio-pick', main).innerHTML = `${S('shadeIs')} <b>${esc(shade.name)}</b>`;
+    $('[data-book-shade]', main).href = link(`afspraak/?behandeling=biab-color&kleur=${shade.id}`);
+  };
+  // One row of eight: the teaser shows them as a single family.
+  palette($('.studio-palette', main), {
+    shades: shadesOf.map((s) => ({ ...s, family: 'teaser' })),
+    selected: shadesOf[0].id,
+    onPick: pick,
+    familyLabel: () => '',
+    finishLabel: (f) => S(`fin_${f}`),
+    groupLabel: S('shadeStudio'),
+  });
+  pick(shadesOf[0]);
+
+  // The app in a phone, loaded once it comes near.
+  const frame = $('[data-app-frame]', main);
+  if (frame && 'IntersectionObserver' in window && matchMedia('(min-width: 700px)').matches) {
+    const io = new IntersectionObserver((entries) => {
+      if (!entries.some((e) => e.isIntersecting)) return;
+      frame.innerHTML = `<iframe title="Blanche Beauty app" src="${appLink(`?intro=0&lang=${state.lang}`)}" loading="lazy"></iframe>`;
+      io.disconnect();
+    }, { rootMargin: '400px' });
+    io.observe(frame);
+  }
+
+  // Gift card amounts as Huidly sells them.
+  api
+    .giftCards()
+    .then(({ giftCards }) => {
+      const box = $('[data-amounts]', main);
+      if (box && giftCards?.length) box.innerHTML = giftCards.map((g) => `<a class="amount" href="${link(`cadeaubon/?bedrag=${g.price}`)}">${money(g.price)}</a>`).join('');
+    })
+    .catch(() => {});
+}
+
+export function start() {
+  const main = $('#main');
+  listen(main);
+  onUpdate(() => {
+    main.innerHTML = [hero(), facts(), crafts(), shades(), looks(), moment(), club(), gift(), app(), insta(), visit()].join('');
+    mount(main);
+    reveal(main);
+  });
+}

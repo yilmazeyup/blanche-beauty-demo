@@ -415,6 +415,27 @@
         transform-origin: top left;
         pointer-events: none;
       }
+      /* The studio's own website: a third part across the full width, with the site as a live window. */
+      .part-site {
+        margin-top: 22px;
+        background: var(--chalk);
+        display: grid;
+        grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+        gap: 28px;
+        align-items: center;
+      }
+      .part-site .site-text {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      .part-site .step {
+        color: var(--honey);
+      }
+      .part-site .button {
+        background: var(--ink);
+        box-shadow: 0 8px 20px rgba(20, 17, 20, 0.25);
+      }
       .facts {
         margin-top: 22px;
         display: grid;
@@ -454,6 +475,7 @@
       @media (max-width: 920px) {
         .hero,
         .parts,
+        .part-site,
         .facts {
           grid-template-columns: minmax(0, 1fr);
         }
@@ -577,6 +599,25 @@
           </div>
         </section>
       </div>
+
+      <section class="part part-site">
+        <div class="site-text">
+          <span class="step" aria-hidden="true">03</span>
+          <h2 data-t="siteTitle"></h2>
+          <p data-t="siteBody"></p>
+          <p class="try" data-t="siteTry"></p>
+          <a class="button" id="open-site" href="website/" target="_blank" rel="noopener">
+            <span data-t="siteOpen"></span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+          </a>
+        </div>
+        <div class="preview">
+          <a class="window" id="site-window" href="website/" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">
+            <span class="bar"><i></i><i></i><i></i></span>
+            <span class="view"><iframe id="site-frame" title="" tabindex="-1"></iframe></span>
+          </a>
+        </div>
+      </section>
 
       <div class="facts">
         <div class="fact fact-real">
@@ -722,6 +763,52 @@
         },
       };
 
+      // The studio's own website: real requests and gift cards through Huidly; the app and the admin are still demos.
+      const SITE_TEXT = {
+        nl: {
+          siteTitle: 'De website van de studio',
+          siteBody: 'Blanche’s eigen site, op de echte gegevens: het menu met prijzen, de kleurstudio, cadeaubonnen en een afspraak aanvragen. Wat je hier aanvraagt, komt echt binnen bij de studio.',
+          siteTry: 'Probeer dit: kies in de kleurstudio een kleur en vraag een afspraak aan met precies die kleur.',
+          siteOpen: 'Open de website',
+          fake: 'In de app en het beheerscherm: de stylists, klanten en afspraken, de Blanche Club, deals, webshopproducten, omzet en betalingen, en de lash lift-dag in Uden. Daar wordt niets echt geboekt of betaald.',
+        },
+        en: {
+          siteTitle: 'The studio’s website',
+          siteBody: 'Blanche’s own site, on the real data: the menu with prices, the shade studio, gift cards and booking requests. What you request here really reaches the studio.',
+          siteTry: 'Try this: pick a colour in the shade studio and request an appointment with exactly that colour.',
+          siteOpen: 'Open the website',
+          fake: 'In the app and the admin screen: the stylists, clients and appointments, the Blanche Club, deals, shop products, revenue and payments, and the lash lift day in Uden. Nothing is really booked or paid there.',
+        },
+        ar: {
+          siteTitle: 'موقع الاستوديو',
+          siteBody: 'موقع Blanche الخاص، بالبيانات الحقيقية: قائمة العلاجات بأسعارها، واستوديو الألوان، وبطاقات الهدايا، وطلب موعد. ما تطلبينه هنا يصل فعلًا إلى الاستوديو.',
+          siteTry: 'جرّبي: اختاري لونًا في استوديو الألوان واطلبي موعدًا بهذا اللون تحديدًا.',
+          siteOpen: 'افتحي الموقع',
+          fake: 'في التطبيق ولوحة الإدارة: الخبيرات والعميلات والمواعيد، وBlanche Club، والعروض، ومنتجات المتجر، والإيرادات والمدفوعات، ويوم رفع الرموش في Uden. هناك لا يُحجز أو يُدفع أي شيء فعليًا.',
+        },
+        fr: {
+          siteTitle: 'Le site du studio',
+          siteBody: 'Le site de Blanche, avec les vraies données : le menu et ses prix, le studio couleurs, les cartes cadeaux et les demandes de rendez-vous. Ce que tu demandes ici arrive vraiment au studio.',
+          siteTry: 'Essaie : choisis une couleur dans le studio couleurs et demande un rendez-vous avec exactement cette couleur.',
+          siteOpen: 'Ouvrir le site',
+          fake: 'Dans l’app et l’écran de gestion : les stylistes, les clientes et les rendez-vous, le Blanche Club, les offres, les produits de la boutique, le chiffre d’affaires et les paiements, ainsi que la journée rehaussement de cils à Uden. Rien n’y est vraiment réservé ni payé.',
+        },
+        de: {
+          siteTitle: 'Die Website des Studios',
+          siteBody: 'Blanches eigene Website mit den echten Daten: das Menü mit Preisen, das Farbstudio, Gutscheine und Terminanfragen. Was du hier anfragst, kommt wirklich im Studio an.',
+          siteTry: 'Probier es aus: Wähl im Farbstudio eine Farbe und frag einen Termin mit genau dieser Farbe an.',
+          siteOpen: 'Website öffnen',
+          fake: 'In der App und der Verwaltung: die Stylistinnen, Kundinnen und Termine, der Blanche Club, Deals, Shop-Produkte, Umsatz und Zahlungen sowie der Lash-Lift-Tag in Uden. Dort wird nichts wirklich gebucht oder bezahlt.',
+        },
+        it: {
+          siteTitle: 'Il sito dello studio',
+          siteBody: 'Il sito di Blanche, con i dati veri: il menu con i prezzi, lo studio colori, i buoni regalo e le richieste di appuntamento. Quello che richiedi qui arriva davvero allo studio.',
+          siteTry: 'Prova: scegli un colore nello studio colori e chiedi un appuntamento proprio con quel colore.',
+          siteOpen: 'Apri il sito',
+          fake: 'Nell’app e nella schermata di gestione: le stylist, le clienti e gli appuntamenti, il Blanche Club, le offerte, i prodotti dello shop, l’incasso e i pagamenti, e la giornata di laminazione ciglia a Uden. Lì niente viene davvero prenotato o pagato.',
+        },
+      };
+
       const select = document.getElementById('lang');
 
       function stored() {
@@ -742,7 +829,7 @@
       }
 
       function apply(lang) {
-        const t = TEXT[lang] || TEXT.nl;
+        const t = { ...(TEXT[lang] || TEXT.nl), ...(SITE_TEXT[lang] || SITE_TEXT.nl) };
         document.documentElement.lang = lang;
         document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
         document.querySelectorAll('[data-t]').forEach((el) => {
@@ -758,10 +845,15 @@
         document.getElementById('open-admin').href = admin;
         document.getElementById('admin-window').href = admin;
         document.getElementById('open-help').href = `hulp/?lang=${lang}`;
+        const site = `website/?lang=${lang}`;
+        document.getElementById('open-site').href = site;
+        document.getElementById('site-window').href = site;
         const appFrame = document.getElementById('app-frame');
         const adminFrame = document.getElementById('admin-frame');
+        const siteFrame = document.getElementById('site-frame');
         if (appFrame.getAttribute('src') !== app) appFrame.src = app;
         if (adminFrame.getAttribute('src') !== preview) adminFrame.src = preview;
+        if (siteFrame.getAttribute('src') !== site) siteFrame.src = site;
         try {
           localStorage.setItem('blanche-demo-lang', lang);
         } catch {
@@ -769,12 +861,13 @@
         }
       }
 
-      // Scale the admin preview to the width of its window.
-      const view = document.querySelector('.window .view');
-      const adminFrame = document.getElementById('admin-frame');
-      new ResizeObserver(() => {
-        adminFrame.style.transform = `scale(${view.clientWidth / 1440})`;
-      }).observe(view);
+      // Scale the admin and website previews to the width of their windows.
+      for (const view of document.querySelectorAll('.window .view')) {
+        const frame = view.querySelector('iframe');
+        new ResizeObserver(() => {
+          frame.style.transform = `scale(${view.clientWidth / 1440})`;
+        }).observe(view);
+      }
 
       // The explainer video has a page of its own; the link appears once that page is published.
       fetch('hulp/', { method: 'HEAD', cache: 'no-store' })

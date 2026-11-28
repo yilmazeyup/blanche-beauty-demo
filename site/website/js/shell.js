@@ -1,0 +1,138 @@
+// The frame of every page: the header (menu, languages, Mijn Blanche, the booking button) and the footer with both
+// places and their hours. It draws itself again when the language changes or the live menu arrives.
+import { account } from './account.js';
+import { $, LANGS, LANG_NAMES, S, appLink, data, esc, link, onUpdate, setLang, state, weekdayName } from './core.js';
+
+const NAV = [
+  ['behandelingen/', 'navTreatments'],
+  ['kleurstudio/', 'navShades'],
+  ['#inspiratie', 'navInspo'],
+  ['cadeaubon/', 'navGift'],
+  ['studio/', 'navStudio'],
+];
+const href = (path) => (path.startsWith('#') ? `${link('')}${path}` : link(path));
+const TITLES = { treatments: 'navTreatments', booking: 'bookEyebrow', shades: 'navShades', giftcard: 'navGift', account: 'myBlanche', about: 'navStudio', privacy: 'privacy' };
+
+const globe = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg>`;
+const person = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1.2-4 4.2-6 8-6s6.8 2 8 6"/></svg>`;
+export const arrow = `<svg class="arrow" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>`;
+export const brand = (cls = '') => `<span class="brand ${cls}" role="img" aria-label="Blanche Beauty"><span class="script">Blanche</span><span class="beauty">BEAUTY</span></span>`;
+
+/** Hours of a place as lines, Monday first: "Dinsdag 09:00–21:00". */
+export function hoursList(place) {
+  return [1, 2, 3, 4, 5, 6, 0]
+    .map((d) => {
+      const h = place.hours?.[String(d)];
+      const today = new Date().getDay() === d;
+      return `<li${today ? ' class="today"' : ''}><span>${esc(weekdayName(d))}</span><span>${h ? `${h.open}–${h.close}` : S('closed')}</span></li>`;
+    })
+    .join('');
+}
+
+/** A place with its address, hours, a booking link and the route (home and studio pages). */
+export const placeCard = (l) => `
+  <article class="place" data-reveal>
+    <p class="eyebrow">${esc(l.city)}</p>
+    <h3>${esc(l.address)}</h3>
+    <p>${S('insidePure')}${l.id === 'uden' ? ` · <b>${S('udenOnly')}</b>` : ''}</p>
+    <ul class="hours">${hoursList(l)}</ul>
+    <div class="actions">
+      <a class="btn btn-ink btn-sm" href="${link(`afspraak/?locatie=${l.id}${l.id === 'uden' ? '&behandeling=lash-lift' : ''}`)}">${S('bookHere')}</a>
+      <a class="link" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${l.address} ${l.city}`)}" rel="noopener">${S('route')} ${arrow}</a>
+    </div>
+  </article>`;
+
+function header() {
+  const page = document.body.dataset.page;
+  const me = account.current();
+  const nav = NAV.map(([path, key]) => {
+    const current = (page === 'treatments' && key === 'navTreatments') || (page === 'shades' && key === 'navShades') || (page === 'giftcard' && key === 'navGift') || (page === 'about' && key === 'navStudio');
+    return `<a href="${href(path)}"${current ? ' aria-current="page"' : ''}>${S(key)}</a>`;
+  }).join('');
+  const langs = LANGS.map((l) => `<option value="${l}"${l === state.lang ? ' selected' : ''}>${LANG_NAMES[l]}</option>`).join('');
+  $('#top').innerHTML = `
+    <nav class="top-nav" aria-label="${esc(S('menu'))}">${nav}</nav>
+    <a class="top-brand" href="${link('')}">${brand()}</a>
+    <div class="top-side">
+      <label class="lang">${globe}<select id="lang" aria-label="${esc(S('language'))}">${langs}</select></label>
+      <a class="top-me" href="${link('account/')}">${person}<span>${me?.name ? esc(me.name.split(' ')[0]) : S('myBlanche')}</span></a>
+      <a class="btn btn-cherry btn-sm top-book" href="${link('afspraak/')}">${S('book')}</a>
+      <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu"><span></span><span></span><span class="sr">${S('menu')}</span></button>
+    </div>`;
+  $('#menu').innerHTML = `
+    <nav>${NAV.map(([path, key]) => `<a href="${href(path)}">${S(key)}</a>`).join('')}<a href="${link('account/')}">${S('myBlanche')}</a><a href="${appLink('')}">${S('theApp')}</a></nav>
+    <div class="menu-foot">
+      <a class="btn btn-cherry" href="${link('afspraak/')}">${S('bookNow')}</a>
+      <label class="lang">${globe}<select id="lang-menu" aria-label="${esc(S('language'))}">${langs}</select></label>
+    </div>`;
+  for (const select of [$('#lang'), $('#lang-menu')]) select.addEventListener('change', (e) => setLang(e.target.value));
+  const btn = $('.menu-btn');
+  btn.addEventListener('click', () => {
+    const open = btn.getAttribute('aria-expanded') !== 'true';
+    btn.setAttribute('aria-expanded', String(open));
+    $('#menu').hidden = !open;
+    document.body.classList.toggle('menu-open', open);
+  });
+  $('#menu').addEventListener('click', (e) => {
+    if (!e.target.closest('a')) return;
+    btn.setAttribute('aria-expanded', 'false');
+    $('#menu').hidden = true;
+    document.body.classList.remove('menu-open');
+  });
+}
+
+function footer() {
+  const studio = data.content.studio;
+  const places = data.catalog.locations
+    .map(
+      (l) => `<div class="foot-place">
+        <p class="eyebrow">${esc(l.city)}</p>
+        <p>${esc(l.address)}<br />${S('insidePure')}${l.id === 'uden' ? `<br /><b>${S('udenOnly')}</b>` : ''}</p>
+        <ul class="hours">${hoursList(l)}</ul>
+      </div>`,
+    )
+    .join('');
+  $('#foot').innerHTML = `
+    <div class="foot-grid">
+      <div class="foot-brand">
+        <a href="${link('')}">${brand('on-dark')}</a>
+        <p>${S('footTagline')}</p>
+        <a class="btn btn-cherry" href="${link('afspraak/')}">${S('bookNow')}</a>
+      </div>
+      ${places}
+      <div class="foot-links">
+        <p class="eyebrow">${S('contact')}</p>
+        <a href="tel:${esc(studio.phoneLink)}">${esc(studio.phone)}</a>
+        <a href="https://wa.me/${esc(studio.phoneLink.replace(/\D/g, ''))}" rel="noopener">WhatsApp</a>
+        <a href="https://www.instagram.com/${esc(studio.instagram)}/" rel="noopener">Instagram · @${esc(studio.instagram)}</a>
+        <a href="${appLink('')}">${S('theApp')}</a>
+        <a href="${link('account/')}">${S('myBlanche')}</a>
+      </div>
+    </div>
+    <div class="foot-fine">
+      <span>© ${new Date().getFullYear()} Blanche Beauty · Nijmegen</span>
+      <a href="${link('privacy/')}">${S('privacy')}</a>
+      <span>${S('poweredBy')}</span>
+    </div>`;
+}
+
+export function shell() {
+  document.body.insertAdjacentHTML(
+    'afterbegin',
+    `<a class="skip" href="#main">${S('skip')}</a><header class="top" id="top"></header><div class="menu" id="menu" hidden></div>`,
+  );
+  document.body.insertAdjacentHTML('beforeend', `<footer class="foot" id="foot"></footer>`);
+  // The header turns solid once the page scrolls (over a photo it starts clear on the home page).
+  const onScroll = () => document.body.classList.toggle('scrolled', scrollY > 24);
+  addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+  onUpdate(() => {
+    header();
+    footer();
+    $('.skip').textContent = S('skip');
+    // The tab's title in the visitor's language (a treatment page names the treatment itself).
+    const key = TITLES[document.body.dataset.page];
+    if (key) document.title = `${S(key)} · Blanche Beauty`;
+  });
+  account.onChange(header);
+}

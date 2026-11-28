@@ -1,0 +1,481 @@
+{
+ "photos": {
+  "biab-nude": "nails-nude",
+  "biab-color": "nails-red",
+  "manicure": "nails-pink",
+  "biab-removal": "nails-work",
+  "toes-nude": "nails-toes",
+  "toes-french": "nails-toes",
+  "lash-lift": "lashes-lift",
+  "lash-lift-tint": "lashes-up",
+  "lash-tint": "lashes-up",
+  "brow-lamination": "brows-lami",
+  "brow-shape": "brows-map",
+  "brow-lash-combo": "brows-serum"
+ },
+ "categoryPhotos": {
+  "nails": "nails-red",
+  "lashes": "lashes-lift",
+  "brows": "brows-lami"
+ },
+ "categories": [
+  {
+   "id": "nails",
+   "name": {
+    "nl": "Nagels",
+    "en": "Nails",
+    "ar": "الأظافر",
+    "fr": "Ongles",
+    "de": "Nägel",
+    "it": "Unghie"
+   },
+   "tagline": {
+    "nl": "BIAB, nail art & manicure",
+    "en": "BIAB, nail art & manicure",
+    "ar": "BIAB ورسم الأظافر والمانيكير",
+    "fr": "BIAB, nail art & manucure",
+    "de": "BIAB, Nail Art & Maniküre",
+    "it": "BIAB, nail art & manicure"
+   }
+  },
+  {
+   "id": "lashes",
+   "name": {
+    "nl": "Wimpers",
+    "en": "Lashes",
+    "ar": "الرموش",
+    "fr": "Cils",
+    "de": "Wimpern",
+    "it": "Ciglia"
+   },
+   "tagline": {
+    "nl": "Korean lash lift & verven",
+    "en": "Korean lash lift & tint",
+    "ar": "رفع الرموش الكوري والصبغ",
+    "fr": "Rehaussement coréen & teinture",
+    "de": "Korean Lash Lift & Färben",
+    "it": "Laminazione coreana & tinta"
+   }
+  },
+  {
+   "id": "brows",
+   "name": {
+    "nl": "Wenkbrauwen",
+    "en": "Brows",
+    "ar": "الحواجب",
+    "fr": "Sourcils",
+    "de": "Augenbrauen",
+    "it": "Sopracciglia"
+   },
+   "tagline": {
+    "nl": "Lamination & shaping",
+    "en": "Lamination & shaping",
+    "ar": "التثبيت والتشكيل",
+    "fr": "Lamination & restructuration",
+    "de": "Lamination & Formen",
+    "it": "Laminazione & modellatura"
+   }
+  }
+ ],
+ "steps": {
+  "nails": [
+   {
+    "nl": "Even bijpraten over vorm, lengte en kleur. Neem gerust een foto mee.",
+    "en": "A quick chat about shape, length and colour. Feel free to bring a photo.",
+    "ar": "حديث قصير عن الشكل والطول واللون. يمكنك إحضار صورة.",
+    "fr": "On parle forme, longueur et couleur. Apporte une photo si tu veux.",
+    "de": "Kurz über Form, Länge und Farbe sprechen. Bring gern ein Foto mit.",
+    "it": "Due parole su forma, lunghezza e colore. Porta pure una foto."
+   },
+   {
+    "nl": "Een Russische manicure: nagelriemen netjes weg, zodat de BIAB strak aansluit.",
+    "en": "A Russian manicure: cuticles neatly removed, so the BIAB sits perfectly.",
+    "ar": "مانيكير روسي: إزالة الجلد المحيط بعناية ليلتصق BIAB تمامًا.",
+    "fr": "Une manucure russe : cuticules retirées avec soin pour un BIAB impeccable.",
+    "de": "Eine russische Maniküre: Nagelhaut sauber entfernt, damit das BIAB perfekt sitzt.",
+    "it": "Una manicure russa: cuticole rimosse con cura, perché il BIAB aderisca alla perfezione."
+   },
+   {
+    "nl": "BIAB opbouwen, kleur of nail art erop en uitharden onder de lamp. Afronden met nagelolie.",
+    "en": "BIAB built up, colour or nail art on top, cured under the lamp. Finished with cuticle oil.",
+    "ar": "بناء BIAB ثم اللون أو الرسم والتجفيف تحت المصباح، وأخيرًا زيت الأظافر.",
+    "fr": "Construction du BIAB, couleur ou nail art, séchage sous la lampe. Finition à l’huile.",
+    "de": "BIAB aufbauen, Farbe oder Nail Art drauf, unter der Lampe aushärten. Zum Schluss Nagelöl.",
+    "it": "BIAB costruito, colore o nail art e asciugatura sotto la lampada. Finitura con olio."
+   }
+  ],
+  "lashes": [
+   {
+    "nl": "We kiezen samen de krul: zacht en natuurlijk of juist extra open.",
+    "en": "Together we choose the curl: soft and natural or extra open.",
+    "ar": "نختار معًا الانحناءة: ناعمة وطبيعية أو أكثر انفتاحًا.",
+    "fr": "On choisit ensemble la courbe : douce et naturelle ou bien ouverte.",
+    "de": "Gemeinsam wählen wir den Schwung: weich und natürlich oder extra offen.",
+    "it": "Scegliamo insieme la curva: morbida e naturale o più aperta."
+   },
+   {
+    "nl": "Je ligt lekker met je ogen dicht terwijl de lotions je wimpers vanaf de wortel liften.",
+    "en": "You lie back with your eyes closed while the lotions lift your lashes from the root.",
+    "ar": "تستلقين وعيناك مغمضتان بينما ترفع المستحضرات رموشك من الجذور.",
+    "fr": "Tu te détends les yeux fermés pendant que les lotions rehaussent tes cils dès la racine.",
+    "de": "Du liegst entspannt mit geschlossenen Augen, während die Lotionen deine Wimpern ab dem Ansatz liften.",
+    "it": "Ti rilassi a occhi chiusi mentre le lozioni sollevano le ciglia dalla radice."
+   },
+   {
+    "nl": "Eventueel verven, dan een voedende serum en samen kijken in de spiegel.",
+    "en": "A tint if you like, then a nourishing serum and a look in the mirror together.",
+    "ar": "صبغ إن رغبت، ثم سيروم مغذٍّ ونظرة معًا في المرآة.",
+    "fr": "Une teinture si tu veux, puis un sérum nourrissant et on admire ensemble.",
+    "de": "Auf Wunsch färben, dann ein pflegendes Serum und gemeinsam in den Spiegel schauen.",
+    "it": "Tinta se vuoi, poi un siero nutriente e uno sguardo allo specchio insieme."
+   }
+  ],
+  "brows": [
+   {
+    "nl": "We meten je brows af op je gezicht en kiezen samen de vorm.",
+    "en": "We map your brows to your face and choose the shape together.",
+    "ar": "نقيس الحواجب على ملامح وجهك ونختار الشكل معًا.",
+    "fr": "On dessine tes sourcils selon ton visage et on choisit la forme ensemble.",
+    "de": "Wir vermessen deine Brauen am Gesicht und wählen gemeinsam die Form.",
+    "it": "Mappiamo le sopracciglia sul tuo viso e scegliamo la forma insieme."
+   },
+   {
+    "nl": "De haartjes krijgen een nieuwe richting en worden gefixeerd.",
+    "en": "The hairs are set in a new direction and fixed in place.",
+    "ar": "يأخذ الشعر اتجاهًا جديدًا ويُثبّت.",
+    "fr": "Les poils prennent une nouvelle direction et sont fixés.",
+    "de": "Die Härchen bekommen eine neue Richtung und werden fixiert.",
+    "it": "I peli prendono una nuova direzione e vengono fissati."
+   },
+   {
+    "nl": "Epileren en bijknippen in model, en afronden met een voedende serum.",
+    "en": "Tweezed and trimmed into shape, finished with a nourishing serum.",
+    "ar": "نتف وقص للتشكيل ثم سيروم مغذٍّ.",
+    "fr": "Pince et taille pour la forme, finition avec un sérum nourrissant.",
+    "de": "Zupfen und Trimmen in Form, zum Schluss ein pflegendes Serum.",
+    "it": "Pinzetta e taglio per la forma, poi un siero nutriente."
+   }
+  ]
+ },
+ "aftercare": {
+  "nails": [
+   {
+    "nl": "Smeer elke avond nagelolie op je nagelriemen.",
+    "en": "Rub cuticle oil into your cuticles every evening.",
+    "ar": "ضعي زيت الأظافر على الجلد المحيط كل مساء.",
+    "fr": "Masse tes cuticules avec de l’huile chaque soir.",
+    "de": "Massiere jeden Abend Nagelöl in die Nagelhaut.",
+    "it": "Massaggia l’olio sulle cuticole ogni sera."
+   },
+   {
+    "nl": "Draag handschoenen bij schoonmaken en afwassen.",
+    "en": "Wear gloves for cleaning and washing up.",
+    "ar": "ارتدي قفازات عند التنظيف وغسل الأطباق.",
+    "fr": "Porte des gants pour le ménage et la vaisselle.",
+    "de": "Trag Handschuhe beim Putzen und Abwaschen.",
+    "it": "Usa i guanti per pulire e lavare i piatti."
+   },
+   {
+    "nl": "Niet pulken: laat je BIAB altijd in de studio verwijderen.",
+    "en": "No picking: always have your BIAB removed at the studio.",
+    "ar": "لا تقشريه: أزيلي BIAB دائمًا في الاستوديو.",
+    "fr": "On ne gratte pas : fais toujours retirer ton BIAB au studio.",
+    "de": "Nicht abknibbeln: BIAB immer im Studio entfernen lassen.",
+    "it": "Non staccarlo: fai sempre rimuovere il BIAB in studio."
+   }
+  ],
+  "lashes": [
+   {
+    "nl": "De eerste 24 uur geen water, stoom of sauna.",
+    "en": "No water, steam or sauna for the first 24 hours.",
+    "ar": "لا ماء ولا بخار ولا ساونا خلال أول 24 ساعة.",
+    "fr": "Ni eau, ni vapeur, ni sauna pendant 24 heures.",
+    "de": "Die ersten 24 Stunden kein Wasser, Dampf oder Sauna.",
+    "it": "Niente acqua, vapore o sauna per le prime 24 ore."
+   },
+   {
+    "nl": "Borstel ze elke ochtend met het borsteltje dat je meekrijgt.",
+    "en": "Brush them every morning with the spoolie you take home.",
+    "ar": "سرّحيها كل صباح بالفرشاة التي تأخذينها معك.",
+    "fr": "Brosse-les chaque matin avec la petite brosse offerte.",
+    "de": "Bürste sie jeden Morgen mit dem Bürstchen, das du mitbekommst.",
+    "it": "Pettinale ogni mattina con lo scovolino che ti diamo."
+   },
+   {
+    "nl": "Een wimperkruller heb je niet meer nodig.",
+    "en": "You won’t need an eyelash curler any more.",
+    "ar": "لن تحتاجي إلى مكواة الرموش بعد الآن.",
+    "fr": "Plus besoin de recourbe-cils.",
+    "de": "Eine Wimpernzange brauchst du nicht mehr.",
+    "it": "Non ti servirà più il piegaciglia."
+   }
+  ],
+  "brows": [
+   {
+    "nl": "De eerste 24 uur niet nat maken en geen make-up op je brows.",
+    "en": "Keep them dry and make-up free for the first 24 hours.",
+    "ar": "أبقيها جافة ودون مكياج خلال أول 24 ساعة.",
+    "fr": "Garde-les au sec et sans maquillage pendant 24 heures.",
+    "de": "Die ersten 24 Stunden trocken und ohne Make-up lassen.",
+    "it": "Tienile asciutte e senza trucco per 24 ore."
+   },
+   {
+    "nl": "Borstel ze elke ochtend omhoog in model.",
+    "en": "Brush them up into shape every morning.",
+    "ar": "سرّحيها إلى الأعلى كل صباح.",
+    "fr": "Brosse-les vers le haut chaque matin.",
+    "de": "Bürste sie jeden Morgen nach oben in Form.",
+    "it": "Pettinale all’insù ogni mattina."
+   },
+   {
+    "nl": "Een druppel serum houdt de haartjes zacht en gezond.",
+    "en": "A drop of serum keeps the hairs soft and healthy.",
+    "ar": "قطرة من السيروم تبقي الشعر ناعمًا وصحيًا.",
+    "fr": "Une goutte de sérum garde les poils doux et sains.",
+    "de": "Ein Tropfen Serum hält die Härchen weich und gesund.",
+    "it": "Una goccia di siero mantiene i peli morbidi e sani."
+   }
+  ]
+ },
+ "polish": [
+  {
+   "id": "milk",
+   "name": "Milk Bath",
+   "hex": "#F3E9E4",
+   "finish": "milky",
+   "family": "nude"
+  },
+  {
+   "id": "ballet",
+   "name": "Ballet Slipper",
+   "hex": "#F2C9C8",
+   "finish": "milky",
+   "family": "nude"
+  },
+  {
+   "id": "latte",
+   "name": "Oat Latte",
+   "hex": "#D9B49B",
+   "finish": "gloss",
+   "family": "nude"
+  },
+  {
+   "id": "mocha",
+   "name": "Mocha Mousse",
+   "hex": "#9C6F5A",
+   "finish": "gloss",
+   "family": "nude"
+  },
+  {
+   "id": "truered",
+   "name": "True Red",
+   "hex": "#C8102E",
+   "finish": "gloss",
+   "family": "red"
+  },
+  {
+   "id": "cherry",
+   "name": "Cherry Cola",
+   "hex": "#8E0F25",
+   "finish": "gloss",
+   "family": "red"
+  },
+  {
+   "id": "tomato",
+   "name": "Tomato Girl",
+   "hex": "#E5432F",
+   "finish": "gloss",
+   "family": "red"
+  },
+  {
+   "id": "bubble",
+   "name": "Bubblegum",
+   "hex": "#FF8DC0",
+   "finish": "gloss",
+   "family": "pink"
+  },
+  {
+   "id": "peony",
+   "name": "Peony",
+   "hex": "#F3A3AE",
+   "finish": "gloss",
+   "family": "pink"
+  },
+  {
+   "id": "butter",
+   "name": "Butter",
+   "hex": "#F7E08E",
+   "finish": "gloss",
+   "family": "pastel"
+  },
+  {
+   "id": "lilac",
+   "name": "Lilac Haze",
+   "hex": "#C7B5F5",
+   "finish": "gloss",
+   "family": "pastel"
+  },
+  {
+   "id": "pistachio",
+   "name": "Pistachio",
+   "hex": "#BFD8A6",
+   "finish": "gloss",
+   "family": "pastel"
+  },
+  {
+   "id": "sky",
+   "name": "Baby Blue",
+   "hex": "#AFCDEE",
+   "finish": "gloss",
+   "family": "pastel"
+  },
+  {
+   "id": "cobalt",
+   "name": "Blue Lagoon",
+   "hex": "#2340D8",
+   "finish": "gloss",
+   "family": "dark"
+  },
+  {
+   "id": "espresso",
+   "name": "Espresso",
+   "hex": "#3B2420",
+   "finish": "gloss",
+   "family": "dark"
+  },
+  {
+   "id": "noir",
+   "name": "Noir",
+   "hex": "#16131A",
+   "finish": "gloss",
+   "family": "dark"
+  },
+  {
+   "id": "glazed",
+   "name": "Glazed Donut",
+   "hex": "#EDE4F0",
+   "finish": "chrome",
+   "family": "chrome"
+  },
+  {
+   "id": "silver",
+   "name": "Liquid Silver",
+   "hex": "#C9CCD6",
+   "finish": "chrome",
+   "family": "chrome"
+  },
+  {
+   "id": "rosegold",
+   "name": "Rose Chrome",
+   "hex": "#E3A99C",
+   "finish": "chrome",
+   "family": "chrome"
+  }
+ ],
+ "looks": [
+  {
+   "id": "look-red",
+   "name": "True Red",
+   "photo": "nails-red",
+   "service": "biab-color",
+   "addOns": [],
+   "shade": "truered",
+   "by": "mila",
+   "saves": 1240,
+   "own": true
+  },
+  {
+   "id": "look-peony",
+   "name": "Peony",
+   "photo": "nails-peony",
+   "service": "biab-color",
+   "addOns": [],
+   "shade": "peony",
+   "by": "mila",
+   "saves": 1875,
+   "own": true
+  },
+  {
+   "id": "look-sparkle",
+   "name": "Blanche’s Sparkle",
+   "photo": "nails-sparkle",
+   "service": "biab-nude",
+   "addOns": [
+    "sparkle"
+   ],
+   "shade": "ballet",
+   "by": "zoe",
+   "saves": 2310,
+   "own": true
+  },
+  {
+   "id": "look-laguna",
+   "name": "Laguna",
+   "photo": "nails-nude",
+   "service": "biab-nude",
+   "addOns": [],
+   "shade": "milk",
+   "by": "mila",
+   "saves": 1530,
+   "own": true
+  },
+  {
+   "id": "look-chrome",
+   "name": "Golden Hour",
+   "photo": "nails-chrome",
+   "service": "biab-color",
+   "addOns": [
+    "chrome"
+   ],
+   "shade": "latte",
+   "by": "zoe",
+   "saves": 1105
+  },
+  {
+   "id": "look-daisy",
+   "name": "Daisy French",
+   "photo": "nails-french",
+   "service": "biab-nude",
+   "addOns": [
+    "french"
+   ],
+   "shade": "milk",
+   "by": "zoe",
+   "saves": 980
+  },
+  {
+   "id": "look-hearts",
+   "name": "Love Notes",
+   "photo": "nails-art",
+   "service": "biab-nude",
+   "addOns": [
+    "mixed"
+   ],
+   "shade": "ballet",
+   "by": "zoe",
+   "saves": 860
+  },
+  {
+   "id": "look-blue",
+   "name": "Blue Lagoon",
+   "photo": "nails-blue",
+   "service": "biab-color",
+   "addOns": [
+    "french"
+   ],
+   "shade": "cobalt",
+   "by": "zoe",
+   "saves": 740
+  }
+ ],
+ "studio": {
+  "name": "Blanche Beauty",
+  "inside": "Pure Clinics",
+  "phone": "06 39 04 95 60",
+  "phoneLink": "+31639049560",
+  "instagram": "blanchebeauty.nl",
+  "website": "www.blanchebeauty.nl",
+  "rating": 5,
+  "cancelHours": 48
+ }
+}

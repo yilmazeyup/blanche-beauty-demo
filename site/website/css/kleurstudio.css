@@ -1,0 +1,233 @@
+/*
+ * Blanche Beauty's shade studio on the website (js/kleurstudio.js): the hand with painted nails and the colour wall.
+ * Every class starts with ks-. Colours and type come from the site's variables, with the same values as fallbacks so the
+ * file also works on its own.
+ */
+
+/* An optional page layout: the hand and the colour wall side by side on wide screens, stacked on phones. */
+.ks-studio {
+  display: grid;
+  gap: 24px;
+  align-items: start;
+}
+
+@media (min-width: 900px) {
+  .ks-studio {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: clamp(32px, 4vw, 64px);
+  }
+}
+
+/* The hand: the photo, the colour multiplied into it, and the coat on top. */
+
+.ks-tryon {
+  --ks-speed: 250ms;
+  position: relative;
+  display: block;
+  width: 100%;
+  margin: 0;
+  aspect-ratio: var(--ks-ratio, 4 / 5);
+  overflow: hidden;
+  isolation: isolate; /* the multiply blend mixes with the photo only, never with the page behind */
+  direction: ltr; /* a photo: it never mirrors on a right-to-left page */
+  border-radius: var(--ks-radius, 28px);
+  background: var(--chalk, #f6f4f8);
+}
+
+.ks-tryon-photo,
+.ks-tryon-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.ks-tryon-photo {
+  display: block;
+  object-fit: cover;
+  object-position: 50% 50%; /* the overlay's xMidYMid slice crops the same way */
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.ks-tryon-layer {
+  overflow: hidden;
+  pointer-events: none;
+  transition: opacity var(--ks-speed) ease;
+}
+
+.ks-tryon-tint {
+  mix-blend-mode: multiply;
+}
+
+.ks-tryon .ks-nail {
+  transition:
+    fill var(--ks-speed) ease,
+    stroke var(--ks-speed) ease,
+    opacity var(--ks-speed) ease;
+}
+
+.ks-tryon.ks-instant .ks-nail {
+  transition: none;
+}
+
+/* The colour wall: families side by side when there is room, one under the other on a phone. */
+
+.ks-palette {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr));
+  column-gap: clamp(20px, 3vw, 40px);
+  color: var(--ink, #141114);
+  font-family: var(--body, 'Bricolage Grotesque'), system-ui, sans-serif;
+}
+
+.ks-family {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  padding: 14px 0 12px;
+  border-top: 1px solid var(--line, #eeeaf2);
+}
+
+.ks-family-name {
+  margin: 0;
+  font-family: var(--serif, 'Instrument Serif'), Georgia, serif;
+  font-size: 24px;
+  font-weight: 400;
+  line-height: 1.1;
+}
+
+.ks-swatches {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+  gap: 6px;
+}
+
+.ks-swatch {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+  margin: 0;
+  padding: 10px 4px 8px;
+  border: 0;
+  border-radius: 16px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+  appearance: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* A gel tile shaped like a nail: a tall rounded rectangle, never a circle. */
+.ks-chip {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 66px;
+  margin-bottom: 7px;
+  border-radius: 17px;
+  background-color: var(--ks-chip, var(--chalk, #f6f4f8));
+  box-shadow: inset 0 0 0 1px rgb(20 17 20 / 0.12);
+  color: var(--ks-on, #141114);
+  transition:
+    transform 200ms ease,
+    box-shadow 200ms ease;
+}
+
+/* The streak of light a gel catches. */
+.ks-chip::before {
+  content: '';
+  position: absolute;
+  top: 7px;
+  inset-inline-start: 9px;
+  width: 8px;
+  height: 26px;
+  border-radius: 4px;
+  background: rgb(255 255 255 / 0.45);
+}
+
+/* Chrome shows its mirror sheen, the same light as on the hand. */
+.ks-swatch[data-finish='chrome'] .ks-chip {
+  background-image: linear-gradient(135deg, rgb(255 255 255 / 0.9), rgb(255 255 255 / 0.05) 45%, rgb(255 255 255 / 0.55) 70%, rgb(255 255 255 / 0.1));
+}
+
+.ks-chip svg {
+  position: relative;
+  width: 20px;
+  height: 20px;
+  opacity: 0;
+  transform: scale(0.6);
+  transition:
+    opacity 160ms ease,
+    transform 160ms ease;
+}
+
+.ks-swatch-name {
+  max-width: 100%;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  overflow-wrap: break-word;
+}
+
+.ks-swatch-finish {
+  max-width: 100%;
+  font-size: 11px;
+  line-height: 1.2;
+  color: var(--muted, #776f7e);
+}
+
+@media (hover: hover) {
+  .ks-swatch:hover .ks-chip {
+    transform: translateY(-2px);
+  }
+}
+
+.ks-swatch[aria-checked='true'] .ks-chip {
+  transform: translateY(-4px);
+  box-shadow:
+    0 0 0 2px var(--paper, #fff),
+    0 0 0 4px var(--ink, #141114),
+    0 12px 18px -12px rgb(20 17 20 / 0.55);
+}
+
+.ks-swatch[aria-checked='true'] .ks-chip svg {
+  opacity: 1;
+  transform: none;
+}
+
+.ks-swatch:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.ks-swatch:focus-visible {
+  outline: 2px solid var(--ink, #141114);
+  outline-offset: 2px;
+  background: var(--chalk, #f6f4f8);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ks-tryon-layer,
+  .ks-tryon .ks-nail,
+  .ks-chip,
+  .ks-chip svg {
+    transition: none;
+  }
+}
+
+/* Windows high contrast: keep the shade's own colour and mark the chosen one with the system highlight. */
+@media (forced-colors: active) {
+  .ks-chip {
+    forced-color-adjust: none;
+  }
+
+  .ks-swatch[aria-checked='true'] .ks-chip {
+    outline: 3px solid Highlight;
+    outline-offset: 2px;
+  }
+}

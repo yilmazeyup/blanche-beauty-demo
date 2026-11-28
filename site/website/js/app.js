@@ -1,0 +1,21 @@
+// Every page loads this: the frame, then the page's own part (body data-page).
+import { reveal } from './core.js';
+import { shell } from './shell.js';
+
+const PAGES = {
+  home: () => import('./pages/home.js'),
+  treatments: () => import('./pages/treatments.js'),
+  treatment: () => import('./pages/treatment.js'),
+  booking: () => import('./pages/booking.js'),
+  shades: () => import('./pages/shades.js'),
+  giftcard: () => import('./pages/giftcard.js'),
+  account: () => import('./pages/account.js'),
+  about: () => import('./pages/about.js'),
+  privacy: () => import('./pages/privacy.js'),
+};
+
+shell();
+const page = PAGES[document.body.dataset.page];
+if (page) (await page()).start();
+reveal();
+document.body.classList.add('ready');

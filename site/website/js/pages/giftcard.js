@@ -1,0 +1,168 @@
+// Cadeaubon: pick an amount, for whom and a message; pick it up in the studio (pay there) or have it sent (the studio
+// sends a payment request first). The order goes to Huidly, where the studio's own admin sees it.
+import { account } from '../account.js';
+import { api } from '../api.js';
+import { $, L, S, data, esc, link, money, onUpdate, params } from '../core.js';
+import { brand } from '../shell.js';
+import { errorText, signIn } from '../signin.js';
+
+const fallback = [25, 50, 75, 100].map((n) => ({ id: `cadeaubon-${n}`, price: n, value: n }));
+let cards = fallback;
+const order = { card: null, qty: 1, to: '', message: '', method: 'pickup' };
+const card = () => cards.find((c) => c.id === order.card) ?? cards[1] ?? cards[0];
+const fee = () => (order.method === 'post' ? (data.catalog.delivery?.fee ?? 0) : 0);
+const nameOf = (c) => (c.name ? L(c.name) : S('giftName', { a: money(c.price) }));
+
+function page() {
+  return `
+    <section class="page-head compact">
+      <p class="eyebrow">${S('navGift')}</p>
+      <h1 class="display">${S('giftPageTitle')}</h1>
+      <p class="lede">${S('giftPageText')}</p>
+    </section>
+    <div class="booking gift-flow">
+      <div class="booking-steps">
+        <section class="step"><h2><span>1</span>${S('giftAmount')}</h2><div class="choices row wrap" id="g-cards"></div>
+          <label class="field qty"><span>${S('giftQty')}</span><select id="g-qty">${[1, 2, 3, 4, 5].map((n) => `<option${n === order.qty ? ' selected' : ''}>${n}</option>`).join('')}</select></label></section>
+        <section class="step"><h2><span>2</span>${S('giftFor')}</h2>
+          <label class="field"><span>${S('giftTo')} <small>${S('optional')}</small></span><input id="g-to" maxlength="60" value="${esc(order.to)}" /></label>
+          <label class="field"><span>${S('giftMessage')} <small>${S('optional')}</small></span><textarea id="g-message" rows="3" maxlength="300">${esc(order.message)}</textarea></label></section>
+        <section class="step"><h2><span>3</span>${S('giftHow')}</h2><div class="choices" id="g-where"></div>
+          <form class="address" id="g-address" hidden>
+            <label class="field"><span>${S('name')}</span><input name="name" autocomplete="name" /></label>
+            <label class="field"><span>${S('street')}</span><input name="street" autocomplete="street-address" /></label>
+            <div class="two"><label class="field"><span>${S('postcode')}</span><input name="postcode" autocomplete="postal-code" /></label>
+            <label class="field"><span>${S('city')}</span><input name="city" autocomplete="address-level2" /></label></div>
+            <label class="field"><span>${S('country')}</span><select name="country"><option value="NL">Nederland</option><option value="BE">België</option></select></label>
+          </form></section>
+        <section class="step"><h2><span>4</span>${S('stepYou')}</h2><div id="g-you"></div></section>
+      </div>
+      <aside class="booking-summary" id="g-summary" aria-live="polite"></aside>
+    </div>`;
+}
+
+function drawCards() {
+  $('#g-cards').innerHTML = cards
+    .map((c) => `<label class="choice amount-choice"><input type="radio" name="card" value="${c.id}"${c.id === card().id ? ' checked' : ''} /><span><b>${money(c.price)}</b></span></label>`)
+    .join('');
+}
+
+function drawWhere() {
+  const nijmegen = data.catalog.locations.find((l) => l.id === 'nijmegen');
+  $('#g-where').innerHTML = `
+    <label class="choice"><input type="radio" name="where" value="pickup"${order.method === 'pickup' ? ' checked' : ''} /><span><b>${S('pickupStudio')}</b><small>${esc(nijmegen?.address ?? '')} · ${S('payInStudio')}</small></span></label>
+    ${data.catalog.delivery ? `<label class="choice"><input type="radio" name="where" value="post"${order.method === 'post' ? ' checked' : ''} /><span><b>${S('sendHome')}</b><small>${money(data.catalog.delivery.fee)} · ${S('payRequest')}</small></span></label>` : ''}`;
+  $('#g-address').hidden = order.method !== 'post';
+}
+
+function drawYou() {
+  const me = account.current();
+  if (me) {
+    $('#g-you').innerHTML = `<div class="you"><p><b>${esc(me.name ?? '')}</b><br />${esc(me.email ?? '')}</p><button type="button" class="link" data-signout>${S('notYou')}</button></div>`;
+    const f = $('#g-address');
+    if (!f.elements.name.value) f.elements.name.value = me.name ?? '';
+  } else signIn($('#g-you'), { intro: S('signInToOrder') });
+}
+
+const addressOk = () => order.method !== 'post' || ['name', 'street', 'postcode', 'city'].every((k) => $('#g-address').elements[k].value.trim().length > 1);
+
+function drawSummary() {
+  const c = card();
+  const total = c.price * order.qty + fee();
+  const ready = account.current() && addressOk();
+  $('#g-summary').innerHTML = `
+    <div class="gift-card small" aria-hidden="true">${brand('on-dark')}<span class="gift-amount">${money(c.value ?? c.price)}</span>${order.to ? `<span class="gift-to">${S('giftForName', { n: esc(order.to) })}</span>` : ''}</div>
+    <div class="summary-body">
+      <p class="eyebrow">${S('yourOrder')}</p>
+      <h2 class="card-title">${order.qty} × ${esc(nameOf(c))}</h2>
+      ${order.message ? `<p class="fine">“${esc(order.message)}”</p>` : ''}
+      <dl class="facts-list">
+        <div><dt>${S('giftHow')}</dt><dd>${order.method === 'post' ? S('sendHome') : S('pickupStudio')}</dd></div>
+        ${fee() ? `<div><dt>${S('shipping')}</dt><dd>${money(fee())}</dd></div>` : ''}
+        <div><dt>${S('total')}</dt><dd><b>${money(total)}</b></dd></div>
+      </dl>
+      <p class="form-error" id="g-error" role="alert" hidden></p>
+      <button class="btn btn-cherry" type="button" data-submit ${ready ? '' : 'disabled'}>${S('placeOrder')}</button>
+      <p class="fine">${order.method === 'post' ? S('payRequestLong') : S('payAtPickup')}</p>
+    </div>`;
+}
+
+async function submit(btn) {
+  btn.disabled = true;
+  $('#g-error').hidden = true;
+  const f = $('#g-address').elements;
+  try {
+    const res = await api.placeOrder({
+      items: [],
+      giftCards: [{ id: card().id, qty: order.qty, ...(order.to ? { to: order.to } : {}), ...(order.message ? { message: order.message } : {}) }],
+      delivery:
+        order.method === 'post'
+          ? { method: 'post', address: { name: f.name.value.trim(), street: f.street.value.trim(), postcode: f.postcode.value.trim(), city: f.city.value.trim(), country: f.country.value } }
+          : { method: 'pickup', location: 'nijmegen' },
+      channel: 'site',
+    });
+    $('#main').innerHTML = `
+      <section class="flow-done text-only"><div>
+        <p class="eyebrow">${S('orderPlaced')}</p>
+        <h1 class="display">${S('orderThanks')}</h1>
+        <p class="lede">${order.method === 'post' ? S('orderDonePost', { n: esc(res?.order?.number ?? '') }) : S('orderDoneText', { n: esc(res?.order?.number ?? '') })}</p>
+        <div class="actions"><a class="btn btn-ink" href="${link('account/')}#bestellingen">${S('myBlanche')}</a><a class="btn btn-line" href="${link('')}">${S('backHome')}</a></div>
+      </div></section>`;
+    scrollTo({ top: 0 });
+  } catch (e) {
+    $('#g-error').textContent = errorText(e);
+    $('#g-error').hidden = false;
+    btn.disabled = false;
+  }
+}
+
+export function start() {
+  const main = $('#main');
+  const asked = Number(params.get('bedrag'));
+  order.card = fallback.find((c) => c.price === asked)?.id ?? null;
+  main.addEventListener('change', (e) => {
+    const { name, value, id } = e.target;
+    if (name === 'card') order.card = value;
+    if (id === 'g-qty') order.qty = Number(value);
+    if (name === 'where') {
+      order.method = value;
+      $('#g-address').hidden = value !== 'post';
+    }
+    drawSummary();
+  });
+  main.addEventListener('input', (e) => {
+    if (e.target.id === 'g-to') order.to = e.target.value.trim();
+    if (e.target.id === 'g-message') order.message = e.target.value.trim();
+    if (e.target.closest('#g-address') || e.target.id === 'g-to' || e.target.id === 'g-message') drawSummary();
+  });
+  main.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-submit]');
+    if (btn && !btn.disabled) submit(btn);
+    if (e.target.closest('[data-signout]')) account.signOut();
+  });
+  onUpdate(() => {
+    main.innerHTML = page();
+    drawCards();
+    drawWhere();
+    drawYou();
+    drawSummary();
+  });
+  account.onChange(() => {
+    if (!$('#g-you')) return;
+    drawYou();
+    drawSummary();
+  });
+  api
+    .giftCards()
+    .then(({ giftCards }) => {
+      if (!giftCards?.length) return;
+      cards = giftCards;
+      if (!cards.some((c) => c.id === order.card)) order.card = cards.find((c) => c.price === asked)?.id ?? null;
+      if ($('#g-cards')) {
+        drawCards();
+        drawSummary();
+      }
+    })
+    .catch(() => {});
+  account.refresh();
+}

@@ -1,0 +1,739 @@
+{
+ "business": {
+  "slug": "blanche",
+  "name": "Blanche Beauty",
+  "phone": "06 39 04 95 60",
+  "email": "pureclinicssocials@gmail.com",
+  "instagram": "blanchebeauty.nl",
+  "inside": "Pure Clinics"
+ },
+ "locations": [
+  {
+   "id": "nijmegen",
+   "city": "Nijmegen",
+   "address": "Sint Annastraat 1, 6524 EA",
+   "phone": "06 39 04 95 60",
+   "inside": "Pure Clinics",
+   "hours": {
+    "0": {
+     "open": "12:00",
+     "close": "17:00"
+    },
+    "1": null,
+    "2": {
+     "open": "09:00",
+     "close": "21:00"
+    },
+    "3": {
+     "open": "09:00",
+     "close": "21:00"
+    },
+    "4": {
+     "open": "09:00",
+     "close": "17:00"
+    },
+    "5": null,
+    "6": {
+     "open": "09:00",
+     "close": "17:00"
+    }
+   }
+  },
+  {
+   "id": "uden",
+   "city": "Uden",
+   "address": "Kastanjeweg 1, 5401 GW",
+   "phone": "06 39 04 95 60",
+   "inside": "Pure Clinics",
+   "hours": {
+    "0": null,
+    "1": null,
+    "2": null,
+    "3": null,
+    "4": null,
+    "5": {
+     "open": "09:00",
+     "close": "17:00"
+    },
+    "6": null
+   }
+  }
+ ],
+ "categories": [
+  {
+   "id": "nails",
+   "name": {
+    "nl": "Nagels",
+    "en": "Nails",
+    "ar": "الأظافر",
+    "fr": "Ongles",
+    "de": "Nägel",
+    "it": "Unghie",
+    "es": "Uñas",
+    "tr": "Tırnak"
+   }
+  },
+  {
+   "id": "lashes",
+   "name": {
+    "nl": "Wimpers",
+    "en": "Lashes",
+    "ar": "الرموش",
+    "fr": "Cils",
+    "de": "Wimpern",
+    "it": "Ciglia",
+    "es": "Pestañas",
+    "tr": "Kirpik"
+   }
+  },
+  {
+   "id": "brows",
+   "name": {
+    "nl": "Wenkbrauwen",
+    "en": "Brows",
+    "ar": "الحواجب",
+    "fr": "Sourcils",
+    "de": "Augenbrauen",
+    "it": "Sopracciglia",
+    "es": "Cejas",
+    "tr": "Kaş"
+   }
+  }
+ ],
+ "treatments": [
+  {
+   "id": "biab-nude",
+   "category": "nails",
+   "name": {
+    "nl": "BIAB Nude",
+    "en": "BIAB Nude",
+    "ar": "BIAB Nude",
+    "fr": "BIAB Nude",
+    "de": "BIAB Nude",
+    "it": "BIAB Nude",
+    "es": "BIAB Nude",
+    "tr": "BIAB Nude"
+   },
+   "description": {
+    "nl": "Russische manicure en een sterke BIAB-laag in een zachte nude: verzorgd, natuurlijk en weken mooi.",
+    "en": "A Russian manicure and a strong BIAB layer in a soft nude: groomed, natural and pretty for weeks.",
+    "ar": "مانيكير روسي وطبقة BIAB قوية بلون نود ناعم: أنيقة وطبيعية وجميلة لأسابيع.",
+    "fr": "Une manucure russe et une couche de BIAB solide dans un nude doux : soigné, naturel et beau pendant des semaines.",
+    "de": "Russische Maniküre und eine starke BIAB-Schicht in zartem Nude: gepflegt, natürlich und wochenlang schön.",
+    "it": "Manicure russa e uno strato di BIAB resistente in un nude delicato: curate, naturali e belle per settimane.",
+    "es": "Manicura rusa y una capa resistente de BIAB en un nude suave: cuidadas, naturales y bonitas durante semanas.",
+    "tr": "Rus manikürü ve yumuşak nude tonda sağlam bir BIAB katmanı: haftalarca bakımlı, doğal ve güzel."
+   },
+   "minutes": 60,
+   "priceFrom": 50,
+   "insurable": false,
+   "locations": [
+    "nijmegen"
+   ],
+   "lasts": {
+    "nl": "3 à 4 weken",
+    "en": "3 to 4 weeks",
+    "ar": "من 3 إلى 4 أسابيع",
+    "fr": "3 à 4 semaines",
+    "de": "3 bis 4 Wochen",
+    "it": "da 3 a 4 settimane",
+    "es": "3 a 4 semanas",
+    "tr": "3–4 hafta"
+   },
+   "addOns": [
+    "polka",
+    "chrome",
+    "stripes",
+    "french",
+    "flowers",
+    "mixed",
+    "sparkle",
+    "removal"
+   ],
+   "refillDays": 21,
+   "popular": true
+  },
+  {
+   "id": "biab-color",
+   "category": "nails",
+   "name": {
+    "nl": "BIAB + gelkleur",
+    "en": "BIAB + gel colour",
+    "ar": "BIAB + لون جل",
+    "fr": "BIAB + couleur gel",
+    "de": "BIAB + Gel-Farbe",
+    "it": "BIAB + colore gel",
+    "es": "BIAB + esmalte de gel",
+    "tr": "BIAB + jel renk"
+   },
+   "description": {
+    "nl": "Russische manicure, BIAB en een gellak in de kleur van je keuze. Van True Red tot Peony.",
+    "en": "Russian manicure, BIAB and a gel polish in the colour of your choice. From True Red to Peony.",
+    "ar": "مانيكير روسي وBIAB وطلاء جل باللون الذي تختارينه، من True Red إلى Peony.",
+    "fr": "Manucure russe, BIAB et un vernis gel dans la couleur de ton choix. De True Red à Peony.",
+    "de": "Russische Maniküre, BIAB und Gel-Lack in deiner Wunschfarbe. Von True Red bis Peony.",
+    "it": "Manicure russa, BIAB e un semipermanente del colore che vuoi. Da True Red a Peony.",
+    "es": "Manicura rusa, BIAB y un esmalte de gel del color que elijas. De True Red a Peony.",
+    "tr": "Rus manikürü, BIAB ve seçtiğin renkte jel oje. True Red’den Peony’ye."
+   },
+   "minutes": 75,
+   "priceFrom": 55,
+   "insurable": false,
+   "locations": [
+    "nijmegen"
+   ],
+   "lasts": {
+    "nl": "3 à 4 weken",
+    "en": "3 to 4 weeks",
+    "ar": "من 3 إلى 4 أسابيع",
+    "fr": "3 à 4 semaines",
+    "de": "3 bis 4 Wochen",
+    "it": "da 3 a 4 settimane",
+    "es": "3 a 4 semanas",
+    "tr": "3–4 hafta"
+   },
+   "addOns": [
+    "polka",
+    "chrome",
+    "stripes",
+    "french",
+    "flowers",
+    "mixed",
+    "sparkle",
+    "removal"
+   ],
+   "refillDays": 21,
+   "popular": true
+  },
+  {
+   "id": "manicure",
+   "category": "nails",
+   "name": {
+    "nl": "Manicure",
+    "en": "Manicure",
+    "ar": "مانيكير",
+    "fr": "Manucure",
+    "de": "Maniküre",
+    "it": "Manicure",
+    "es": "Manicura",
+    "tr": "Manikür"
+   },
+   "description": {
+    "nl": "Nagelriemen netjes verwijderd en je nagels gevijld of geknipt. Puur verzorgd, zonder kleur.",
+    "en": "Cuticles neatly removed and your nails filed or clipped. Simply groomed, no colour.",
+    "ar": "إزالة الجلد المحيط بعناية وبرد الأظافر أو قصها. عناية خالصة دون لون.",
+    "fr": "Cuticules retirées avec soin et ongles limés ou coupés. Soigné, sans couleur.",
+    "de": "Nagelhaut sauber entfernt und Nägel gefeilt oder geschnitten. Einfach gepflegt, ohne Farbe.",
+    "it": "Cuticole rimosse con cura e unghie limate o tagliate. Curate, senza colore.",
+    "es": "Cutículas retiradas con cuidado y uñas limadas o cortadas. Simplemente cuidadas, sin color.",
+    "tr": "Tırnak etleri özenle alınır, tırnakların törpülenir ya da kesilir. Sadece bakım, renk yok."
+   },
+   "minutes": 30,
+   "priceFrom": 25,
+   "insurable": false,
+   "locations": [
+    "nijmegen"
+   ],
+   "lasts": {
+    "nl": "1 à 2 weken",
+    "en": "1 to 2 weeks",
+    "ar": "من أسبوع إلى أسبوعين",
+    "fr": "1 à 2 semaines",
+    "de": "1 bis 2 Wochen",
+    "it": "da 1 a 2 settimane",
+    "es": "1 a 2 semanas",
+    "tr": "1–2 hafta"
+   }
+  },
+  {
+   "id": "biab-removal",
+   "category": "nails",
+   "name": {
+    "nl": "BIAB verwijderen",
+    "en": "BIAB removal",
+    "ar": "إزالة BIAB",
+    "fr": "Retrait du BIAB",
+    "de": "BIAB entfernen",
+    "it": "Rimozione BIAB",
+    "es": "Retirar BIAB",
+    "tr": "BIAB çıkarma"
+   },
+   "description": {
+    "nl": "Je BIAB netjes eraf, zonder je eigen nagel te beschadigen.",
+    "en": "Your BIAB taken off neatly, without harming your own nail.",
+    "ar": "إزالة BIAB بعناية دون إيذاء ظفرك الطبيعي.",
+    "fr": "Ton BIAB retiré proprement, sans abîmer ton ongle.",
+    "de": "Dein BIAB sauber entfernt, ohne den eigenen Nagel zu schädigen.",
+    "it": "Il tuo BIAB rimosso con cura, senza rovinare l’unghia.",
+    "es": "Retiramos tu BIAB con cuidado, sin dañar tu propia uña.",
+    "tr": "BIAB’ın kendi tırnağına zarar vermeden özenle çıkarılır."
+   },
+   "minutes": 15,
+   "priceFrom": 10,
+   "insurable": false,
+   "locations": [
+    "nijmegen"
+   ],
+   "lasts": {
+    "nl": "—",
+    "en": "—",
+    "ar": "—",
+    "fr": "—",
+    "de": "—",
+    "it": "—",
+    "es": "—",
+    "tr": "—"
+   }
+  },
+  {
+   "id": "toes-nude",
+   "category": "nails",
+   "name": {
+    "nl": "BIAB teennagels · nude",
+    "en": "BIAB toenails · nude",
+    "ar": "BIAB لأظافر القدمين · نود",
+    "fr": "BIAB orteils · nude",
+    "de": "BIAB Fußnägel · Nude",
+    "it": "BIAB piedi · nude",
+    "es": "BIAB en los pies · nude",
+    "tr": "Ayak tırnaklarına BIAB · nude"
+   },
+   "description": {
+    "nl": "BIAB op je teennagels voor mooie, sterke nagels in sandalenweer. Cosmetisch, zonder eelt- of nagelzorg.",
+    "en": "BIAB on your toenails for pretty, strong nails in sandal season. Cosmetic only, no callus or nail care.",
+    "ar": "BIAB لأظافر القدمين لأظافر جميلة وقوية في موسم الصنادل. تجميلي فقط دون علاج الجلد القاسي.",
+    "fr": "Du BIAB sur tes orteils pour des ongles beaux et solides en saison de sandales. Esthétique uniquement, sans soin des callosités.",
+    "de": "BIAB auf den Fußnägeln für schöne, starke Nägel in der Sandalenzeit. Rein kosmetisch, ohne Hornhaut- oder Nagelpflege.",
+    "it": "BIAB sulle unghie dei piedi per unghie belle e forti nella stagione dei sandali. Solo estetico, senza cura dei calli.",
+    "es": "BIAB en las uñas de los pies, para unas uñas bonitas y fuertes en temporada de sandalias. Solo cosmético: no se tratan durezas ni uñas.",
+    "tr": "Sandalet mevsimi için ayak tırnaklarına BIAB: güzel ve sağlam tırnaklar. Sadece kozmetik; nasır ya da tırnak bakımı yapılmaz."
+   },
+   "minutes": 70,
+   "priceFrom": 50,
+   "insurable": false,
+   "locations": [
+    "nijmegen"
+   ],
+   "lasts": {
+    "nl": "4 à 6 weken",
+    "en": "4 to 6 weeks",
+    "ar": "من 4 إلى 6 أسابيع",
+    "fr": "4 à 6 semaines",
+    "de": "4 bis 6 Wochen",
+    "it": "da 4 a 6 settimane",
+    "es": "4 a 6 semanas",
+    "tr": "4–6 hafta"
+   }
+  },
+  {
+   "id": "toes-french",
+   "category": "nails",
+   "name": {
+    "nl": "BIAB teennagels + French",
+    "en": "BIAB toenails + French",
+    "ar": "BIAB لأظافر القدمين + فرنسي",
+    "fr": "BIAB orteils + french",
+    "de": "BIAB Fußnägel + French",
+    "it": "BIAB piedi + french",
+    "es": "BIAB en los pies + French",
+    "tr": "Ayak tırnaklarına BIAB + French"
+   },
+   "description": {
+    "nl": "Je teennagels in BIAB met een strakke French tip. Cosmetisch, zonder eelt- of nagelzorg.",
+    "en": "Your toenails in BIAB with a crisp French tip. Cosmetic only, no callus or nail care.",
+    "ar": "أظافر القدمين بـ BIAB مع أطراف فرنسية أنيقة. تجميلي فقط.",
+    "fr": "Tes orteils en BIAB avec une french impeccable. Esthétique uniquement.",
+    "de": "Deine Fußnägel in BIAB mit klarem French Tip. Rein kosmetisch.",
+    "it": "Le unghie dei piedi in BIAB con una french precisa. Solo estetico.",
+    "es": "Las uñas de los pies en BIAB con una punta francesa nítida. Solo cosmético: no se tratan durezas ni uñas.",
+    "tr": "Ayak tırnaklarına BIAB ve net bir French uç. Sadece kozmetik; nasır ya da tırnak bakımı yapılmaz."
+   },
+   "minutes": 80,
+   "priceFrom": 55,
+   "insurable": false,
+   "locations": [
+    "nijmegen"
+   ],
+   "lasts": {
+    "nl": "4 à 6 weken",
+    "en": "4 to 6 weeks",
+    "ar": "من 4 إلى 6 أسابيع",
+    "fr": "4 à 6 semaines",
+    "de": "4 bis 6 Wochen",
+    "it": "da 4 a 6 settimane",
+    "es": "4 a 6 semanas",
+    "tr": "4–6 hafta"
+   }
+  },
+  {
+   "id": "lash-lift",
+   "category": "lashes",
+   "name": {
+    "nl": "Korean lash lift",
+    "en": "Korean lash lift",
+    "ar": "Korean lash lift",
+    "fr": "Korean lash lift",
+    "de": "Korean lash lift",
+    "it": "Korean lash lift",
+    "es": "Korean lash lift",
+    "tr": "Korean lash lift"
+   },
+   "description": {
+    "nl": "Nieuw bij Blanche: je eigen wimpers zacht gelift vanaf de wortel, voor een open, wakkere blik zonder mascara.",
+    "en": "New at Blanche: your own lashes gently lifted from the root, for an open, wide-awake look without mascara.",
+    "ar": "جديد في Blanche: رفع لطيف لرموشك الطبيعية من الجذور لنظرة مفتوحة ومشرقة دون ماسكارا.",
+    "fr": "Nouveau chez Blanche : tes cils rehaussés en douceur dès la racine, pour un regard ouvert sans mascara.",
+    "de": "Neu bei Blanche: deine eigenen Wimpern sanft ab dem Ansatz geliftet, für einen offenen, wachen Blick ohne Mascara.",
+    "it": "Novità da Blanche: le tue ciglia sollevate con delicatezza dalla radice, per uno sguardo aperto senza mascara.",
+    "es": "Nuevo en Blanche: tus propias pestañas elevadas suavemente desde la raíz, para una mirada abierta y despierta sin máscara.",
+    "tr": "Blanche’ta yeni: kendi kirpiklerin kökünden nazikçe kaldırılır; rimel olmadan açık, canlı bir bakış."
+   },
+   "minutes": 50,
+   "priceFrom": 60,
+   "insurable": false,
+   "locations": [
+    "nijmegen",
+    "uden"
+   ],
+   "lasts": {
+    "nl": "6 à 8 weken",
+    "en": "6 to 8 weeks",
+    "ar": "من 6 إلى 8 أسابيع",
+    "fr": "6 à 8 semaines",
+    "de": "6 bis 8 Wochen",
+    "it": "da 6 a 8 settimane",
+    "es": "6 a 8 semanas",
+    "tr": "6–8 hafta"
+   },
+   "popular": true,
+   "fresh": true
+  },
+  {
+   "id": "lash-lift-tint",
+   "category": "lashes",
+   "name": {
+    "nl": "Korean lash lift + verven",
+    "en": "Korean lash lift + tint",
+    "ar": "رفع الرموش الكوري + صبغ",
+    "fr": "Rehaussement coréen + teinture",
+    "de": "Korean Lash Lift + Färben",
+    "it": "Laminazione coreana + tinta",
+    "es": "Korean lash lift + tinte",
+    "tr": "Korean lash lift + boya"
+   },
+   "description": {
+    "nl": "De Korean lash lift met een tint erbij: donkerder tot in de puntjes, dus nog meer effect.",
+    "en": "The Korean lash lift with a tint: darker right to the tips, so even more effect.",
+    "ar": "رفع الرموش الكوري مع الصبغ: أغمق حتى الأطراف لتأثير أكبر.",
+    "fr": "Le rehaussement coréen avec teinture : plus foncés jusqu’aux pointes, encore plus d’effet.",
+    "de": "Der Korean Lash Lift mit Färben: dunkler bis in die Spitzen, noch mehr Wirkung.",
+    "it": "La laminazione coreana con tinta: più scure fino alle punte, ancora più effetto.",
+    "es": "El Korean lash lift con tinte: más oscuras hasta las puntas, para aún más efecto.",
+    "tr": "Boyalı Korean lash lift: uçlarına kadar daha koyu, etkisi daha da güçlü."
+   },
+   "minutes": 60,
+   "priceFrom": 65,
+   "insurable": false,
+   "locations": [
+    "nijmegen",
+    "uden"
+   ],
+   "lasts": {
+    "nl": "6 à 8 weken",
+    "en": "6 to 8 weeks",
+    "ar": "من 6 إلى 8 أسابيع",
+    "fr": "6 à 8 semaines",
+    "de": "6 bis 8 Wochen",
+    "it": "da 6 a 8 settimane",
+    "es": "6 a 8 semanas",
+    "tr": "6–8 hafta"
+   }
+  },
+  {
+   "id": "lash-tint",
+   "category": "lashes",
+   "name": {
+    "nl": "Wimpers verven",
+    "en": "Lash tint",
+    "ar": "صبغ الرموش",
+    "fr": "Teinture des cils",
+    "de": "Wimpern färben",
+    "it": "Tinta ciglia",
+    "es": "Tinte de pestañas",
+    "tr": "Kirpik boyama"
+   },
+   "description": {
+    "nl": "Donkerdere wimpers tot aan de puntjes, in een kwartier.",
+    "en": "Darker lashes right to the tips, in fifteen minutes.",
+    "ar": "رموش أغمق حتى الأطراف في ربع ساعة.",
+    "fr": "Des cils plus foncés jusqu’aux pointes, en un quart d’heure.",
+    "de": "Dunklere Wimpern bis in die Spitzen, in einer Viertelstunde.",
+    "it": "Ciglia più scure fino alle punte, in un quarto d’ora.",
+    "es": "Pestañas más oscuras hasta las puntas, en quince minutos.",
+    "tr": "On beş dakikada uçlarına kadar daha koyu kirpikler."
+   },
+   "minutes": 15,
+   "priceFrom": 17.5,
+   "insurable": false,
+   "locations": [
+    "nijmegen"
+   ],
+   "lasts": {
+    "nl": "4 à 6 weken",
+    "en": "4 to 6 weeks",
+    "ar": "من 4 إلى 6 أسابيع",
+    "fr": "4 à 6 semaines",
+    "de": "4 bis 6 Wochen",
+    "it": "da 4 a 6 settimane",
+    "es": "4 a 6 semanas",
+    "tr": "4–6 hafta"
+   }
+  },
+  {
+   "id": "brow-lamination",
+   "category": "brows",
+   "name": {
+    "nl": "Brow lamination",
+    "en": "Brow lamination",
+    "ar": "Brow lamination",
+    "fr": "Brow lamination",
+    "de": "Brow lamination",
+    "it": "Brow lamination",
+    "es": "Laminado de cejas",
+    "tr": "Kaş laminasyonu"
+   },
+   "description": {
+    "nl": "Je wenkbrauwhaartjes in model gezet en gefixeerd, voor vollere, opgetilde brows die de hele dag blijven zitten.",
+    "en": "Your brow hairs styled and set, for fuller, lifted brows that stay in place all day.",
+    "ar": "تصفيف شعر الحواجب وتثبيته لحواجب أكثف ومرفوعة تبقى طوال اليوم.",
+    "fr": "Tes poils de sourcils disciplinés et fixés, pour des sourcils plus fournis et rehaussés toute la journée.",
+    "de": "Deine Brauenhärchen in Form gebracht und fixiert, für vollere, geliftete Brauen, die den ganzen Tag halten.",
+    "it": "I peli delle sopracciglia modellati e fissati, per sopracciglia più piene e sollevate tutto il giorno.",
+    "es": "Los pelos de tus cejas peinados y fijados, para unas cejas más llenas y elevadas que se mantienen todo el día.",
+    "tr": "Kaş kılların şekillendirilip sabitlenir; gün boyu yerinde duran, daha dolgun ve kalkık kaşlar."
+   },
+   "minutes": 55,
+   "priceFrom": 50,
+   "insurable": false,
+   "locations": [
+    "nijmegen"
+   ],
+   "lasts": {
+    "nl": "6 à 8 weken",
+    "en": "6 to 8 weeks",
+    "ar": "من 6 إلى 8 أسابيع",
+    "fr": "6 à 8 semaines",
+    "de": "6 bis 8 Wochen",
+    "it": "da 6 a 8 settimane",
+    "es": "6 a 8 semanas",
+    "tr": "6–8 hafta"
+   },
+   "popular": true
+  },
+  {
+   "id": "brow-shape",
+   "category": "brows",
+   "name": {
+    "nl": "Brow shaping",
+    "en": "Brow shaping",
+    "ar": "Brow shaping",
+    "fr": "Brow shaping",
+    "de": "Brow shaping",
+    "it": "Brow shaping",
+    "es": "Diseño de cejas",
+    "tr": "Kaş şekillendirme"
+   },
+   "description": {
+    "nl": "Epileren en bijknippen in de vorm die bij jouw gezicht past.",
+    "en": "Tweezing and trimming into the shape that suits your face.",
+    "ar": "نتف وقص بالشكل الذي يناسب وجهك.",
+    "fr": "Pince et taille pour la forme qui va à ton visage.",
+    "de": "Zupfen und Trimmen in die Form, die zu deinem Gesicht passt.",
+    "it": "Pinzetta e taglio nella forma giusta per il tuo viso.",
+    "es": "Pinza y recorte en la forma que mejor le va a tu cara.",
+    "tr": "Yüzüne en çok yakışan şekil için cımbız ve kesim."
+   },
+   "minutes": 20,
+   "priceFrom": 20,
+   "insurable": false,
+   "locations": [
+    "nijmegen"
+   ],
+   "lasts": {
+    "nl": "3 à 4 weken",
+    "en": "3 to 4 weeks",
+    "ar": "من 3 إلى 4 أسابيع",
+    "fr": "3 à 4 semaines",
+    "de": "3 bis 4 Wochen",
+    "it": "da 3 a 4 settimane",
+    "es": "3 a 4 semanas",
+    "tr": "3–4 hafta"
+   }
+  }
+ ],
+ "addOns": [
+  {
+   "id": "polka",
+   "name": {
+    "nl": "Polka dots",
+    "en": "Polka dots",
+    "ar": "Polka dots",
+    "fr": "Polka dots",
+    "de": "Polka dots",
+    "it": "Polka dots",
+    "es": "Lunares",
+    "tr": "Puantiye"
+   },
+   "price": 5,
+   "minutes": 10
+  },
+  {
+   "id": "chrome",
+   "name": {
+    "nl": "Chrome",
+    "en": "Chrome",
+    "ar": "Chrome",
+    "fr": "Chrome",
+    "de": "Chrome",
+    "it": "Chrome",
+    "es": "Cromado",
+    "tr": "Krom"
+   },
+   "price": 5,
+   "minutes": 10
+  },
+  {
+   "id": "stripes",
+   "name": {
+    "nl": "Stripes & swirls",
+    "en": "Stripes & swirls",
+    "ar": "خطوط ودوامات",
+    "fr": "Rayures & swirls",
+    "de": "Stripes & Swirls",
+    "it": "Righe & swirl",
+    "es": "Rayas y espirales",
+    "tr": "Çizgi ve kıvrımlar"
+   },
+   "price": 7,
+   "minutes": 10
+  },
+  {
+   "id": "french",
+   "name": {
+    "nl": "French tip",
+    "en": "French tip",
+    "ar": "French tip",
+    "fr": "French tip",
+    "de": "French tip",
+    "it": "French tip",
+    "es": "Punta francesa",
+    "tr": "French uç"
+   },
+   "price": 10,
+   "minutes": 10
+  },
+  {
+   "id": "flowers",
+   "name": {
+    "nl": "Bloemetjes",
+    "en": "Flowers",
+    "ar": "زهور",
+    "fr": "Fleurs",
+    "de": "Blümchen",
+    "it": "Fiori",
+    "es": "Flores",
+    "tr": "Çiçekler"
+   },
+   "price": 10,
+   "minutes": 15
+  },
+  {
+   "id": "mixed",
+   "name": {
+    "nl": "Mixed art",
+    "en": "Mixed art",
+    "ar": "Mixed art",
+    "fr": "Mixed art",
+    "de": "Mixed art",
+    "it": "Mixed art",
+    "es": "Arte mixto",
+    "tr": "Karışık desen"
+   },
+   "price": 10,
+   "minutes": 25,
+   "from": true
+  },
+  {
+   "id": "sparkle",
+   "name": {
+    "nl": "Blanche’s Sparkle set",
+    "en": "Blanche’s Sparkle set",
+    "ar": "Blanche’s Sparkle set",
+    "fr": "Blanche’s Sparkle set",
+    "de": "Blanche’s Sparkle set",
+    "it": "Blanche’s Sparkle set",
+    "es": "Blanche’s Sparkle set",
+    "tr": "Blanche’s Sparkle set"
+   },
+   "price": 15,
+   "minutes": 20
+  },
+  {
+   "id": "removal",
+   "name": {
+    "nl": "Oude BIAB eraf",
+    "en": "Remove old BIAB",
+    "ar": "إزالة BIAB القديم",
+    "fr": "Retrait de l’ancien BIAB",
+    "de": "Altes BIAB entfernen",
+    "it": "Rimozione vecchio BIAB",
+    "es": "Retirar el BIAB anterior",
+    "tr": "Eski BIAB’ı çıkarma"
+   },
+   "price": 10,
+   "minutes": 15
+  }
+ ],
+ "specialists": [
+  {
+   "id": "hawin",
+   "name": "Hawin",
+   "locationId": "nijmegen",
+   "categories": [
+    "nails",
+    "lashes",
+    "brows"
+   ],
+   "days": [
+    0,
+    2,
+    3,
+    4,
+    6
+   ]
+  },
+  {
+   "id": "hawin-uden",
+   "name": "Hawin",
+   "locationId": "uden",
+   "categories": [
+    "lashes"
+   ],
+   "days": [
+    5
+   ]
+  }
+ ],
+ "laserZones": [],
+ "deals": [],
+ "stock": {},
+ "products": [],
+ "delivery": {
+  "fee": 3.95,
+  "days": 3,
+  "countries": [
+   "NL",
+   "BE"
+  ]
+ }
+}

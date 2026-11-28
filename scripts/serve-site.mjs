@@ -1,12 +1,13 @@
-// Serves _site/ the way GitHub Pages does: under the base path, folders with a trailing slash, and 404.html (the app)
-// for any address that is not a file. Usage: node scripts/serve-site.mjs [port], by default 8099
+// Serves _site/ the way GitHub Pages does: at the root (as on blanche.savastana.com), folders with a trailing slash, and
+// 404.html (the app) for any address that is not a file. Usage: node scripts/serve-site.mjs [port], by default 8099;
+// SITE_BASE=/some/folder serves it under a folder instead.
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../_site', import.meta.url));
-const base = '/blanche-beauty-demo';
+const base = (process.env.SITE_BASE ?? '').replace(/\/$/, '');
 const port = Number(process.argv[2] ?? 8099);
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -15,6 +16,7 @@ const TYPES = {
   '.json': 'application/json',
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
+  '.webp': 'image/webp',
   '.svg': 'image/svg+xml',
   '.ico': 'image/x-icon',
   '.ttf': 'font/ttf',
@@ -31,7 +33,7 @@ if (!fs.existsSync(path.join(root, '404.html'))) {
 http
   .createServer((req, res) => {
     const { pathname } = new URL(req.url ?? '/', 'http://localhost');
-    if (pathname === '/' || pathname === base) return redirect(res, `${base}/`);
+    if (base && (pathname === '/' || pathname === base)) return redirect(res, `${base}/`);
     let file = path.join(root, '404.html');
     let status = 404;
     if (pathname.startsWith(`${base}/`)) {

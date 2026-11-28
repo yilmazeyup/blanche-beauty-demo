@@ -1,0 +1,158 @@
+// Blanche Beauty's website: the studio's own pages on Huidly's data (huidly.com/api/klant/blanche). What every page
+// shares lives here: the language, the texts, the menu (Huidly's catalogue: a copy in data/catalog.json for the first
+// paint, then the live one), the site's own content (photos, steps, shades, looks) and small helpers.
+import { api } from './api.js';
+import { STRINGS } from './i18n.js';
+
+/** The site's root folder, wherever it is served (…/website/). */
+export const ROOT = new URL('../', import.meta.url);
+export const link = (path = '') => new URL(path, ROOT).href;
+export const img = (key) => link(`img/${key}.webp`);
+/** The member app next to the site (blanche.savastana.com/app/). */
+export const appLink = (path = '') => new URL(`../app/${path}`, ROOT).href;
+
+export const LANGS = ['nl', 'en', 'ar', 'fr', 'de', 'it'];
+export const LANG_NAMES = { nl: 'Nederlands', en: 'English', ar: 'العربية', fr: 'Français', de: 'Deutsch', it: 'Italiano' };
+export const LOCALE = { nl: 'nl-NL', en: 'en-GB', ar: 'ar-u-nu-latn', fr: 'fr-FR', de: 'de-DE', it: 'it-IT' };
+
+const store = {
+  get(key) {
+    try {
+      return localStorage.getItem(key);
+    } catch {
+      return null;
+    }
+  },
+  set(key, value) {
+    try {
+      if (value == null) localStorage.removeItem(key);
+      else localStorage.setItem(key, value);
+    } catch {
+      /* private mode */
+    }
+  },
+};
+export { store };
+
+// Dutch first, as the studio speaks; a link (?lang=) or an earlier choice wins.
+const linked = new URLSearchParams(location.search).get('lang');
+export const state = { lang: LANGS.includes(linked) ? linked : LANGS.includes(store.get('blanche-lang')) ? store.get('blanche-lang') : 'nl' };
+if (LANGS.includes(linked)) store.set('blanche-lang', linked);
+
+export const params = new URLSearchParams(location.search);
+export const $ = (sel, root = document) => root.querySelector(sel);
+export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+/** A text in the current language; {name} is filled in, *word* becomes the serif accent. Values are put in as given. */
+export function S(key, vars = {}) {
+  const raw = STRINGS[state.lang]?.[key] ?? STRINGS.nl[key] ?? key;
+  return raw.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m)).replace(/\*([^*]+)\*/g, '<em>$1</em>');
+}
+/** A text from the data in the current language. */
+export const L = (value) => (value && typeof value === 'object' ? (value[state.lang] ?? value.nl ?? '') : String(value ?? ''));
+
+/** A name inside a sentence: first letter lower-cased, except German nouns and Arabic. */
+export const inSentence = (s) => (state.lang === 'de' || state.lang === 'ar' ? s : s.charAt(0).toLocaleLowerCase(LOCALE[state.lang]) + s.slice(1));
+/** "dinsdag en woensdag", "الثلاثاء والأربعاء": a list the way each language joins it. */
+export const listOf = (items) => new Intl.ListFormat(LOCALE[state.lang], { type: 'conjunction' }).format(items);
+/** The colon after a label; French puts a no-break space before it. */
+export const colon = () => (state.lang === 'fr' ? ' :' : ':');
+
+export const money = (n) =>
+  new Intl.NumberFormat(LOCALE[state.lang], { style: 'currency', currency: 'EUR', minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 }).format(n);
+
+// ── Data ─────────────────────────────────────────────────────────────────
+
+const json = (path) => fetch(link(path)).then((r) => r.json());
+const [catalog, content] = await Promise.all([json('data/catalog.json'), json('data/content.json')]);
+export const data = { catalog, content, live: false };
+export const byId = {};
+const index = () => {
+  for (const k of Object.keys(byId)) delete byId[k];
+  for (const t of data.catalog.treatments) byId[t.id] = t;
+};
+index();
+export const treatments = () => data.catalog.treatments;
+export const addOnsOf = (t) => (t?.addOns ?? []).map((id) => data.catalog.addOns.find((a) => a.id === id)).filter(Boolean);
+export const locationOf = (id) => data.catalog.locations.find((l) => l.id === id);
+export const photoOf = (t) => img(data.content.photos[t.id] ?? data.content.categoryPhotos[t.category] ?? 'nails-red');
+export const categoryName = (id) => L(data.catalog.categories.find((c) => c.id === id)?.name ?? id);
+export const priceLine = (t) => money(t.priceFrom);
+
+// ── Updates: a new language or the live menu from Huidly ─────────────────
+
+const hooks = [];
+export const onUpdate = (fn) => {
+  hooks.push(fn);
+  fn();
+};
+const update = () => hooks.forEach((fn) => fn());
+
+export function setLang(lang) {
+  if (!LANGS.includes(lang) || lang === state.lang) return;
+  state.lang = lang;
+  store.set('blanche-lang', lang);
+  applyLang();
+  update();
+}
+export function applyLang() {
+  document.documentElement.lang = state.lang;
+  document.documentElement.dir = state.lang === 'ar' ? 'rtl' : 'ltr';
+}
+applyLang();
+
+// The live menu: prices and hours as the studio keeps them in Huidly.
+api
+  .catalog()
+  .then((live) => {
+    if (!live?.treatments?.length) return;
+    data.catalog = { ...data.catalog, ...live };
+    data.live = true;
+    index();
+    update();
+  })
+  .catch(() => {});
+
+// ── Small things pages share ─────────────────────────────────────────────
+
+/** Today's opening hours of a place, or null when closed. */
+export const hoursOn = (place, date = new Date()) => place?.hours?.[String(date.getDay())] ?? null;
+export const weekdayName = (day, style = 'long') =>
+  new Intl.DateTimeFormat(LOCALE[state.lang], { weekday: style }).format(new Date(2026, 10, 1 + day)); // 1 Nov 2026 is a Sunday
+
+/** Fades sections in as they come into view (none for people who prefer less motion). */
+export function reveal(root = document) {
+  const items = $$('[data-reveal]', root).filter((el) => !el.classList.contains('in'));
+  if (!('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    items.forEach((el) => el.classList.add('in'));
+    return;
+  }
+  const io = new IntersectionObserver(
+    (entries) =>
+      entries.forEach((e) => {
+        if (!e.isIntersecting) return;
+        e.target.classList.add('in');
+        io.unobserve(e.target);
+      }),
+    { rootMargin: '0px 0px -8% 0px' },
+  );
+  items.forEach((el) => io.observe(el));
+}
+
+/** The looks the visitor hearted (kept in this browser). */
+export const saved = {
+  all: () => {
+    try {
+      return JSON.parse(store.get('blanche-saved') ?? '[]');
+    } catch {
+      return [];
+    }
+  },
+  toggle(id) {
+    const now = saved.all();
+    const next = now.includes(id) ? now.filter((x) => x !== id) : [...now, id];
+    store.set('blanche-saved', JSON.stringify(next));
+    return next.includes(id);
+  },
+};

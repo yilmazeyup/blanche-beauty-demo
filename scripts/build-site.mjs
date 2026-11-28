@@ -5,13 +5,13 @@
 //   /hulp/     the help page with the explainer video, once it is in site/hulp/
 //   /404.html  the app again: GitHub Pages answers unknown addresses with it, so a link to a screen opens that screen
 // Everything in site/ is copied over as is.
-// Usage: node scripts/build-site.mjs [base path], by default /blanche-beauty-demo
+// Usage: node scripts/build-site.mjs [base path], by default the root (blanche.savastana.com)
 import { execSync } from 'node:child_process';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 process.chdir(fileURLToPath(new URL('..', import.meta.url)));
-const base = (process.argv[2] ?? '/blanche-beauty-demo').replace(/\/$/, '');
+const base = (process.argv[2] ?? '/').replace(/\/$/, '');
 const run = (command, cwd, env = {}) => execSync(command, { cwd, stdio: 'inherit', env: { ...process.env, ...env } });
 
 fs.rmSync('_site', { recursive: true, force: true });

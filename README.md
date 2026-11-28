@@ -1,16 +1,26 @@
 # Blanche Beauty — demo
 
-A member app and an admin panel for **Blanche Beauty**, the nails, lashes and brows studio in Nijmegen (Korean lash
-lifts also in Uden). This is a demo with test data only: fictional stylists and clients, and no real payments.
+The website, member app and admin panel of **Blanche Beauty**, the nails, lashes and brows studio in Nijmegen (Korean
+lash lifts also in Uden). The website runs on the studio's real data in Huidly (the program the studio works in); the
+app and the admin panel are demos with test data: fictional stylists and clients, and no real payments.
 
-- Live demo: https://yilmazeyup.github.io/blanche-beauty-demo/ (a start page with the app and the admin panel side by
-  side, in Dutch, English, Arabic, French, German and Italian)
-- Member app: https://yilmazeyup.github.io/blanche-beauty-demo/app/
-- Admin panel: https://yilmazeyup.github.io/blanche-beauty-demo/admin/ (`?at=2026-10-28T14:20` sets the demo clock)
+- Live demo: https://blanche.savastana.com/ (a start page with the website, the app and the admin panel side by side,
+  in Dutch, English, Arabic, French, German and Italian)
+- Website: https://blanche.savastana.com/website/
+- Member app: https://blanche.savastana.com/app/
+- Admin panel: https://blanche.savastana.com/admin/ (`?at=2026-10-28T14:20` sets the demo clock)
 - Help page with a Dutch explainer video (subtitles in Dutch and English) and common questions in six languages:
-  https://yilmazeyup.github.io/blanche-beauty-demo/hulp/
+  https://blanche.savastana.com/hulp/
 
 ## What's in it
+
+**Website** (`site/website/`, plain HTML, CSS and ES modules, no build step): the menu with prices from Huidly, a page
+per treatment with its steps, nail art, aftercare and questions, the shade studio on a real hand, looks to save and book,
+gift cards, and Mijn Blanche. Booking is a request for a day and a part of the day that the studio confirms with an
+exact time; nail art, the chosen colour, the look and "your moment" (quiet or a chat) go along in the request's note.
+Sign-in is a code by e-mail. Everything goes to Huidly's customer API, `https://huidly.com/api/klant/blanche`
+(contract: `docs/customer-api.md` in the huidly repository); `?api=local` points it at a Huidly running on this computer.
+A sign-in on the site uses the same browser keys (`blanche-token`, `blanche-me`) the app will use on the same address.
 
 **Member app:** Blanche's menu and prices, booking with a stylist and a time in Nijmegen (lash lifts also in Uden), a
 pass with a QR code, a refill suggestion with the same stylist, a shade studio that paints the polish on a real hand,
@@ -26,9 +36,11 @@ Pinyon Script, Instrument Serif and Bricolage Grotesque.
 
 ## Real and demo
 
-The treatments, prices, addresses and Nijmegen opening hours are Blanche's own (blanchebeauty.nl, October 2026), and
-so are the photos of their work; the other photos are stock photos. The stylists, clients, Blanche Club, deals,
-passes, shop products and the lash-lift day in Uden are demo values.
+The treatments, prices, addresses and Nijmegen opening hours are Blanche's own (blanchebeauty.nl, checked on 28 November
+2026: Thursday now until 17:00), and so are the photos of their work; the other photos are stock photos. On the website,
+requests and gift card orders are real: they reach the studio through Huidly. In the app and the admin panel the
+stylists, clients, Blanche Club, deals, passes, shop products and the lash-lift day in Uden are demo values (the
+website assumes Friday for the lash lifts in Uden until the studio confirms its days there).
 
 ## Structure
 
@@ -36,7 +48,7 @@ passes, shop products and the lash-lift day in Uden are demo values.
 apps/app/          the member app (Expo SDK 58, Expo Router), also exported for the web
 apps/admin/        the admin panel (Vite, React, Three.js)
 packages/shared/   languages (nl, en, ar, fr, de, it), formatting, and the studio's data and texts
-site/              the demo site's start page (and its help page, in site/hulp/)
+site/              the demo site's start page, the studio's website (site/website/) and the help page (site/hulp/)
 scripts/           builds and serves the demo site the way GitHub Pages publishes it
 ```
 
@@ -64,9 +76,10 @@ It opens on http://localhost:5182. `npm run typecheck` checks both.
 
 `npm run site` builds what GitHub Pages publishes into `_site/`: the start page from `site/index.html` at `/`, the app
 at `/app/`, the admin panel at `/admin/`, and a copy of the app as `404.html`, so a link straight to a screen opens the
-app on that screen. Everything else in `site/` is copied over as is, such as a help page in `site/hulp/`; the start
-page links to it as soon as it is published. `npm run site:serve` then serves the result on
-http://localhost:8099/blanche-beauty-demo/, the way GitHub Pages does.
+app on that screen. Everything else in `site/` is copied over as is: the website in `site/website/` and the help page in
+`site/hulp/`. `npm run site:serve` then serves the result on http://localhost:8099/, the way GitHub Pages serves
+blanche.savastana.com (`SITE_BASE=/folder` serves it under a folder). For work on the website alone, link it in so edits
+show at once: `rm -rf _site/website && ln -s ../site/website _site/website`.
 
 Every push to `main` builds the site and publishes it (`.github/workflows/pages.yml`).
 
