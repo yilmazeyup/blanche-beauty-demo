@@ -7,9 +7,11 @@ import { Button, IconButton } from '@/components/Button';
 import { Icon } from '@/components/Icon';
 import { Squish } from '@/components/Motion';
 import { Screen, useModalTop } from '@/components/Screen';
+import { AccountActions, Initial } from '@/components/SignIn';
 import { Txt } from '@/components/Txt';
 import { Wordmark } from '@/components/Wordmark';
 import { useI18n } from '@/i18n';
+import { useAccount } from '@/state/account';
 import { useDemo } from '@/state/demo';
 import { useTheme } from '@/theme';
 
@@ -17,6 +19,7 @@ export default function Settings() {
   const theme = useTheme();
   const { t } = useI18n();
   const { locale, setLocale, reset } = useDemo();
+  const { me } = useAccount();
   const [resetDone, setResetDone] = useState(false);
   const top = useModalTop();
 
@@ -67,6 +70,44 @@ export default function Settings() {
         </View>
       </View>
 
+      <View style={{ gap: 10 }}>
+        <Txt variant="tag" color={theme.c.muted}>
+          {t('settings.account')}
+        </Txt>
+        {me ? (
+          <View style={{ gap: 14 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 22, backgroundColor: theme.c.chalk }}>
+              <Initial me={me} size={42} />
+              <View style={{ flex: 1, gap: 2 }}>
+                <Txt variant="bodyStrong" numberOfLines={1}>
+                  {me.name || me.email}
+                </Txt>
+                <Txt variant="small" color={theme.c.muted} numberOfLines={1}>
+                  {me.email}
+                </Txt>
+              </View>
+            </View>
+            <AccountActions />
+          </View>
+        ) : (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 22, backgroundColor: theme.c.chalk }}>
+            <Initial me={null} size={42} />
+            <Txt variant="body" style={{ flex: 1 }}>
+              {t('settings.notSignedIn')}
+            </Txt>
+            <Button
+              label={t('account.signIn')}
+              kind="ink"
+              size="sm"
+              onPress={() => {
+                if (router.canGoBack()) router.back();
+                router.navigate('/mijn');
+              }}
+            />
+          </View>
+        )}
+      </View>
+
       <View style={{ gap: 12 }}>
         <Button
           kind="outline"
@@ -79,7 +120,7 @@ export default function Settings() {
           }}
         />
         <Txt variant="small" color={theme.c.muted}>
-          {t('settings.about')}
+          {t('settings.aboutReal')}
         </Txt>
       </View>
 

@@ -1,5 +1,6 @@
-import { addDays, dateKey, sameDay, startOfDay, studioHours, type CategoryId } from '@blanche/shared';
+import { addDays, dateKey, sameDay, startOfDay, studioHours, type CategoryId, type Service } from '@blanche/shared';
 
+import type { LiveRequest } from '../huidly/data';
 import { between, personName, pick, rng } from './random';
 import { phaseOf, studioDay, type Appt } from './day';
 import { dueClients, type DueClient } from './clients';
@@ -19,7 +20,9 @@ export type LiveEvent =
   /** Someone tagged the studio in a post or story. */
   | { id: string; at: Date; kind: 'tag'; client: string; appt: Appt | null }
   | { id: string; at: Date; kind: 'review'; client: string; stars: number }
-  | { id: string; at: Date; kind: 'member'; client: string };
+  | { id: string; at: Date; kind: 'member'; client: string }
+  /** A real request for an appointment from Blanche's website or app, from Huidly (only while connected). */
+  | { id: string; at: Date; kind: 'request'; request: LiveRequest; service: Service; client: string };
 
 export type LiveDay = {
   day: Date;

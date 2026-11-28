@@ -23,6 +23,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
 function makeI18n(locale: Locale) {
   const intl = INTL[locale];
   const euro = new Intl.NumberFormat(intl, { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
+  const cents = new Intl.NumberFormat(intl, { style: 'currency', currency: 'EUR', minimumFractionDigits: 2 });
   const integer = new Intl.NumberFormat(intl);
   const percent = new Intl.NumberFormat(intl, { style: 'percent', maximumFractionDigits: 0 });
   const longDay = new Intl.DateTimeFormat(intl, { weekday: 'long', day: 'numeric', month: 'long' });
@@ -41,7 +42,11 @@ function makeI18n(locale: Locale) {
     t,
     tn: (base: PluralBase, n: number, args?: Record<string, Arg>) => t(`${base}.${n === 1 ? 'one' : 'other'}` as MessageKey, { n, ...args }),
     text: (value: L10n) => value[locale],
+    /** A text from Huidly in this language, in Dutch when it has none. */
+    say: (value: L10n | null | undefined, fallback = '') => (value && (value[locale] || value.nl)) || fallback,
     eur: (amount: number) => euro.format(Math.round(amount)),
+    /** Real amounts from Huidly: whole euros as they are, cents when there are any (€ 3,95 shipping). */
+    eurExact: (amount: number) => (Number.isInteger(amount) ? euro.format(amount) : cents.format(amount)),
     num: (value: number) => integer.format(Math.round(value)),
     pct: (value: number) => percent.format(value),
     clock,

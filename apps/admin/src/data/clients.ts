@@ -18,12 +18,12 @@ import {
 
 import { personName, rng } from './random';
 import type { MessageKey } from '../i18n';
-import { between, pick, type Appt } from './day';
+import { between, pick, type Appt, type Staff } from './day';
 
 /** A note the stylist wrote after a visit; the words live in the language files. */
 export type NoteKey = Extract<MessageKey, `note.${string}`>;
 
-export type ClientVisit = { date: Date; service: Service; stylist: Stylist; shade: string | null; addOns: AddOnId[]; price: number; note: NoteKey };
+export type ClientVisit = { date: Date; service: Service; stylist: Staff; shade: string | null; addOns: AddOnId[]; price: number; note: NoteKey };
 
 export type Source = 'instagram' | 'friend' | 'google' | 'pure' | 'walkin';
 
@@ -41,7 +41,7 @@ export type ClientFile = {
   /** For a lash lift: when the patch test was done. */
   patch: Date | null;
   /** The visit after this one, if she already booked it. */
-  next: { date: Date; service: Service; stylist: Stylist } | null;
+  next: { date: Date; service: Service; stylist: Staff } | null;
 };
 
 const NOTES: Record<CategoryId, NoteKey[]> = {

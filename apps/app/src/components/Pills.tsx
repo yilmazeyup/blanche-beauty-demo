@@ -15,11 +15,14 @@ export function Pills<T extends string>({
   value,
   onChange,
   label,
+  wrap,
 }: {
   options: PillOption<T>[];
   value: T;
   onChange: (value: T) => void;
   label: string;
+  /** Wrap onto a second line instead of scrolling sideways (for a few choices). */
+  wrap?: boolean;
 }) {
   const theme = useTheme();
   const { wide } = useLayout();
@@ -54,7 +57,7 @@ export function Pills<T extends string>({
   });
   return (
     <View accessibilityRole="radiogroup" accessibilityLabel={label}>
-      {wide ? (
+      {wide || wrap ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{row}</View>
       ) : (
         <ScrollView

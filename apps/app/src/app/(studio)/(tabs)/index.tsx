@@ -13,15 +13,22 @@ import { Sticker, Tag } from '@/components/Sticker';
 import { StoryRail } from '@/components/Stories';
 import { Ticket } from '@/components/Ticket';
 import { Txt } from '@/components/Txt';
+import { Initial } from '@/components/SignIn';
 import { Wordmark } from '@/components/Wordmark';
-import { CATEGORIES, DEALS, fromPrice, locationBlanche, LOOKS, MEMBER, POLISH, REVIEWS, SHADES, STUDIO, studioHours, stylistById } from '@/data';
-import { useI18n } from '@/i18n';
+import { CATEGORIES, DEALS, fromPrice, locationBlanche, LOOKS, POLISH, REVIEWS, SHADES, STUDIO, studioHours } from '@/data';
+import { clock, useI18n } from '@/i18n';
 import { useLayout } from '@/layout';
+import { refillFrom, upcoming } from '@/requests';
+import { firstName, useAccount } from '@/state/account';
+import { useMine } from '@/state/remote';
 import { useStudio } from '@/studio';
 import { categoryColors, useTheme } from '@/theme';
 
 export default function HomeScreen() {
   const { wide } = useLayout();
+  const mine = useMine();
+  // Left out entirely when there is nothing to show, so the page keeps its rhythm.
+  const refill = mine.me ? refillFrom(mine.appointments) : null;
   return (
     <Screen tabs width="page" gap={wide ? 44 : 34}>
       {wide ? null : <Header />}
@@ -30,10 +37,10 @@ export default function HomeScreen() {
           <Greeting />
         </View>
         <View style={{ gap: 14, width: wide ? 460 : undefined }}>
-          <NextUp />
+          <NextUp mine={mine} />
         </View>
       </View>
-      <Refill />
+      {refill ? <Refill refill={refill} /> : null}
       <StoryRail />
       <Crafts />
       <Band />
@@ -62,37 +69,36 @@ export default function HomeScreen() {
 }
 
 function Header() {
-  const theme = useTheme();
   const { t } = useI18n();
+  const { me } = useAccount();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
       <Wordmark size={34} />
       <View style={{ flexDirection: 'row', gap: 10 }}>
         <IconButton icon="bell" label={t('common.notifications')} tone="chalk" badge={2} />
-        <Squish accessibilityLabel={t('settings.title')} onPress={() => router.push('/instellingen')} scaleTo={0.88}>
-          <View style={{ width: 44, height: 44, borderRadius: 16, backgroundColor: theme.c.primary, alignItems: 'center', justifyContent: 'center' }}>
-            <Txt variant="title" color="#FFFFFF" style={{ fontSize: 24, lineHeight: 28 }}>
-              {MEMBER.firstName[0]}
-            </Txt>
-          </View>
+        <Squish accessibilityLabel={me ? t('settings.title') : t('account.signIn')} onPress={() => router.push(me ? '/instellingen' : '/mijn')} scaleTo={0.88}>
+          <Initial me={me} size={44} />
         </Squish>
       </View>
     </View>
   );
 }
 
-/** "Hey Lisa," in the logo's serif, today's date and whether the studio is open right now. */
+/** "Hey Lisa," in the logo's serif (a welcome when nobody is signed in), today's date and whether the studio is open. */
 function Greeting() {
   const theme = useTheme();
   const { t, dayLong } = useI18n();
   const { now } = useStudio();
+  const { me } = useAccount();
   const { wide } = useLayout();
   const hours = studioHours(now);
-  const open = hours && now.getHours() >= hours.open && now.getHours() < hours.close;
+  const at = now.getHours() + now.getMinutes() / 60;
+  const open = hours && at >= hours.open && at < hours.close;
+  const name = firstName(me);
   return (
     <View style={{ gap: 12 }}>
       <Txt variant="mega" style={wide ? { fontSize: 84, lineHeight: 80 } : undefined}>
-        {t('home.hello', { name: MEMBER.firstName })}
+        {name ? t('home.hello', { name }) : t('home.welcome')}
       </Txt>
       <Txt variant="body" color={theme.c.inkSoft} style={{ fontSize: wide ? 18 : 16 }}>
         {t('home.sub')}
@@ -100,7 +106,7 @@ function Greeting() {
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         <Tag label={dayLong(now)} icon="calendar" />
         <Tag
-          label={open ? t('home.openUntil', { time: `${hours!.close}:00` }) : t('home.closedNow')}
+          label={open ? t('home.openUntil', { time: clock(hours!.close) }) : t('home.closedNow')}
           bg={open ? theme.c.mintSoft : theme.c.chalk}
           color={open ? theme.c.mint : theme.c.muted}
           icon={open ? 'check' : 'clock'}
@@ -110,26 +116,41 @@ function Greeting() {
   );
 }
 
-function NextUp() {
+/** The next request or appointment from Huidly. Signed out: a gentle nudge to sign in instead. */
+function NextUp({ mine }: { mine: ReturnType<typeof useMine> }) {
+  const theme = useTheme();
   const { t } = useI18n();
-  const { next } = useStudio();
+  if (!mine.me) {
+    return (
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: 24, backgroundColor: theme.c.chalk }}>
+        <Icon name="calendar" size={24} />
+        <Txt variant="small" color={theme.c.inkSoft} style={{ flex: 1 }}>
+          {t('home.signInNudge')}
+        </Txt>
+        <Button label={t('account.signIn')} kind="ink" size="sm" onPress={() => router.navigate('/mijn')} />
+      </View>
+    );
+  }
+  if (mine.loading) return null;
+  const next = upcoming(mine.appointments)[0];
   if (!next) {
-    return <Button label={t('home.bookFirst')} icon="sparkle" onPress={() => router.navigate('/boeken')} />;
+    return <Button label={mine.appointments?.length ? t('cta.bookNow') : t('home.bookFirst')} icon="sparkle" onPress={() => router.navigate('/boeken')} />;
   }
   return (
-    <Squish onPress={() => router.navigate('/mijn')} accessibilityLabel={t('home.next')} scaleTo={0.97}>
-      <Ticket booking={next} />
+    <Squish onPress={() => router.push({ pathname: '/bevestiging/[id]', params: { id: next.id } })} accessibilityLabel={t('home.next')} scaleTo={0.97}>
+      <Ticket appointment={next} />
     </Squish>
   );
 }
 
-/** Three weeks after a BIAB set: how grown-out it is, and a refill at her usual time with the same stylist. */
-function Refill() {
+/**
+ * About three weeks after a BIAB set (Huidly's refillDays − 7, from her last confirmed one): how grown-out it is, and
+ * the same treatment again as a request. Only signed in, and only when nothing of the craft is planned yet.
+ */
+function Refill({ refill }: { refill: NonNullable<ReturnType<typeof refillFrom>> }) {
   const theme = useTheme();
-  const { t, text, time, relativeDayInline } = useI18n();
-  const { refill } = useStudio();
+  const { t, text } = useI18n();
   const { wide } = useLayout();
-  if (!refill) return null;
   const colors = categoryColors(refill.service.category);
   const share = Math.min(1, refill.days / (refill.due + 7));
   const weeks = 4;
@@ -177,26 +198,13 @@ function Refill() {
         <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center', padding: 12, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.08)' }}>
           <Icon name="calendar" size={20} color="#FFFFFF" />
           <Txt variant="small" color="#FFFFFF" style={{ flex: 1 }}>
-            {t('home.refill.slot', {
-              name: stylistById(refill.slot.stylistId).name,
-              when: `${relativeDayInline(refill.slot.start)} ${time(refill.slot.start)}`,
-            })}
+            {t('home.refill.request')}
           </Txt>
         </View>
         <Button
           label={t('home.refill.cta')}
           iconAfter="arrow"
-          onPress={() =>
-            router.push({
-              pathname: '/afspraak/[serviceId]',
-              params: {
-                serviceId: refill.refill.id,
-                stylist: refill.slot.stylistId,
-                slot: String(refill.slot.start.getTime()),
-                shade: refill.last.shadeId ?? '',
-              },
-            })
-          }
+          onPress={() => router.push({ pathname: '/afspraak/[serviceId]', params: { serviceId: refill.service.id, location: refill.last.location } })}
         />
       </View>
     </View>

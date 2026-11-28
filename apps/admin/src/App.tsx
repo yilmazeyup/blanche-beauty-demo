@@ -3,14 +3,20 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import { useDemoClock } from './clock';
 import { Agenda } from './components/Agenda';
+import { HuidlyButton } from './components/Connect';
 import { Feed, type ActionItem, type FeedEntry } from './components/Feed';
+import { GiftOrders } from './components/GiftOrders';
 import { Icon } from './components/Icon';
 import { Refills, Sales, Shop, Social } from './components/Panels';
+import { Requests } from './components/Requests';
 import { StudioView } from './components/Studio';
 import { CountUp, Pills, Seats, ToastProvider, useToast, Wave } from './components/ui';
-import { occupancy, phaseOf, revenueOf, studioDay, studioViewDay } from './data/day';
+import { occupancy, phaseOf, revenueOf, stationsFor, studioDay, studioViewDay } from './data/day';
 import { diaryAt, happenedBy, liveDay, paidBy, revenueAt, weekSales } from './data/live';
 import { orderTotal, ordersUntil, shopDay } from './data/shop';
+import { EMBEDDED, useHuidlyTeam } from './huidly/client';
+import { useHuidly } from './huidly/data';
+import { withHuidly } from './huidly/day';
 import { Accent, I18nProvider, useI18n, useSetLocale } from './i18n';
 
 /** Where the member app lives on the demo site, next to this panel. */
@@ -43,12 +49,19 @@ function Panel() {
   const { t, tn, eur, num, pct, locale, weekday, dayLong, clock } = i18n;
   const setLocale = useSetLocale();
   const toast = useToast();
-  const demo = useDemoClock();
+  // Connected to Huidly, the studio's real requests join the demo day (Hawin's place, the live feed) and the panel's
+  // clock is the studio's own; not connected, everything is the demo exactly as before.
+  const connected = useHuidlyTeam() !== null;
+  const hy = useHuidly();
+  const demo = useDemoClock(connected);
   const now = demo.now;
   const dayKey = dateKey(now);
   const viewDay = studioViewDay(now);
   const today = sameDay(viewDay, now);
-  const live = useMemo(() => liveDay(viewDay, now), [dayKey]);
+  const base = useMemo(() => liveDay(viewDay, now), [dayKey]);
+  const live = useMemo(() => (connected ? withHuidly(base, now, hy.requests, hy.catalog) : base), [base, connected, hy.requests, hy.catalog]);
+  const stations = useMemo(() => stationsFor(connected), [connected]);
+  const open = hy.requests.filter((r) => r.status === 'requested').length;
   const happened = useMemo(() => happenedBy(live.events, now), [live, now]);
   const appts = useMemo(() => (today ? diaryAt(live.appts, now) : live.appts), [live, now, today]);
   const orders = useMemo(() => ordersUntil(live.orders, now), [live, now]);
@@ -74,13 +87,14 @@ function Panel() {
   );
 
   // Revenue so far against the same weekday over the last four weeks, at this time of day.
-  const paid = today ? revenueOf(paidBy(appts, now)) : 0;
+  // Money stays the demo's: what Hawin's real clients pay is not in Huidly.
+  const paid = today ? revenueOf(paidBy(appts.filter((a) => !a.huidly), now)) : 0;
   const shopToday = orderTotal(orders);
   const revenue = paid + shopToday;
   const past = useMemo(() => [7, 14, 21, 28].map((d) => ({ appts: studioDay(addDays(now, -d)), orders: shopDay(addDays(now, -d)) })), [dayKey]);
   const usual = past.reduce((s, p) => s + revenueAt(p.appts, p.orders, now), 0) / past.length;
   const history = useMemo(() => Array.from({ length: 12 }, (_, i) => revenueOf(studioDay(addDays(now, i - 12))) + orderTotal(shopDay(addDays(now, i - 12)))), [dayKey]);
-  const week = useMemo(() => weekSales(now, live, now), [live, now]);
+  const week = useMemo(() => weekSales(now, base, now), [base, now]);
   const running = today ? appts.filter((a) => phaseOf(a, now) === 'now').length : 0;
   const hours = studioHours(viewDay);
   const perHour = Array.from({ length: 13 }, (_, i) => appts.filter((a) => a.start.getHours() === 9 + i).length);
@@ -88,7 +102,7 @@ function Panel() {
   const viaApp = happened.filter((e) => e.kind === 'booking').length;
   const tags = happened.filter((e) => e.kind === 'tag').length;
 
-  const nav = ['studio', 'agenda', 'refills', 'sales', 'shop', 'social'] as const;
+  const nav = connected ? (['studio', 'agenda', 'requests', 'refills', 'sales', 'shop', 'social'] as const) : (['studio', 'agenda', 'refills', 'sales', 'shop', 'social'] as const);
 
   return (
     <div className="page">
@@ -115,7 +129,7 @@ function Panel() {
           )}
         </div>
         <div className="top-side">
-          <span className="chip chip-demo">{t('top.demo')}</span>
+          {EMBEDDED ? <span className="chip chip-demo">{t('top.demo')}</span> : null}
           <label className="lang">
             <Icon name="globe" size={17} />
             <select value={locale} aria-label={t('top.language')} onChange={(e) => setLocale(e.target.value as Locale)}>
@@ -126,6 +140,7 @@ function Panel() {
               ))}
             </select>
           </label>
+          <HuidlyButton />
           <a className="btn btn-soft btn-sm" href={APP_URL} target="_blank" rel="noopener">
             {t('top.app')} <Icon name="arrow" size={14} />
           </a>
@@ -139,6 +154,7 @@ function Panel() {
         {nav.map((id) => (
           <button key={id} className="tab" onClick={() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
             {t(`nav.${id}`)}
+            {id === 'requests' && open ? <b className="tab-count">{open}</b> : null}
           </button>
         ))}
       </nav>
@@ -147,7 +163,14 @@ function Panel() {
         <h1>
           <Accent text={i18n.greeting(now)} />
         </h1>
-        <p>{t('top.sub')}</p>
+        <p>
+          {t('top.sub')}
+          {EMBEDDED ? null : <span className="chip chip-demo">{t('top.demo')}</span>}
+        </p>
+        {/* On a phone the top row has no room left: the Huidly connection sits here instead. */}
+        <div className="hello-hy">
+          <HuidlyButton />
+        </div>
       </section>
 
       <div className="kpis">
@@ -171,7 +194,7 @@ function Panel() {
           label={t('kpi.occupancy')}
           value={<CountUp value={occupancy(appts, viewDay)} format={pct} />}
           sub={t('kpi.occupancySub', { n: viaApp })}
-          chart={<Seats total={3} busy={running} color={SHADES.honey.ink} />}
+          chart={<Seats total={stations.length} busy={running} color={SHADES.honey.ink} />}
         />
         <Kpi
           tone="mint"
@@ -183,16 +206,17 @@ function Panel() {
       </div>
 
       <div className="grid-studio">
-        <StudioView key={`studio-${locale}`} appts={appts} day={viewDay} now={now} today={today} events={happened} fast={demo.playing} />
+        <StudioView key={`studio-${locale}-${stations.length}`} appts={appts} day={viewDay} now={now} today={today} events={happened} fast={demo.playing} stations={stations} />
         <Feed items={feed} />
       </div>
-      <Agenda appts={appts} day={viewDay} now={now} today={today} />
+      <Agenda appts={appts} day={viewDay} now={now} today={today} stations={stations} />
+      {connected ? <Requests /> : null}
       <div className="grid-two">
         <Refills due={live.due} sent={sent} booked={booked} onRemind={remind} />
         <Sales week={week} now={now} />
       </div>
       <div className="grid-two">
-        <Shop orders={orders} day={now} />
+        <Shop orders={orders} day={now} live={connected ? <GiftOrders /> : null} />
         <Social tags={tags} />
       </div>
       <footer className="foot">{t('footer.demo')}</footer>

@@ -3,38 +3,41 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { hourOf } from '../data/format';
 import { Stage, type Tip } from '../three/stage';
-import { phaseOf, STATIONS, type Appt } from '../data/day';
+import { HAWIN_STATION, phaseOf, type Appt, type Station } from '../data/day';
 import { inStudio, type LiveEvent } from '../data/live';
 import { Accent, useI18n, type I18n } from '../i18n';
 import { OVERVIEW, StudioScene, type StationView, type Waiting } from '../three/studio';
-import { ClientCard } from './ClientCard';
+import { ClientCard, RealClientCard } from './ClientCard';
 import { Head } from './ui';
 
-type Props = { appts: Appt[]; day: Date; now: Date; today: boolean; events: LiveEvent[]; fast: boolean };
+type Props = { appts: Appt[]; day: Date; now: Date; today: boolean; events: LiveEvent[]; fast: boolean; stations: Station[] };
 
 /** Keeps a Latin name in one piece inside Arabic text. */
 const isolate = (name: string) => `⁨${name}⁩`;
 
-function stationViews(appts: Appt[], day: Date, now: Date, today: boolean, i18n: I18n): StationView[] {
+function stationViews(appts: Appt[], day: Date, now: Date, today: boolean, i18n: I18n, stations: Station[]): StationView[] {
   const { t, text } = i18n;
   const hours = studioHours(day);
   const open = today && hours !== null && hourOf(now) >= hours.open && hourOf(now) < hours.close;
-  return STATIONS.map(({ stylist, index }) => {
+  return stations.map(({ index }) => {
     const list = appts.filter((a) => a.station === index).sort((a, b) => a.start.getTime() - b.start.getTime());
-    if (!list.length) return { state: 'off', status: hours ? t('studio.off') : t('studio.closed'), staffed: false, client: null };
+    // Hawin's place shows only her real appointments from Huidly; without any that day she is not drawn in.
+    if (!list.length) return { state: 'off', status: index === HAWIN_STATION ? t('studio.hawinNone') : hours ? t('studio.off') : t('studio.closed'), staffed: false, client: null };
     const current = today ? list.find((a) => phaseOf(a, now) === 'now') : undefined;
+    const next = today ? list.find((a) => a.start.getTime() > now.getTime()) : list[0];
+    // Lashes and brows on the bed, nails at the table (only Hawin's place has both).
+    const bed = (current ?? next ?? list[list.length - 1]).service.category !== 'nails';
     if (current) {
       return {
         state: 'busy',
         status: t('studio.busy', { service: text(current.service.name), time: current.end }),
         staffed: true,
         client: { id: current.id, name: current.client, with: t('studio.with', { client: isolate(current.client) }) },
+        bed,
       };
     }
-    const next = today ? list.find((a) => a.start.getTime() > now.getTime()) : list[0];
-    void stylist;
-    if (next) return { state: 'free', status: t('studio.next', { time: next.start }), staffed: open, client: null };
-    return { state: 'done', status: t('studio.done'), staffed: open, client: null };
+    if (next) return { state: 'free', status: t('studio.next', { time: next.start }), staffed: open, client: null, bed };
+    return { state: 'done', status: t('studio.done'), staffed: open, client: null, bed };
   });
 }
 
@@ -42,7 +45,7 @@ function stationViews(appts: Appt[], day: Date, now: Date, today: boolean, i18n:
  * The studio right now as a 3D model: each stylist at her station, clients in the chair, on the lash bed or waiting on
  * the sofa. Clicking a client opens her card beside the model. Payments, bookings, shop orders and tags play in it.
  */
-export function StudioView({ appts, day, now, today, events, fast }: Props) {
+export function StudioView({ appts, day, now, today, events, fast, stations }: Props) {
   const i18n = useI18n();
   const { t, tn, eur, dayLong } = i18n;
   const host = useRef<HTMLDivElement>(null);
@@ -50,14 +53,14 @@ export function StudioView({ appts, day, now, today, events, fast }: Props) {
   const [open, setOpen] = useState<string | null>(null);
   const describe = useRef<(station: number) => Tip | null>(() => null);
   const select = useRef<(id: string | null) => void>(() => {});
-  const views = useMemo(() => stationViews(appts, day, now, today, i18n), [appts, day, now, today, i18n]);
+  const views = useMemo(() => stationViews(appts, day, now, today, i18n, stations), [appts, day, now, today, i18n, stations]);
   const presence = useMemo(() => (today ? inStudio(appts, events, now) : { busy: [], waiting: [] }), [appts, events, now, today]);
   const waiting: Waiting[] = presence.waiting.slice(0, 3).map((a) => ({ id: a.id, name: a.client }));
 
   describe.current = (station) => {
     const list = appts.filter((a) => a.station === station);
     const current = today ? list.find((a) => phaseOf(a, now) === 'now') : undefined;
-    const stylist = STATIONS[station].stylist;
+    const stylist = stations[station].stylist;
     if (current) {
       return {
         title: `${current.client} · ${i18n.text(current.service.name)}`,
@@ -83,8 +86,9 @@ export function StudioView({ appts, day, now, today, events, fast }: Props) {
     const studio = new StudioScene(
       stage,
       {
-        stylists: STATIONS.map((s) => s.stylist.name),
-        crafts: [t('studio.nails'), t('studio.nails'), t('studio.lashes')],
+        stylists: stations.map((s) => s.stylist.name),
+        crafts: [t('studio.nails'), t('studio.nails'), t('studio.lashes'), t('studio.all')],
+        real: t('studio.real'),
         desk: t('studio.desk'),
         wall: t('studio.wall'),
         sofa: t('studio.sofa'),
@@ -121,6 +125,7 @@ export function StudioView({ appts, day, now, today, events, fast }: Props) {
       else if (e.kind === 'booking') scene.current.booked(e.appt.station, t('agenda.new'));
       else if (e.kind === 'order') scene.current.order(`+ ${eur(e.order.total)}`);
       else if (e.kind === 'tag' && e.appt) scene.current.tagged(e.appt.station);
+      else if (e.kind === 'request' && e.request.status === 'requested' && now.getTime() - e.at.getTime() < 10 * 60000) scene.current.booked(HAWIN_STATION, t('ev.requestFloat'));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [events]);
@@ -138,7 +143,7 @@ export function StudioView({ appts, day, now, today, events, fast }: Props) {
       <Head title={<Accent text={t('studio.title')} />} sub={today ? t('studio.sub') : t('studio.closedToday', { day: dayLong(day) })}>
         <span className={`live-pill ${presence.busy.length ? 'is-live' : ''}`}>
           <i />
-          {presence.waiting.length ? tn('studio.waiting', presence.waiting.length) : `${presence.busy.length} / ${STATIONS.length}`}
+          {presence.waiting.length ? tn('studio.waiting', presence.waiting.length) : `${presence.busy.length} / ${stations.length}`}
         </span>
         <button className="btn btn-soft btn-sm" onClick={() => scene.current?.flyHome()}>
           {t('studio.reset')}
@@ -158,7 +163,7 @@ export function StudioView({ appts, day, now, today, events, fast }: Props) {
             </span>
           </div>
         </div>
-        {card ? <ClientCard key={card.id} appt={card} onClose={() => setOpen(null)} /> : null}
+        {card ? card.huidly ? <RealClientCard key={card.id} appt={card} request={card.huidly} onClose={() => setOpen(null)} /> : <ClientCard key={card.id} appt={card} onClose={() => setOpen(null)} /> : null}
       </div>
     </section>
   );

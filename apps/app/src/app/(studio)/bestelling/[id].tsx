@@ -11,6 +11,7 @@ import { Txt } from '@/components/Txt';
 import { locationBlanche, MEMBER, SHOP } from '@/data';
 import { useI18n } from '@/i18n';
 import { shopItem } from '@/shop';
+import { firstName, useAccount } from '@/state/account';
 import { useDemo } from '@/state/demo';
 import { useTheme } from '@/theme';
 
@@ -19,6 +20,7 @@ export default function OrderScreen() {
   const { t, text, euro } = useI18n();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { orders } = useDemo();
+  const { me } = useAccount();
   const order = orders.find((o) => o.id === id);
   if (!order) return <Redirect href="/shop" />;
   const studio = locationBlanche('nijmegen');
@@ -30,7 +32,7 @@ export default function OrderScreen() {
           <View style={{ alignItems: 'center', gap: 10, paddingTop: 20 }}>
             <Tag label={t('order.number', { number: order.number })} bg={theme.c.mintSoft} color={theme.c.mint} icon="check" style={{ alignSelf: 'center' }} />
             <Txt variant="mega" align="center">
-              {t('order.title', { name: MEMBER.firstName })}
+              {t('order.title', { name: firstName(me) || MEMBER.firstName })}
             </Txt>
             <Txt variant="body" align="center" color={theme.c.inkSoft}>
               {t('order.paid', { amount: euro(order.total) })}

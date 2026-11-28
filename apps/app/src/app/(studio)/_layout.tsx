@@ -21,6 +21,7 @@ export default function StudioLayout() {
       <Stack.Screen name="winkelmand" />
       <Stack.Screen name="afrekenen" />
       <Stack.Screen name="bestelling/[id]" options={{ gestureEnabled: false, animation: 'fade' }} />
+      <Stack.Screen name="cadeaukaart" />
     </Stack>
   );
 }

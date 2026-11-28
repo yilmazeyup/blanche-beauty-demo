@@ -67,7 +67,8 @@ export function SiteHeader() {
           })}
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <IconButton icon="bag" label={t('shop.cart')} tone="chalk" badge={inCart || undefined} onPress={() => router.push('/winkelmand')} />
+          {/* The cart only holds Club passes (a demo), so the bag shows only when something is in it. */}
+          {inCart ? <IconButton icon="bag" label={t('shop.cart')} tone="chalk" badge={inCart} onPress={() => router.push('/winkelmand')} /> : null}
           <IconButton icon="globe" label={t('settings.title')} tone="chalk" onPress={() => router.push('/instellingen')} />
           <Button label={t('cta.bookNow')} size="md" icon="sparkle" onPress={() => router.navigate('/boeken')} />
         </View>

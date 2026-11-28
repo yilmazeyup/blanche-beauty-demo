@@ -1,5 +1,5 @@
 import { PRODUCTS, polishById, SHADES, type CategoryId } from '@blanche/shared';
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 
 import { dueState, type DueClient } from '../data/clients';
 import type { DaySales } from '../data/live';
@@ -111,14 +111,19 @@ export function Sales({ week, now }: { week: DaySales[]; now: Date }) {
   );
 }
 
-/** Today's shop: orders as they come in, and stock of the aftercare products. */
-export function Shop({ orders, day }: { orders: Order[]; day: Date }) {
+/**
+ * Today's shop: orders as they come in, and stock of the aftercare products. `live` (the real gift card orders from
+ * Huidly, while the panel is connected) comes first, with the demo shop under it.
+ */
+export function Shop({ orders, day, live }: { orders: Order[]; day: Date; live?: ReactNode }) {
   const { t, tn, text, eur, clock } = useI18n();
   const sold = new Map<string, number>();
   for (const o of orders) for (const l of o.lines) sold.set(l.product.id, (sold.get(l.product.id) ?? 0) + l.qty);
   return (
     <section id="shop" className="panel">
       <Head title={<Accent text={t('shop.title')} />} sub={`${t('shop.sub')} ${tn('shop.orders', orders.length)} · ${eur(orders.reduce((s, o) => s + o.total, 0))}`} />
+      {live}
+      {live ? <span className="eyebrow shop-demo">{t('shop.demo')}</span> : null}
       <div className="shop-grid">
         <ol className="orders">
           {orders.length === 0 ? <p className="muted">{t('shop.empty')}</p> : null}

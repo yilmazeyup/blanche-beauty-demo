@@ -186,10 +186,10 @@ export class Person {
     this.armsDown();
   }
 
-  /** Sitting on a seat of the given height, knees forward. */
+  /** Sitting on a seat of the given height, knees forward (also straight after lying on the bed). */
   sit(seat = 0.46) {
     this.body.quaternion.identity();
-    this.body.position.y = seat + 0.06;
+    this.body.position.set(0, seat + 0.06, 0);
     for (const leg of this.legs) {
       leg.joint.rotation.set(-Math.PI / 2 + 0.05, 0, 0);
       leg.middle.rotation.set(Math.PI / 2 - 0.08, 0, 0);

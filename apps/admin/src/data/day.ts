@@ -11,18 +11,23 @@ import {
   STYLISTS,
   worksAt,
   type AddOnId,
+  type CategoryId,
   type Service,
   type ServiceId,
   type Stylist,
 } from '@blanche/shared';
 
+import type { LiveRequest } from '../huidly/data';
 import { between, personName, pick, rng, type Rng } from './random';
+
+/** Who works at a station: one of the demo team, or Hawin with the studio's real appointments from Huidly. */
+export type Staff = { id: string; name: string; crafts: CategoryId[] };
 
 /** One appointment in the studio: who, with whom, what, and what it costs. */
 export type Appt = {
   id: string;
-  stylist: Stylist;
-  /** The station: the two nail tables, then the lash & brow bed. */
+  stylist: Staff;
+  /** The station: the two nail tables, then the lash & brow bed; Hawin's place when the panel is connected to Huidly. */
   station: number;
   service: Service;
   addOns: AddOnId[];
@@ -34,12 +39,23 @@ export type Appt = {
   firstVisit: boolean;
   /** Booked through the app today; until then the slot is free in the diary. */
   bookedAt?: Date;
+  /** A real appointment: the request from Blanche's website or app, confirmed in Huidly. */
+  huidly?: LiveRequest;
 };
 
 export type Phase = 'done' | 'now' | 'later';
 
+export type Station = { stylist: Staff; index: number };
+
 /** Each stylist has her own place: Mila and Zoë at the nail tables, Nova at the lash & brow bed. */
 export const STATIONS = STYLISTS.map((s, i) => ({ stylist: s, index: i }));
+
+/** Hawin, the studio's own stylist: the requests the studio confirms in Huidly are hers (`hawin`, `hawin-uden` in Uden). */
+export const HAWIN: Staff = { id: 'hawin', name: 'Hawin', crafts: ['nails', 'lashes', 'brows'] };
+export const HAWIN_STATION = STATIONS.length;
+
+/** The demo team's stations, and Hawin's place next to them while the panel is connected to Huidly. */
+export const stationsFor = (connected: boolean): Station[] => (connected ? [...STATIONS, { stylist: HAWIN, index: HAWIN_STATION }] : STATIONS);
 
 /** How often each service is booked relative to the others: BIAB is most of the diary. */
 const WEIGHT: Partial<Record<ServiceId, number>> = {
@@ -135,13 +151,16 @@ export function studioViewDay(now: Date): Date {
 
 export const isToday = (day: Date, now: Date) => sameDay(day, now);
 
-/** Booked minutes against the open minutes of every stylist who works that day. */
+/**
+ * Booked minutes against the open minutes of every stylist who works that day. Hawin's real appointments from Huidly
+ * stay out of it: Huidly holds only her online requests, not her whole diary, so her free time is not known here.
+ */
 export function occupancy(appts: Appt[], day: Date): number {
   const hours = studioHours(day);
   if (!hours) return 0;
   const staffed = STYLISTS.filter((s) => worksAt(s, day, 'nijmegen')).length;
   const open = (hours.close - hours.open) * 60 * staffed;
-  const minutes = appts.reduce((sum, a) => sum + (a.end.getTime() - a.start.getTime()) / 60000, 0);
+  const minutes = appts.filter((a) => a.station !== HAWIN_STATION).reduce((sum, a) => sum + (a.end.getTime() - a.start.getTime()) / 60000, 0);
   return open ? minutes / open : 0;
 }
 

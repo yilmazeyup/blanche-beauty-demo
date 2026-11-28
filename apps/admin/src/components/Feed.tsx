@@ -1,4 +1,5 @@
 import { type LiveEvent } from '../data/live';
+import { dayDate, studioFace } from '../huidly/time';
 import { useI18n, type I18n } from '../i18n';
 import { Icon, type IconName } from './Icon';
 
@@ -7,9 +8,26 @@ export type ActionItem = { id: string; at: Date; kind: 'reminders'; n: number };
 
 export type FeedEntry = LiveEvent | ActionItem;
 
-function render(e: FeedEntry, i18n: I18n): { icon: IconName; tone: string; title: string; detail: string; amount?: string } {
-  const { t, text, eur, dateShort } = i18n;
+function render(e: FeedEntry, i18n: I18n): { icon: IconName; tone: string; title: string; detail: string; amount?: string; real?: boolean } {
+  const { t, text, eur, dateShort, clock } = i18n;
   switch (e.kind) {
+    case 'request': {
+      // A real request from Huidly; the line under it follows what the studio did with it since.
+      const r = e.request;
+      const start = r.start ? studioFace(r.start) : null;
+      return {
+        icon: 'inbox',
+        tone: e.service.category,
+        title: t('ev.request', { client: e.client, service: text(e.service.name) }),
+        detail:
+          r.status === 'confirmed' && start
+            ? t('ev.requestConfirmed', { day: dateShort(start), time: clock(start) })
+            : r.status === 'cancelled'
+              ? t(r.cancelledBy === 'customer' ? 'ev.requestCancelledClient' : 'ev.requestCancelled')
+              : t('ev.requestDetail', { day: dateShort(dayDate(r.date)), part: t(`part.${r.part}`) }),
+        real: true,
+      };
+    }
     case 'booking':
       return {
         icon: 'calendar',
@@ -64,13 +82,16 @@ export function Feed({ items }: { items: FeedEntry[] }) {
         {items.map((e) => {
           const r = render(e, i18n);
           return (
-            <li key={e.id} className={`tone-${r.tone}`}>
+            <li key={e.id} className={`tone-${r.tone} ${r.real ? 'is-real' : ''}`}>
               <span className="feed-icon">
                 <Icon name={r.icon} size={17} />
               </span>
               <div>
                 <b>{r.title}</b>
-                <span>{r.detail}</span>
+                <span>
+                  {r.real ? <i className="real-badge">{t('feed.real')}</i> : null}
+                  {r.detail}
+                </span>
               </div>
               <time>{clock(e.at)}</time>
             </li>

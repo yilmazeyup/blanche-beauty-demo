@@ -1,53 +1,54 @@
 import * as Haptics from 'expo-haptics';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
-import { useMemo, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ScrollView, View, type ScrollViewInstance } from 'react-native';
 
+import { api, asApiError, DAY_PARTS, dayOf, isoDay, PART_KEY, type ApiError, type DayPart } from '@/api';
+import { AddOnChips } from '@/components/AddOnChips';
 import { Button, IconButton } from '@/components/Button';
+import { Field, Notice } from '@/components/Field';
 import { Icon } from '@/components/Icon';
 import { PopIn, Squish } from '@/components/Motion';
 import { Photo } from '@/components/Photo';
 import { Pills } from '@/components/Pills';
 import { Footer, Screen } from '@/components/Screen';
+import { SignedInAs, SignIn } from '@/components/SignIn';
 import { Sticker } from '@/components/Sticker';
-import { StylistCard } from '@/components/StylistCard';
 import { Txt } from '@/components/Txt';
-import { addDays, sameDay, startOfDay } from '@blanche/shared';
-
 import {
+  addDays,
   addOnById,
+  categoryById,
   DEALS,
   isServiceId,
   locationBlanche,
   lookById,
-  openSlots,
   placesFor,
-  polishById,
+  POLISH,
   rewardById,
   serviceById,
   studioHours,
-  stylistById,
-  stylistsFor,
   type AddOnId,
   type Service,
-  type Slot,
   type StudioLocationId,
-  type StylistId,
 } from '@/data';
-import { useI18n } from '@/i18n';
+import { clock, useI18n } from '@/i18n';
 import { useLayout } from '@/layout';
+import { huidlyTreatment, noteFor, type Moment } from '@/requests';
+import { useAccount } from '@/state/account';
+import { partHours, specialistsAt } from '@/state/huidly';
+import { loadMine, putAppointment } from '@/state/mine';
+import { DAYS_AHEAD, useAvailability } from '@/state/remote';
 import { useStudio } from '@/studio';
 import { categoryColors, useTheme } from '@/theme';
 
+// `stylist`, `slot` and `replace` came with the old slot picker; links that still carry them simply ignore them now.
 type Params = {
   serviceId: string;
-  stylist?: string;
-  slot?: string;
   addOns?: string;
   look?: string;
   shade?: string;
   deal?: string;
-  replace?: string;
   location?: string;
 };
 
@@ -57,101 +58,148 @@ export default function BookingScreen() {
   return <Booking service={serviceById(params.serviceId)} params={params} />;
 }
 
+/**
+ * Afspraak aanvragen: the treatment with its extras, colour, look or deal; the place (Uden only for lash lifts); a day
+ * and a part of the day from Huidly's availability; your moment (quiet or a chat); a note; and who you are. The request
+ * goes to Huidly, where the studio confirms the exact time; the app never promises a slot. What the studio needs to
+ * know beyond the treatment travels in the request's note, in Dutch.
+ */
 function Booking({ service, params }: { service: Service; params: Params }) {
   const theme = useTheme();
   const { wide } = useLayout();
-  const { t, text, euro, time, dayShort, weekday } = useI18n();
+  const { t, text, euro, dayShort, weekday } = useI18n();
   const studio = useStudio();
+  const { me } = useAccount();
   const colors = categoryColors(service.category);
-  const replacing = params.replace ? studio.byId(params.replace) : undefined;
+
   const places = placesFor(service);
   const [location, setLocation] = useState<StudioLocationId>(() =>
-    params.location === 'uden' && places.includes('uden') ? 'uden' : (replacing?.location ?? 'nijmegen'),
+    params.location && places.includes(params.location as StudioLocationId)
+      ? (params.location as StudioLocationId)
+      : places.includes('nijmegen')
+        ? 'nijmegen'
+        : places[0],
   );
-  const team = stylistsFor(service, location);
+  const place = locationBlanche(location);
+
   const look = params.look ? lookById(params.look) : undefined;
-  const shade = params.shade ? polishById(params.shade) : undefined;
-  const deal = params.deal ? DEALS.find((d) => d.id === params.deal) : undefined;
-  const extras = (params.addOns ? params.addOns.split(',') : (look?.addOns ?? [])).filter(
-    (x): x is AddOnId => !!x && service.addOns?.includes(x as AddOnId) === true,
+  const nails = service.category === 'nails';
+  const shade = nails ? POLISH.find((p) => p.id === (params.shade || look?.shade)) : undefined;
+  const deal = params.deal ? DEALS.find((d) => d.id === params.deal && d.service === service.id) : undefined;
+  const [extras, setExtras] = useState<AddOnId[]>(() =>
+    (params.addOns ? params.addOns.split(',') : (look?.addOns ?? [])).filter((x): x is AddOnId => !!x && service.addOns?.includes(x as AddOnId) === true),
   );
   const minutes = service.minutes + extras.reduce((sum, id) => sum + addOnById(id).minutes, 0);
   const price = deal ? deal.price : service.price + extras.reduce((sum, id) => sum + addOnById(id).price, 0);
+  const priceFrom = !deal && extras.some((id) => addOnById(id).from);
 
-  const [stylistId, setStylistId] = useState<StylistId | 'any'>(() => team.find((s) => s.id === params.stylist)?.id ?? replacing?.stylistId ?? 'any');
-  const busy = useMemo(() => studio.bookings.filter((b) => b.id !== params.replace), [studio.bookings, params.replace]);
-  const days = useMemo(() => Array.from({ length: 21 }, (_, i) => addDays(startOfDay(studio.now), i)), [studio.now]);
-  const slotsOn = (day: Date, who: StylistId | 'any' = stylistId, where: StudioLocationId = location) =>
-    openSlots(service, who, day, studio.now, busy, minutes, where);
-  const suggested = params.slot ? new Date(Number(params.slot)) : null;
-  const [day, setDay] = useState<Date>(() => (suggested ? startOfDay(suggested) : (days.find((d) => slotsOn(d).length > 0) ?? days[0])));
-  const [slot, setSlot] = useState<Slot | null>(() =>
-    suggested ? (slotsOn(startOfDay(suggested)).find((s) => s.start.getTime() === suggested.getTime()) ?? null) : null,
-  );
-  const slots = slotsOn(day);
+  // Who does it there, as Huidly knows it: Hawin in Nijmegen, and in Uden for the lash lifts.
+  const who = specialistsAt(location, service.category)[0];
+
+  const treatment = huidlyTreatment(service);
+  const availability = useAvailability(treatment, location);
+  const days = useMemo(() => Array.from({ length: DAYS_AHEAD }, (_, i) => addDays(availability.from, i)), [availability.from]);
+  const partsOn = (day: string | null): DayPart[] => (day && availability.open?.get(day)) || [];
+
+  const [day, setDay] = useState<string | null>(null);
+  const [part, setPart] = useState<DayPart | null>(null);
+  const strip = useRef<ScrollViewInstance>(null);
+  const picked = useRef(false);
+  // Once the open days are known, start on the first one; a day that is no longer open is let go.
+  useEffect(() => {
+    const open = availability.open;
+    if (!open) return;
+    const first = days.map(isoDay).find((d) => (open.get(d) ?? []).length > 0) ?? null;
+    setDay((current) => {
+      if (current && (open.get(current) ?? []).length) return current;
+      picked.current = true;
+      return first;
+    });
+  }, [availability.open, days]);
+  // A day picked for her that lies off to the side (Uden is open on Fridays only) is brought into view.
+  useEffect(() => {
+    if (!picked.current || !day) return;
+    picked.current = false;
+    const index = days.findIndex((d) => isoDay(d) === day);
+    if (index > 3 && !theme.rtl) strip.current?.scrollTo({ x: (index - 1) * 70, animated: false });
+  }, [day, days, theme.rtl]);
+  useEffect(() => {
+    if (part && !partsOn(day).includes(part)) setPart(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [day, availability.open]);
+
+  const [moment, setMoment] = useState<Moment>('');
   const voucher = studio.vouchers.map((id) => rewardById(id)).find((r) => r && (r.category === service.category || r.category === 'all'));
   const [useVoucher, setUseVoucher] = useState(false);
-  const last = studio.lastStylistFor(service.id);
+  const [own, setOwn] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<ApiError | null>(null);
 
-  const chooseLocation = (where: StudioLocationId) => {
-    setLocation(where);
-    const who = stylistsFor(service, where).some((s) => s.id === stylistId) ? stylistId : 'any';
-    setStylistId(who);
-    setSlot(null);
-    if (slotsOn(day, who, where).length === 0) setDay(days.find((d) => slotsOn(d, who, where).length > 0) ?? day);
-  };
+  const ready = Boolean(me && day && part && !busy);
 
-  const chooseStylist = (id: StylistId | 'any') => {
-    setStylistId(id);
-    setSlot(null);
-    if (slotsOn(day, id).length === 0) setDay(days.find((d) => slotsOn(d, id).length > 0) ?? day);
-  };
-
-  const confirm = () => {
-    if (!slot) return;
-    const id = studio.book({
-      serviceId: service.id,
-      stylistId: slot.stylistId,
-      location,
-      start: slot.start,
-      addOns: extras,
-      shadeId: shade?.id ?? look?.shade,
-      lookId: look?.id,
+  const send = async () => {
+    if (!me || !day || !part) return;
+    const note = noteFor({
+      service,
+      extras: extras.map(addOnById),
+      shade,
+      look,
+      deal,
+      reward: useVoucher ? voucher : null,
+      moment,
+      own,
     });
-    if (replacing) studio.cancel(replacing.id);
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-    router.replace({ pathname: '/bevestiging/[id]', params: replacing ? { id, moved: '1' } : { id } });
+    setBusy(true);
+    setError(null);
+    try {
+      const r = await api.requestAppointment({ treatment, location, date: day, part, ...(note ? { note } : {}) });
+      if (r?.appointment) putAppointment(me.id, r.appointment);
+      void loadMine(me.id, true);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      router.replace({
+        pathname: '/bevestiging/[id]',
+        params: { id: r?.appointment?.id ?? 'new', service: service.id, location, date: day, part, price: String(price) },
+      });
+    } catch (e) {
+      const err = asApiError(e);
+      setError(err);
+      if (err.code === 'date-invalid') availability.reload();
+    } finally {
+      setBusy(false);
+    }
   };
-
-  const groups: { key: 'morning' | 'afternoon' | 'evening'; list: Slot[] }[] = [
-    { key: 'morning', list: slots.filter((s) => s.start.getHours() < 12) },
-    { key: 'afternoon', list: slots.filter((s) => s.start.getHours() >= 12 && s.start.getHours() < 17) },
-    { key: 'evening', list: slots.filter((s) => s.start.getHours() >= 17) },
-  ];
 
   const footer = (
     <Footer>
-      {slot ? (
+      {day && part ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <View style={{ width: 10, height: 34, borderRadius: 4, backgroundColor: colors.ink }} />
           <View style={{ flex: 1 }}>
-            <Txt variant="bodyStrong" numberOfLines={1}>{`${dayShort(slot.start)} · ${time(slot.start)}`}</Txt>
+            <Txt variant="bodyStrong" numberOfLines={1}>{`${dayShort(dayOf(day))} · ${t(PART_KEY[part])}`}</Txt>
             <Txt variant="small" color={theme.c.muted} numberOfLines={1}>
-              {`${t('book.with', { name: stylistById(slot.stylistId).name, minutes })} · ${locationBlanche(location).city}`}
+              {[who?.name, t('common.minutes', { n: minutes }), place.city].filter(Boolean).join(' · ')}
             </Txt>
           </View>
-          <Txt variant="price">{replacing ? '' : euro(price)}</Txt>
+          <Txt variant="price">{priceFrom ? t('common.from', { price: euro(price) }) : euro(price)}</Txt>
         </View>
-      ) : (
-        <Txt variant="small" color={theme.c.muted} align="center">
-          {t('book.pickTime')}
-        </Txt>
-      )}
-      <Button label={replacing ? t('book.move') : t('book.confirm')} disabled={!slot} onPress={confirm} icon="check" />
+      ) : null}
+      {error ? <Notice error={error} /> : null}
+      <Button label={t('book.request')} disabled={!ready} onPress={send} icon="sparkle" />
       <Txt variant="caption" color={theme.c.muted} align="center">
-        {t('book.policy')}
+        {ready ? t('book.confirmLater') : t('book.fillAll')}
       </Txt>
     </Footer>
+  );
+
+  const label = (title: string, sub?: string) => (
+    <View style={{ gap: 4 }}>
+      <Txt variant="title">{title}</Txt>
+      {sub ? (
+        <Txt variant="small" color={theme.c.muted}>
+          {sub}
+        </Txt>
+      ) : null}
+    </View>
   );
 
   return (
@@ -165,40 +213,43 @@ function Booking({ service, params }: { service: Service; params: Params }) {
         </View>
       </View>
 
-      <Txt variant="display">{replacing ? t('book.moveTitle') : t('book.title')}</Txt>
+      <View style={{ gap: 10 }}>
+        <Txt variant="display">{t('book.title')}</Txt>
+        <Txt variant="body" color={theme.c.inkSoft}>
+          {t('book.requestIntro')}
+        </Txt>
+      </View>
 
-      <View style={{ flexDirection: 'row', gap: 14, padding: 10, borderRadius: 24, backgroundColor: colors.soft, alignItems: 'center' }}>
-        <Photo photo={look?.photo ?? service.photo} style={{ width: 64, height: 76, borderRadius: 16 }} />
-        <View style={{ flex: 1, gap: 3 }}>
-          <Txt variant="heading" numberOfLines={1}>
-            {text(service.name)}
-          </Txt>
-          <Txt variant="small" color={theme.c.inkSoft} numberOfLines={2}>
-            {[t('common.minutes', { n: minutes }), ...extras.map((id) => `+ ${text(addOnById(id).name)}`)].join(' · ')}
-          </Txt>
-          {look || shade ? (
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 }}>
-              <View
-                style={{
-                  width: 12,
-                  height: 16,
-                  borderRadius: 5,
-                  backgroundColor: (shade ?? polishById(look!.shade)).hex,
-                  borderWidth: 1,
-                  borderColor: '#FFFFFF',
-                }}
-              />
-              <Txt variant="caption" color={theme.c.inkSoft}>
-                {look ? t('book.look', { name: look.name }) : t('book.shade', { name: shade!.name })}
-              </Txt>
-            </View>
-          ) : null}
+      <View style={{ gap: 14 }}>
+        <View style={{ flexDirection: 'row', gap: 14, padding: 10, borderRadius: 24, backgroundColor: colors.soft, alignItems: 'center' }}>
+          <Photo photo={look?.photo ?? service.photo} style={{ width: 64, height: 76, borderRadius: 16 }} />
+          <View style={{ flex: 1, gap: 3 }}>
+            <Txt variant="heading" numberOfLines={2}>
+              {text(service.name)}
+            </Txt>
+            <Txt variant="small" color={theme.c.inkSoft} numberOfLines={2}>
+              {[t('common.minutes', { n: minutes }), ...extras.map((id) => `+ ${text(addOnById(id).name)}`)].join(' · ')}
+            </Txt>
+            {look || shade ? (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 }}>
+                {shade ? <View style={{ width: 12, height: 16, borderRadius: 5, backgroundColor: shade.hex, borderWidth: 1, borderColor: '#FFFFFF' }} /> : null}
+                <Txt variant="caption" color={theme.c.inkSoft}>
+                  {look ? t('book.look', { name: look.name }) : t('book.shade', { name: shade!.name })}
+                </Txt>
+              </View>
+            ) : null}
+          </View>
+          <Squish
+            onPress={() => (router.canGoBack() ? router.back() : router.replace({ pathname: '/behandeling/[id]', params: { id: service.id } }))}
+            accessibilityLabel={t('common.change')}
+            style={{ paddingHorizontal: 10 }}
+          >
+            <Txt variant="smallStrong" style={{ textDecorationLine: 'underline' }}>
+              {t('common.change')}
+            </Txt>
+          </Squish>
         </View>
-        <Squish onPress={() => router.back()} accessibilityLabel={t('common.change')} style={{ paddingHorizontal: 10 }}>
-          <Txt variant="smallStrong" style={{ textDecorationLine: 'underline' }}>
-            {t('common.change')}
-          </Txt>
-        </Squish>
+        <AddOnChips service={service} value={extras} onChange={setExtras} row />
       </View>
 
       {deal ? (
@@ -214,166 +265,202 @@ function Booking({ service, params }: { service: Service; params: Params }) {
 
       {places.length > 1 ? (
         <View style={{ gap: 12 }}>
-          <Txt variant="title">{t('book.where')}</Txt>
+          {label(t('book.where'))}
           <Pills
             label={t('book.where')}
             value={location}
-            onChange={chooseLocation}
+            onChange={(where) => {
+              setLocation(where);
+              setDay(null);
+              setPart(null);
+            }}
             options={places.map((id) => ({ value: id, label: `${locationBlanche(id).city} · ${locationBlanche(id).address}`, icon: 'pin' as const }))}
+            wrap
           />
         </View>
       ) : null}
 
-      <View style={{ gap: 12 }}>
-        <Txt variant="title">{t('book.stylist')}</Txt>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={{ marginHorizontal: wide ? 0 : -20 }}
-          contentContainerStyle={{ paddingHorizontal: wide ? 0 : 20, gap: 12, paddingVertical: 6 }}
-        >
-          <Squish onPress={() => chooseStylist('any')} scaleTo={0.95} accessibilityRole="radio" accessibilityState={{ checked: stylistId === 'any' }}>
-            <View
-              style={{
-                width: 132,
-                height: '100%',
-                minHeight: 230,
-                borderRadius: 24,
-                padding: 16,
-                justifyContent: 'space-between',
-                backgroundColor: stylistId === 'any' ? theme.c.ink : theme.c.chalk,
-              }}
-            >
-              <Icon name="sparkle" size={30} color={stylistId === 'any' ? '#FFFFFF' : theme.c.ink} />
-              <View style={{ gap: 4 }}>
-                <Txt variant="title" color={stylistId === 'any' ? '#FFFFFF' : theme.c.ink} style={{ fontSize: 24, lineHeight: 26 }}>
-                  {t('book.anyone')}
-                </Txt>
-                <Txt variant="caption" color={stylistId === 'any' ? 'rgba(255,255,255,0.7)' : theme.c.muted}>
-                  {t('book.anyoneSub')}
-                </Txt>
-              </View>
+      {who ? (
+        <View style={{ gap: 12 }}>
+          {label(t('book.who'))}
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 14,
+              padding: 10,
+              paddingEnd: 16,
+              borderRadius: 24,
+              backgroundColor: '#FFFFFF',
+              boxShadow: theme.shadow.card,
+            }}
+          >
+            <Photo photo={categoryById(service.category).photo} style={{ width: 54, height: 54, borderRadius: 18 }} />
+            <View style={{ flex: 1, gap: 2 }}>
+              <Txt variant="title" style={{ fontSize: 26, lineHeight: 28 }}>
+                {who.name}
+              </Txt>
+              <Txt variant="small" color={theme.c.muted} numberOfLines={1}>
+                {`${place.city} · ${text(categoryById(service.category).name)}`}
+              </Txt>
             </View>
-          </Squish>
-          {team.map((s) => (
-            <StylistCard
-              key={s.id}
-              stylist={s}
-              service={service}
-              selected={stylistId === s.id}
-              onPress={() => chooseStylist(s.id)}
-              note={last === s.id ? t('book.sameAsLast') : undefined}
-              location={location}
-            />
-          ))}
-        </ScrollView>
-      </View>
+            <Icon name="sparkle" size={20} color={colors.ink} strokeWidth={2} />
+          </View>
+        </View>
+      ) : null}
 
       <View style={{ gap: 12 }}>
-        <Txt variant="title">{t('book.day')}</Txt>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={{ marginHorizontal: wide ? 0 : -20 }}
-          contentContainerStyle={{ paddingHorizontal: wide ? 0 : 20, gap: 8, paddingVertical: 4 }}
-        >
-          {days.map((d) => {
-            const closed = !studioHours(d, location);
-            const free = closed ? 0 : slotsOn(d).length;
-            const on = sameDay(d, day);
-            return (
-              <Squish
-                key={d.getTime()}
-                disabled={free === 0}
-                scaleTo={0.9}
-                onPress={() => {
-                  setDay(d);
-                  setSlot(null);
-                }}
-                accessibilityState={{ selected: on, disabled: free === 0 }}
-                accessibilityLabel={dayShort(d)}
-              >
-                <View
-                  style={{
-                    width: 62,
-                    height: 86,
-                    borderRadius: 20,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: 1,
-                    backgroundColor: on ? colors.ink : '#FFFFFF',
-                    borderWidth: 1.5,
-                    borderColor: on ? colors.ink : theme.c.line,
-                    opacity: free === 0 ? 0.38 : 1,
+        {label(t('book.day'))}
+        {!availability.open ? (
+          <Txt variant="body" color={theme.c.muted}>
+            {t('common.loading')}
+          </Txt>
+        ) : days.some((d) => partsOn(isoDay(d)).length) ? (
+          <ScrollView
+            ref={strip}
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={{ marginHorizontal: wide ? 0 : -20 }}
+            contentContainerStyle={{ paddingHorizontal: wide ? 0 : 20, gap: 8, paddingVertical: 4 }}
+          >
+            {days.map((d) => {
+              const id = isoDay(d);
+              const parts = partsOn(id);
+              const closed = !studioHours(d, location);
+              const on = id === day;
+              const month = dayShort(d).split(' ').pop();
+              return (
+                <Squish
+                  key={id}
+                  disabled={parts.length === 0}
+                  scaleTo={0.9}
+                  onPress={() => {
+                    setDay(id);
+                    setPart(null);
                   }}
+                  accessibilityState={{ selected: on, disabled: parts.length === 0 }}
+                  accessibilityLabel={dayShort(d)}
                 >
-                  <Txt variant="caption" color={on ? 'rgba(255,255,255,0.8)' : theme.c.muted}>
-                    {weekday(d)}
-                  </Txt>
-                  <Txt variant="title" color={on ? '#FFFFFF' : theme.c.ink} style={{ fontSize: 30, lineHeight: 32 }}>
-                    {String(d.getDate())}
-                  </Txt>
-                  <Txt variant="caption" color={on ? '#FFFFFF' : free ? theme.c.mint : theme.c.muted} style={{ fontSize: 10 }}>
-                    {closed ? t('book.closed') : free ? t('book.free', { n: free }) : t('book.full')}
-                  </Txt>
-                </View>
-              </Squish>
-            );
-          })}
-        </ScrollView>
+                  <View
+                    style={{
+                      width: 62,
+                      height: 100,
+                      borderRadius: 20,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: 1,
+                      backgroundColor: on ? colors.ink : '#FFFFFF',
+                      borderWidth: 1.5,
+                      borderColor: on ? colors.ink : theme.c.line,
+                      opacity: parts.length === 0 ? 0.38 : 1,
+                    }}
+                  >
+                    <Txt variant="caption" color={on ? 'rgba(255,255,255,0.8)' : theme.c.muted}>
+                      {weekday(d)}
+                    </Txt>
+                    <Txt variant="title" color={on ? '#FFFFFF' : theme.c.ink} style={{ fontSize: 30, lineHeight: 32 }}>
+                      {String(d.getDate())}
+                    </Txt>
+                    <Txt variant="caption" color={on ? 'rgba(255,255,255,0.8)' : theme.c.muted} style={{ fontSize: 10 }}>
+                      {month}
+                    </Txt>
+                    {parts.length ? (
+                      <View style={{ flexDirection: 'row', gap: 3, marginTop: 4 }}>
+                        {DAY_PARTS.map((p) => (
+                          <View
+                            key={p}
+                            style={{
+                              width: 6,
+                              height: 6,
+                              borderRadius: 3,
+                              backgroundColor: parts.includes(p) ? (on ? '#FFFFFF' : theme.c.mint) : on ? 'rgba(255,255,255,0.3)' : theme.c.line,
+                            }}
+                          />
+                        ))}
+                      </View>
+                    ) : (
+                      <Txt variant="caption" color={theme.c.muted} style={{ fontSize: 10, marginTop: 2 }}>
+                        {closed ? t('book.closed') : t('book.full')}
+                      </Txt>
+                    )}
+                  </View>
+                </Squish>
+              );
+            })}
+          </ScrollView>
+        ) : (
+          <Notice text={t('book.noDays')} />
+        )}
+        {availability.error ? (
+          <Txt variant="caption" color={theme.c.muted}>
+            {t('book.byHours')}
+          </Txt>
+        ) : null}
       </View>
 
-      <PopIn key={`${day.getTime()}-${stylistId}`} style={{ gap: 16 }}>
-        {slots.length === 0 ? (
-          <Txt variant="body" color={theme.c.muted}>
-            {t('book.noTimes')}
-          </Txt>
-        ) : (
-          groups
-            .filter((g) => g.list.length)
-            .map((g) => (
-              <View key={g.key} style={{ gap: 10 }}>
-                <Txt variant="tag" color={theme.c.muted}>
-                  {t(`book.${g.key}`)}
-                </Txt>
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                  {g.list.map((s) => {
-                    const on = slot?.start.getTime() === s.start.getTime();
-                    return (
-                      <Squish
-                        key={s.start.getTime()}
-                        scaleTo={0.9}
-                        onPress={() => setSlot(s)}
-                        accessibilityState={{ selected: on }}
-                        style={{
-                          height: 46,
-                          minWidth: 82,
-                          paddingHorizontal: 14,
-                          borderRadius: theme.r.pill,
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          backgroundColor: on ? theme.c.primary : '#FFFFFF',
-                          borderWidth: 1.5,
-                          borderColor: on ? theme.c.primary : theme.c.lineStrong,
-                          boxShadow: on ? theme.shadow.pop : undefined,
-                        }}
-                      >
-                        <Txt variant="bodyStrong" color={on ? '#FFFFFF' : theme.c.ink}>
-                          {time(s.start)}
-                        </Txt>
-                        {stylistId === 'any' ? (
-                          <Txt variant="caption" color={on ? 'rgba(255,255,255,0.85)' : theme.c.muted} style={{ fontSize: 10 }}>
-                            {stylistById(s.stylistId).name}
-                          </Txt>
-                        ) : null}
-                      </Squish>
-                    );
-                  })}
-                </View>
-              </View>
-            ))
-        )}
-      </PopIn>
+      {availability.open ? (
+        <PopIn key={`${location}-${day}`} style={{ gap: 12 }}>
+          {label(t('book.part'))}
+          {day ? (
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              {DAY_PARTS.map((p) => {
+                const possible = partsOn(day).includes(p);
+                const on = part === p;
+                const [from, to] = partHours(p);
+                return (
+                  <Squish
+                    key={p}
+                    disabled={!possible}
+                    scaleTo={0.92}
+                    onPress={() => setPart(p)}
+                    accessibilityRole="radio"
+                    accessibilityState={{ checked: on, disabled: !possible }}
+                    style={{
+                      flex: 1,
+                      height: 72,
+                      borderRadius: 20,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: 2,
+                      backgroundColor: on ? theme.c.primary : '#FFFFFF',
+                      borderWidth: 1.5,
+                      borderColor: on ? theme.c.primary : theme.c.lineStrong,
+                      boxShadow: on ? theme.shadow.pop : undefined,
+                      opacity: possible ? 1 : 0.35,
+                    }}
+                  >
+                    <Txt variant="bodyStrong" color={on ? '#FFFFFF' : theme.c.ink} numberOfLines={1}>
+                      {t(PART_KEY[p])}
+                    </Txt>
+                    <Txt variant="caption" color={on ? 'rgba(255,255,255,0.85)' : theme.c.muted}>
+                      {`‎${clock(from)}–${clock(to)}`}
+                    </Txt>
+                  </Squish>
+                );
+              })}
+            </View>
+          ) : (
+            <Txt variant="body" color={theme.c.muted}>
+              {t('book.pickDay')}
+            </Txt>
+          )}
+        </PopIn>
+      ) : null}
+
+      <View style={{ gap: 12 }}>
+        {label(t('book.moment'), t('book.momentSub'))}
+        <Pills
+          label={t('book.moment')}
+          value={moment}
+          onChange={setMoment}
+          wrap
+          options={[
+            { value: 'quiet', label: t('book.momentQuiet'), icon: 'heart' },
+            { value: 'chat', label: t('book.momentChat'), icon: 'chat' },
+            { value: '', label: t('book.momentAny') },
+          ]}
+        />
+      </View>
 
       {voucher ? (
         <Squish
@@ -413,6 +500,26 @@ function Booking({ service, params }: { service: Service; params: Params }) {
           </View>
         </Squish>
       ) : null}
+
+      <Field
+        label={t('book.note')}
+        hint={t('account.optional')}
+        value={own}
+        onChangeText={(v) => setOwn(v.slice(0, 300))}
+        multiline
+        placeholder={t('book.notePlaceholder')}
+      />
+
+      <View style={{ gap: 12 }}>
+        {label(t('book.you'))}
+        {me ? (
+          <SignedInAs me={me} />
+        ) : (
+          <View style={{ padding: 18, borderRadius: theme.r.card, backgroundColor: '#FFFFFF', boxShadow: theme.shadow.card }}>
+            <SignIn intro={t('book.signIn')} />
+          </View>
+        )}
+      </View>
     </Screen>
   );
 }

@@ -22,7 +22,9 @@ import { Intro } from '@/components/Intro';
 import { SiteHeader } from '@/components/SiteHeader';
 import { ToastProvider } from '@/components/Toast';
 import { useLayout } from '@/layout';
+import { AccountProvider } from '@/state/account';
 import { DemoProvider, useDemo } from '@/state/demo';
+import { keepFromHuidly, loadFromHuidly } from '@/state/huidly';
 import { useTheme } from '@/theme';
 
 SplashScreen.preventAutoHideAsync();
@@ -43,16 +45,27 @@ export default function RootLayout() {
     Amiri_700Bold,
   });
 
+  // Blanche's menu, prices and opening hours come from Huidly, asked for while the splash still shows (at most 4 s;
+  // after that the app starts from its own copy and the answer is laid over it when it comes).
+  const [menu, setMenu] = useState(false);
   useEffect(() => {
-    if (loaded || error) SplashScreen.hideAsync();
-  }, [loaded, error]);
+    loadFromHuidly().finally(() => setMenu(true));
+    keepFromHuidly();
+  }, []);
 
-  if (!loaded && !error) return null;
+  const ready = (loaded || error) && menu;
+  useEffect(() => {
+    if (ready) SplashScreen.hideAsync();
+  }, [ready]);
+
+  if (!ready) return null;
 
   return (
     <SafeAreaProvider>
       <DemoProvider>
-        <Shell />
+        <AccountProvider>
+          <Shell />
+        </AccountProvider>
       </DemoProvider>
     </SafeAreaProvider>
   );

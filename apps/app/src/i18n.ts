@@ -15,11 +15,22 @@ import { useMemo } from 'react';
 
 import { blanchePlural, blancheText, type BlancheKey, type BlanchePluralKey, type BlancheVars } from './data';
 import { useDemo } from './state/demo';
+import { useHuidlyVersion } from './state/huidly';
 
 export type { BlancheKey };
 
+/** Opening hours as the app counts them (9.5 is half past nine) on a clock: "09:30". */
+export const clock = (hours: number) => {
+  const h = Math.floor(hours);
+  const m = Math.round((hours - h) * 60);
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+};
+
 export function useI18n() {
   const { locale, now } = useDemo();
+  // Huidly's names and prices are written onto the shared data when its catalogue lands; every screen that formats
+  // them uses this hook, so they draw again then.
+  const huidlyVersion = useHuidlyVersion();
   return useMemo(() => {
     const t = (key: BlancheKey, vars?: BlancheVars) => blancheText(locale, key, vars);
     const dayShort = (date: Date) => formatDayShort(date, locale);
@@ -38,6 +49,8 @@ export function useI18n() {
       decimal: (value: number) =>
         new Intl.NumberFormat(locale === 'ar' ? 'ar-u-nu-latn' : locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(value),
       text: (value: L10n) => pick(value, locale),
+      /** A text from Huidly (more languages than the app, Dutch always filled), or the fallback. */
+      huidlyText: (value: Partial<Record<string, string>> | null | undefined, fallback = '') => value?.[locale] || value?.nl || fallback,
       /** "Vandaag", "Morgen" or "do 29 okt". */
       relativeDay: (date: Date) => {
         if (sameDay(date, now)) return t('common.today');
@@ -64,5 +77,5 @@ export function useI18n() {
         return blanchePlural(locale, 'time.weeksAgo', Math.round(days / 7));
       },
     };
-  }, [locale, now]);
+  }, [locale, now, huidlyVersion]);
 }

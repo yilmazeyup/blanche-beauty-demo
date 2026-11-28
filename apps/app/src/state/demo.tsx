@@ -1,7 +1,7 @@
 import { dateKey, DEFAULT_LOCALE, type Locale } from '@blanche/shared';
 import { createContext, useCallback, useContext, useMemo, useState, type PropsWithChildren } from 'react';
 
-import { initialBookings, MEMBER, rewardById, type Booking } from '../data';
+import { MEMBER, rewardById } from '../data';
 import { cartTotals, type CartLine, type Delivery } from '../shop';
 
 export type Order = {
@@ -15,9 +15,11 @@ export type Order = {
   createdAt: Date;
 };
 
+// What is still a demo on this phone: the Blanche Club (points, rewards and passes, with a test payment), the moodboard
+// and the colour last tried on. Appointments, gift cards and the account are Huidly's (state/account.tsx, state/mine.ts):
+// the demo's own bookings (initialBookings in packages/shared) are not used here, so they never mix with real ones.
 type DemoData = {
   now: Date;
-  bookings: Booking[];
   cart: CartLine[];
   orders: Order[];
   /** Blanche Club points. */
@@ -33,8 +35,6 @@ type DemoData = {
 type DemoContext = DemoData & {
   locale: Locale;
   setLocale: (locale: Locale) => void;
-  book: (booking: Omit<Booking, 'id'>) => string;
-  cancel: (id: string) => void;
   addToCart: (id: string, qty?: number) => void;
   setCartQty: (id: string, qty: number) => void;
   placeOrder: (delivery: Delivery) => string;
@@ -46,7 +46,7 @@ type DemoContext = DemoData & {
 
 function initialData(): DemoData {
   const now = new Date();
-  return { now, bookings: initialBookings(now), cart: [], orders: [], points: MEMBER.points, vouchers: [], saved: ['look-red', 'look-sparkle'], shade: null };
+  return { now, cart: [], orders: [], points: MEMBER.points, vouchers: [], saved: ['look-red', 'look-sparkle'], shade: null };
 }
 
 const Context = createContext<DemoContext | null>(null);
@@ -54,14 +54,6 @@ const Context = createContext<DemoContext | null>(null);
 export function DemoProvider({ children }: PropsWithChildren) {
   const [locale, setLocale] = useState<Locale>(DEFAULT_LOCALE);
   const [data, setData] = useState<DemoData>(initialData);
-
-  const book = useCallback((booking: Omit<Booking, 'id'>) => {
-    const id = `bb-${booking.start.getTime()}`;
-    setData((d) => ({ ...d, bookings: [...d.bookings.filter((b) => b.id !== id), { ...booking, id }] }));
-    return id;
-  }, []);
-
-  const cancel = useCallback((id: string) => setData((d) => ({ ...d, bookings: d.bookings.filter((b) => b.id !== id) })), []);
 
   const setCartQty = useCallback((id: string, qty: number) => {
     setData((d) => {
@@ -80,7 +72,7 @@ export function DemoProvider({ children }: PropsWithChildren) {
     });
   }, []);
 
-  /** A test payment: stores the order and empties the cart. */
+  /** A test payment for Club passes: stores the order and empties the cart. Gift cards are ordered through Huidly. */
   const placeOrder = useCallback(
     (delivery: Delivery) => {
       const number = `BB-${dateKey(new Date()).replace(/-/g, '').slice(2)}-${data.orders.length + 1}`;
@@ -113,8 +105,8 @@ export function DemoProvider({ children }: PropsWithChildren) {
   const reset = useCallback(() => setData(initialData()), []);
 
   const value = useMemo<DemoContext>(
-    () => ({ ...data, locale, setLocale, book, cancel, addToCart, setCartQty, placeOrder, redeem, toggleSaved, setShade, reset }),
-    [data, locale, book, cancel, addToCart, setCartQty, placeOrder, redeem, toggleSaved, setShade, reset],
+    () => ({ ...data, locale, setLocale, addToCart, setCartQty, placeOrder, redeem, toggleSaved, setShade, reset }),
+    [data, locale, addToCart, setCartQty, placeOrder, redeem, toggleSaved, setShade, reset],
   );
 
   return <Context.Provider value={value}>{children}</Context.Provider>;

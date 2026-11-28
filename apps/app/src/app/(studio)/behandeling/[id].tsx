@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AddOnChips } from '@/components/AddOnChips';
 import { Button, IconButton } from '@/components/Button';
 import { Icon } from '@/components/Icon';
 import { LookCard } from '@/components/LookCard';
@@ -10,11 +11,24 @@ import { Squish } from '@/components/Motion';
 import { Photo } from '@/components/Photo';
 import { Footer, Rail, Screen, Section } from '@/components/Screen';
 import { Sticker, Tag } from '@/components/Sticker';
-import { StylistCard } from '@/components/StylistCard';
 import { Txt } from '@/components/Txt';
-import { addOnById, AFTERCARE, categoryById, isServiceId, LOOKS, PRODUCTS, serviceById, STEPS, stylistsFor, type AddOnId, type Service } from '@/data';
+import {
+  addOnById,
+  AFTERCARE,
+  categoryById,
+  isServiceId,
+  locationBlanche,
+  LOOKS,
+  placesFor,
+  PRODUCTS,
+  serviceById,
+  STEPS,
+  type AddOnId,
+  type Service,
+} from '@/data';
 import { useI18n } from '@/i18n';
 import { useLayout } from '@/layout';
+import { specialistsAt } from '@/state/huidly';
 import { categoryColors, useTheme } from '@/theme';
 
 export default function ServiceScreen() {
@@ -33,13 +47,14 @@ function Detail({ service }: { service: Service }) {
   const category = categoryById(service.category);
   const [extras, setExtras] = useState<AddOnId[]>([]);
   const extra = extras.reduce((sum, id) => sum + addOnById(id).price, 0);
-  const team = stylistsFor(service);
+  // Who gives it where, as Huidly knows it: Hawin in Nijmegen, and in Uden for the lash lifts.
+  const team = placesFor(service).flatMap((place) => specialistsAt(place, service.category).map((s) => ({ ...s, place: locationBlanche(place) })));
   const looks = service.id === 'biab-nude' || service.id === 'biab-color' ? LOOKS : [];
   const products = PRODUCTS.filter((p) => p.after?.includes(service.category)).slice(0, 3);
   const hero = wide ? 460 : Math.round(Math.min(Math.max(height * 0.56, 400), 520));
 
-  const book = (stylist?: string) =>
-    router.push({ pathname: '/afspraak/[serviceId]', params: { serviceId: service.id, addOns: extras.join(','), ...(stylist ? { stylist } : null) } });
+  const book = (location?: string) =>
+    router.push({ pathname: '/afspraak/[serviceId]', params: { serviceId: service.id, addOns: extras.join(','), ...(location ? { location } : null) } });
 
   const footer = (
     <Footer>
@@ -52,7 +67,7 @@ function Detail({ service }: { service: Service }) {
             {euro(service.price + extra)}
           </Txt>
         </View>
-        <Button label={t('service.pick')} iconAfter="arrow" onPress={() => book()} style={{ flex: 1.4 }} />
+        <Button label={t('service.request')} iconAfter="arrow" onPress={() => book()} style={{ flex: 1.4 }} />
       </View>
     </Footer>
   );
@@ -116,48 +131,45 @@ function Detail({ service }: { service: Service }) {
       {service.addOns?.length ? (
         <View style={{ paddingHorizontal: 20, gap: 12 }}>
           <Txt variant="title">{t('service.extras')}</Txt>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            {service.addOns.map((id) => {
-              const addOn = addOnById(id);
-              const on = extras.includes(id);
-              return (
-                <Squish
-                  key={id}
-                  scaleTo={0.92}
-                  accessibilityRole="checkbox"
-                  accessibilityState={{ checked: on }}
-                  onPress={() => setExtras((list) => (on ? list.filter((x) => x !== id) : [...list, id]))}
-                  style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: 8,
-                    height: 44,
-                    paddingHorizontal: 14,
-                    borderRadius: theme.r.pill,
-                    borderWidth: 1.5,
-                    borderColor: on ? colors.ink : theme.c.lineStrong,
-                    backgroundColor: on ? colors.soft : '#FFFFFF',
-                  }}
-                >
-                  <Icon name={on ? 'check' : 'plus'} size={16} color={on ? colors.ink : theme.c.ink} strokeWidth={2.4} />
-                  <Txt variant="smallStrong">{text(addOn.name)}</Txt>
-                  <Txt variant="small" color={theme.c.muted}>{`+${euro(addOn.price)}`}</Txt>
-                </Squish>
-              );
-            })}
-          </View>
+          <AddOnChips service={service} value={extras} onChange={setExtras} />
         </View>
       ) : null}
 
-      <View style={{ paddingHorizontal: 20 }}>
-        <Section title={t('service.team')} sub={t('service.teamSub')}>
-          <Rail gap={12} wrap={false}>
-            {team.map((stylist) => (
-              <StylistCard key={stylist.id} stylist={stylist} service={service} onPress={() => book(stylist.id)} />
-            ))}
-          </Rail>
-        </Section>
-      </View>
+      {team.length ? (
+        <View style={{ paddingHorizontal: 20 }}>
+          <Section title={t('service.team')} sub={t('service.teamSubReal')}>
+            <View style={{ gap: 10 }}>
+              {team.map((s) => (
+                <Squish key={s.id} onPress={() => book(s.place.id)} scaleTo={0.97} accessibilityLabel={`${s.name} · ${s.place.city}`}>
+                  <View
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 14,
+                      padding: 10,
+                      paddingEnd: 16,
+                      borderRadius: 24,
+                      backgroundColor: '#FFFFFF',
+                      boxShadow: theme.shadow.card,
+                    }}
+                  >
+                    <Photo photo={category.photo} style={{ width: 54, height: 54, borderRadius: 18 }} />
+                    <View style={{ flex: 1, gap: 2 }}>
+                      <Txt variant="title" style={{ fontSize: 26, lineHeight: 28 }}>
+                        {s.name}
+                      </Txt>
+                      <Txt variant="small" color={theme.c.muted} numberOfLines={1}>
+                        {`${s.place.city} · ${s.place.address}`}
+                      </Txt>
+                    </View>
+                    <Icon name="chevron" size={18} color={theme.c.muted} />
+                  </View>
+                </Squish>
+              ))}
+            </View>
+          </Section>
+        </View>
+      ) : null}
 
       {looks.length ? (
         <View style={{ paddingHorizontal: 20 }}>

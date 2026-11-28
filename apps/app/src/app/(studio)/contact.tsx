@@ -8,7 +8,7 @@ import { Screen } from '@/components/Screen';
 import { Tag } from '@/components/Sticker';
 import { Txt } from '@/components/Txt';
 import { LOCATIONS_BLANCHE, STUDIO, type StudioLocation } from '@/data';
-import { useI18n } from '@/i18n';
+import { clock, useI18n } from '@/i18n';
 import { useLayout } from '@/layout';
 import { useStudio } from '@/studio';
 import { useTheme } from '@/theme';
@@ -107,7 +107,7 @@ function Place({ place }: { place: StudioLocation }) {
             >
               <Txt variant={on ? 'bodyStrong' : 'body'}>{weekday(sample(dow))}</Txt>
               <Txt variant={on ? 'bodyStrong' : 'body'} color={h ? theme.c.ink : theme.c.muted}>
-                {h ? `${String(h.open).padStart(2, '0')}:00 – ${h.close}:00` : t('contact.closed')}
+                {h ? `\u200E${clock(h.open)} – ${clock(h.close)}` : t('contact.closed')}
               </Txt>
             </View>
           );

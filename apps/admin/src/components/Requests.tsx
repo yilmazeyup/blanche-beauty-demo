@@ -1,0 +1,350 @@
+import { useMemo, useState } from 'react';
+
+import { HuidlyError } from '../huidly/client';
+import {
+  answerRequest,
+  minutesFor,
+  partSpan,
+  readNote,
+  reloadHuidly,
+  slotsFor,
+  specialistFor,
+  useHuidly,
+  type Answer,
+  type Catalog,
+  type LiveRequest,
+} from '../huidly/data';
+import { dayDate, studioFace, studioIso } from '../huidly/time';
+import { Accent, useI18n, type MessageKey } from '../i18n';
+import { photoUrl } from '../photos';
+import { Icon } from './Icon';
+import { Head, useToast } from './ui';
+
+/** Keeps a Latin name or address in one piece inside Arabic text. */
+const isolate = (text: string) => `⁨${text}⁩`;
+
+const ERRORS: Record<string, MessageKey> = {
+  'date-invalid': 'req.err.date',
+  'not-found': 'req.err.gone',
+  offline: 'hy.err.offline',
+};
+
+/**
+ * Aanvragen: the requests for an appointment from Blanche's website and app, as they come in at Huidly. Blanche's data
+ * is not in Huidly's own program, so the studio answers them here: confirm with the exact start time within the part of
+ * the day the client asked for (with Hawin, `hawin-uden` in Uden), or cancel; both with an optional message, and Huidly
+ * mails the client. Open requests come first; one answered here stays in view with its new status.
+ */
+export function Requests() {
+  const { t } = useI18n();
+  const hy = useHuidly();
+  const [view, setView] = useState<'open' | 'all'>('open');
+  const [answered, setAnswered] = useState<Set<string>>(() => new Set());
+  const open = hy.requests.filter((r) => r.status === 'requested').length;
+  const list = useMemo(() => {
+    const first = (r: LiveRequest) => (r.status === 'requested' || answered.has(r.id) ? 0 : 1);
+    const shown = view === 'open' ? hy.requests.filter((r) => first(r) === 0) : hy.requests;
+    return [...shown].sort((a, b) => first(a) - first(b));
+  }, [hy.requests, view, answered]);
+
+  return (
+    <section id="requests" className="panel requests-panel">
+      <Head title={<Accent text={t('req.title')} />} sub={t('req.sub')}>
+        <div className="req-seg" role="group" aria-label={t('req.title')}>
+          <button className={view === 'open' ? 'is-on' : ''} aria-pressed={view === 'open'} onClick={() => setView('open')}>
+            {t('req.open', { n: open })}
+          </button>
+          <button className={view === 'all' ? 'is-on' : ''} aria-pressed={view === 'all'} onClick={() => setView('all')}>
+            {t('req.all')}
+          </button>
+        </div>
+      </Head>
+      {hy.status === 'loading' ? <p className="muted">{t('req.loading')}</p> : null}
+      {hy.status === 'error' ? (
+        <p className="req-offline" role="alert">
+          {t('hy.err.offline')}
+          <button className="btn btn-soft btn-xs" onClick={reloadHuidly}>
+            {t('req.retry')}
+          </button>
+        </p>
+      ) : null}
+      {hy.status === 'ready' && !list.length ? <p className="muted req-empty">{t(view === 'open' ? 'req.emptyOpen' : 'req.empty')}</p> : null}
+      {list.length ? (
+        <ol className="req-list">
+          {list.map((r) => (
+            <RequestCard key={r.id} r={r} all={hy.requests} catalog={hy.catalog} onAnswered={() => setAnswered((s) => new Set(s).add(r.id))} />
+          ))}
+        </ol>
+      ) : null}
+    </section>
+  );
+}
+
+function RequestCard({ r, all, catalog, onAnswered }: { r: LiveRequest; all: LiveRequest[]; catalog: Catalog | null; onAnswered: () => void }) {
+  const i18n = useI18n();
+  const { t, say, eurExact, clock, dateShort } = i18n;
+  const toast = useToast();
+  const [mode, setMode] = useState<'view' | 'confirm' | 'cancel'>('view');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<MessageKey | null>(null);
+
+  const treatment = catalog?.treatments.find((x) => x.id === r.treatment);
+  const name = say(r.treatmentName ?? treatment?.name, r.treatment);
+  const place = catalog?.locations.find((l) => l.id === r.location)?.city ?? r.location;
+  const specialist = specialistFor(r, catalog);
+  const note = readNote(r.note, catalog);
+  const span = partSpan(catalog, r.part);
+  const received = studioFace(r.createdAt);
+  const start = r.start ? studioFace(r.start) : null;
+  const end = start ? new Date(start.getTime() + (r.minutes ?? minutesFor(r, catalog)) * 60000) : null;
+  const upcoming = start ? start.getTime() > studioFace(new Date()).getTime() : true;
+  const client = r.client.name || r.client.email;
+  const first = client.split(/\s+/)[0];
+
+  const send = async (body: Answer) => {
+    setBusy(true);
+    setError(null);
+    try {
+      const next = await answerRequest(r.id, body);
+      onAnswered();
+      setMode('view');
+      if (next.status === 'confirmed' && next.start) {
+        const at = studioFace(next.start);
+        toast(t('req.confirmedToast', { name: isolate(first), when: `${dateShort(at)} ${clock(at)}` }));
+      } else toast(t('req.cancelledToast', { name: isolate(first) }));
+    } catch (e) {
+      setError(ERRORS[e instanceof HuidlyError ? e.code : ''] ?? 'hy.err.generic');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const tone = r.status === 'requested' ? 'chip-new' : r.status === 'confirmed' ? 'chip-mint' : 'chip-off';
+  return (
+    <li className={`req state-${r.status} craft-${treatment?.category ?? 'nails'}`}>
+      <div className="req-top">
+        <span className={`chip ${tone}`}>{t(`req.status.${r.status}`)}</span>
+        {r.status === 'cancelled' && r.cancelledBy === 'customer' ? <span className="req-meta">{t('req.byClient')}</span> : null}
+        <span className="req-meta">
+          {t('req.received', { when: `${dateShort(received)} ${clock(received)}` })} · {t(r.channel === 'app' ? 'req.viaApp' : 'req.viaSite')}
+        </span>
+      </div>
+
+      <div className="req-grid">
+        <div className="req-client">
+          <b className="req-name" dir="auto">
+            {client}
+          </b>
+          <a href={`mailto:${r.client.email}`} dir="ltr">
+            <Icon name="mail" size={14} /> {r.client.email}
+          </a>
+          {r.client.phone ? (
+            <a href={`tel:${r.client.phone.replace(/[^\d+]/g, '')}`} dir="ltr">
+              <Icon name="phone" size={14} /> {r.client.phone}
+            </a>
+          ) : (
+            <span className="req-none">{t('req.noPhone')}</span>
+          )}
+        </div>
+        <div className="req-what">
+          <b>{name}</b>
+          {start && end && r.status === 'confirmed' ? (
+            <span>
+              <Icon name="clock" size={14} /> {dateShort(start)} · {clock(start)}–{clock(end)} · {t('req.with', { name: specialist.name })}
+            </span>
+          ) : (
+            <span>
+              <Icon name="calendar" size={14} /> {t('req.asked', { day: dateShort(dayDate(r.date)), part: t(`part.${r.part}`) })} · {span.from}–{span.to}
+            </span>
+          )}
+          <span>
+            <Icon name="door" size={14} /> {place}
+            {treatment ? ` · ${t('req.from', { price: eurExact(treatment.priceFrom) })}` : ''}
+          </span>
+        </div>
+      </div>
+
+      {note.extras.length || note.colour || note.look || note.moment || note.words ? (
+        <div className="req-note">
+          {note.extras.length ? (
+            <span className="note-chip">
+              <Icon name="wand" size={14} />
+              <em>{t('req.extras')}</em>
+              {note.extras.map((x) => (x.known ? `${say(x.known.name, x.name)} (${x.known.from ? `${t('req.fromShort')} ` : ''}${eurExact(x.known.price)})` : x.name)).join(', ')}
+            </span>
+          ) : null}
+          {note.colour ? (
+            <span className="note-chip">
+              <i className="swatch" style={{ background: note.colour.shade?.hex ?? 'transparent' }} />
+              <em>{t('req.colour')}</em>
+              {note.colour.name}
+            </span>
+          ) : null}
+          {note.look ? (
+            <span className="note-chip note-look">
+              {note.look.known ? <img src={photoUrl(note.look.known.photo)} alt="" /> : <Icon name="heart" size={14} />}
+              <em>{t('req.look')}</em>
+              {note.look.name}
+            </span>
+          ) : null}
+          {note.moment ? (
+            <span className="note-chip">
+              <Icon name={note.moment === 'quiet' ? 'moon' : 'chat'} size={14} />
+              <em>{t('req.moment')}</em>
+              {t(note.moment === 'quiet' ? 'req.moment.quiet' : 'req.moment.chat')}
+            </span>
+          ) : null}
+          {note.words ? (
+            <q className="req-words" dir="auto">
+              {note.words}
+            </q>
+          ) : null}
+        </div>
+      ) : null}
+
+      {r.message && r.status !== 'requested' ? (
+        <p className="req-message">
+          <em>{t('req.message')}</em> <span dir="auto">{r.message}</span>
+        </p>
+      ) : null}
+
+      {mode === 'confirm' ? (
+        <ConfirmForm r={r} all={all} catalog={catalog} specialist={specialist.name} place={place} busy={busy} onSend={send} onBack={() => setMode('view')} />
+      ) : mode === 'cancel' ? (
+        <CancelForm busy={busy} onSend={send} onBack={() => setMode('view')} />
+      ) : r.status === 'requested' || (r.status === 'confirmed' && upcoming) ? (
+        <div className="req-actions">
+          {r.status === 'requested' ? (
+            <button className="btn btn-primary btn-sm" onClick={() => setMode('confirm')}>
+              <Icon name="check" size={15} /> {t('req.confirm')}
+            </button>
+          ) : null}
+          <button className="btn btn-soft btn-sm" onClick={() => setMode('cancel')}>
+            <Icon name="close" size={15} /> {t('req.cancel')}
+          </button>
+        </div>
+      ) : null}
+      {error ? (
+        <p className="req-error" role="alert">
+          {t(error)}
+        </p>
+      ) : null}
+    </li>
+  );
+}
+
+function ConfirmForm({
+  r,
+  all,
+  catalog,
+  specialist,
+  place,
+  busy,
+  onSend,
+  onBack,
+}: {
+  r: LiveRequest;
+  all: LiveRequest[];
+  catalog: Catalog | null;
+  specialist: string;
+  place: string;
+  busy: boolean;
+  onSend: (body: Answer) => void;
+  onBack: () => void;
+}) {
+  const { t } = useI18n();
+  const own = minutesFor(r, catalog);
+  const extra = readNote(r.note, catalog).extras.reduce((sum, x) => sum + (x.known?.minutes ?? 0), 0);
+  const [minutes, setMinutes] = useState(own);
+  const length = Number.isFinite(minutes) && minutes >= 5 ? Math.min(480, Math.round(minutes)) : own;
+  const slots = slotsFor(r, catalog, length, all);
+  const free = slots.filter((s) => !s.taken && !s.past);
+  const [time, setTime] = useState(() => free[0]?.time ?? '');
+  const chosen = free.some((s) => s.time === time) ? time : (free[0]?.time ?? '');
+  const [message, setMessage] = useState('');
+
+  return (
+    <form
+      className="req-form"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (!chosen) return;
+        onSend({
+          action: 'confirm',
+          start: studioIso(r.date, chosen),
+          location: r.location,
+          specialist: specialistFor(r, catalog).id,
+          minutes: length,
+          ...(message.trim() ? { message: message.trim() } : {}),
+        });
+      }}
+    >
+      <label>
+        <span>{t('req.time')}</span>
+        <select value={chosen} onChange={(e) => setTime(e.target.value)} disabled={!free.length}>
+          {!free.length ? <option value="">–</option> : null}
+          {slots.map((s) => (
+            <option key={s.time} value={s.time} disabled={s.taken || s.past}>
+              {s.time}
+              {s.taken ? ` · ${t('req.taken')}` : ''}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        <span>{t('req.minutes')}</span>
+        <input type="number" min={5} max={480} step={5} value={Number.isFinite(minutes) ? minutes : ''} onChange={(e) => setMinutes(e.target.valueAsNumber)} />
+        {extra && minutes !== own + extra ? (
+          <button type="button" className="req-link" onClick={() => setMinutes(own + extra)}>
+            {t('req.withExtras', { n: own + extra })}
+          </button>
+        ) : null}
+      </label>
+      <p className="req-who">
+        <Icon name="user" size={15} /> {t('req.with', { name: specialist })} · {place}
+      </p>
+      <label className="req-wide">
+        <span>{t('req.messageLabel')}</span>
+        <textarea rows={2} maxLength={500} value={message} onChange={(e) => setMessage(e.target.value)} placeholder={t('req.confirmPlaceholder')} />
+      </label>
+      {!free.length ? <p className="req-error req-wide">{t('req.noTimes')}</p> : null}
+      <div className="req-actions req-wide">
+        <button className="btn btn-primary btn-sm" type="submit" disabled={busy || !chosen}>
+          <Icon name="check" size={15} /> {chosen ? t('req.confirmAt', { time: chosen }) : t('req.confirm')}
+        </button>
+        <button className="btn btn-soft btn-sm" type="button" onClick={onBack} disabled={busy}>
+          {t('req.back')}
+        </button>
+        <span className="req-mail">{t('req.mailNote')}</span>
+      </div>
+    </form>
+  );
+}
+
+function CancelForm({ busy, onSend, onBack }: { busy: boolean; onSend: (body: Answer) => void; onBack: () => void }) {
+  const { t } = useI18n();
+  const [message, setMessage] = useState('');
+  return (
+    <form
+      className="req-form"
+      onSubmit={(event) => {
+        event.preventDefault();
+        onSend({ action: 'cancel', ...(message.trim() ? { message: message.trim() } : {}) });
+      }}
+    >
+      <label className="req-wide">
+        <span>{t('req.messageLabel')}</span>
+        <textarea rows={2} maxLength={500} value={message} onChange={(e) => setMessage(e.target.value)} placeholder={t('req.cancelPlaceholder')} />
+      </label>
+      <div className="req-actions req-wide">
+        <button className="btn btn-ink btn-sm" type="submit" disabled={busy}>
+          <Icon name="close" size={15} /> {t('req.cancelNow')}
+        </button>
+        <button className="btn btn-soft btn-sm" type="button" onClick={onBack} disabled={busy}>
+          {t('req.back')}
+        </button>
+        <span className="req-mail">{t('req.mailNote')}</span>
+      </div>
+    </form>
+  );
+}

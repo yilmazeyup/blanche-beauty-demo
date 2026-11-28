@@ -1563,6 +1563,716 @@ em.accent {
   font-size: 12.5px;
 }
 
+/* ---------- Huidly: the team's connection, online requests, Hawin's real day, gift card orders ----------
+   Everything real from Huidly carries mint (the connection's colour); the demo keeps the craft colours. */
+
+/* With the Huidly button the top bar has no room left for the demo chip: it moves next to the greeting's line (inside
+   the start page's preview there is no button, and the top bar is as it was). */
+.hello p:has(.chip-demo) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+
+.hello-hy {
+  display: none;
+}
+
+.hy-connect {
+  position: relative;
+}
+
+.hy-pop {
+  position: absolute;
+  z-index: 40;
+  top: calc(100% + 10px);
+  inset-inline-end: 0;
+  width: min(360px, calc(100vw - 32px));
+  display: grid;
+  gap: 10px;
+  padding: 18px;
+  border-radius: 22px;
+  background: #fff;
+  border: 1.5px solid var(--ink);
+  box-shadow: 4px 5px 0 var(--ink), 0 24px 48px rgba(20, 17, 20, 0.16);
+  animation: drop 0.4s var(--spring) both;
+}
+
+.hy-pop-title {
+  margin: 0;
+  font: 400 28px/1.05 var(--serif);
+}
+
+.hy-pop-help,
+.hy-pop-note {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 13px;
+}
+
+.hy-pop-note {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.hy-form {
+  display: grid;
+  gap: 10px;
+}
+
+.hy-form label {
+  display: grid;
+  gap: 5px;
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.hy-form input {
+  height: 44px;
+  padding: 0 14px;
+  border-radius: 14px;
+  border: 1.5px solid var(--line-strong);
+  background: #fff;
+  font: inherit;
+  font-weight: 500;
+}
+
+.hy-form input:focus {
+  outline: none;
+  border-color: var(--ink);
+}
+
+.hy-form small {
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.hy-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.hy-error {
+  margin: 0;
+  color: var(--cherry);
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.hy-who {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding-inline: 14px 4px;
+  border-radius: 999px;
+  background: var(--mint-soft);
+  font-weight: 700;
+  font-size: 13.5px;
+}
+
+.hy-dot {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+  background: var(--mint);
+  box-shadow: 0 0 0 3px rgba(20, 135, 106, 0.18);
+}
+
+.hy-name {
+  max-width: 12ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hy-out {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  height: 30px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 999px;
+  background: #fff;
+  font-weight: 700;
+  font-size: 12.5px;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+}
+
+.hy-out:hover {
+  background: var(--ink);
+  color: #fff;
+}
+
+.tab-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  margin-inline-start: 7px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--cherry);
+  color: #fff;
+  font-size: 11.5px;
+  font-weight: 700;
+  vertical-align: 1px;
+}
+
+.chip-new {
+  background: var(--butter);
+  color: #6b4f00;
+}
+
+.chip-off {
+  color: var(--muted);
+}
+
+.chip-real {
+  background: var(--mint-soft);
+  color: var(--mint);
+}
+
+.req-seg {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--chalk);
+}
+
+.req-seg button {
+  height: 32px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  font-weight: 700;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.req-seg button.is-on {
+  background: var(--ink);
+  color: #fff;
+}
+
+/* Aanvragen */
+
+.req-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 560px), 1fr));
+  gap: 12px;
+  align-items: start;
+}
+
+.req {
+  display: grid;
+  gap: 12px;
+  padding: 16px 18px;
+  border-radius: 22px;
+  background: #fff;
+  border: 1.5px solid var(--line-strong);
+  border-inline-start: 6px solid var(--cherry);
+  animation: drop 0.5s var(--spring) both;
+}
+
+.req.craft-lashes {
+  border-inline-start-color: var(--lilac);
+}
+
+.req.craft-brows {
+  border-inline-start-color: var(--honey);
+}
+
+.req.state-requested {
+  box-shadow: 3px 4px 0 var(--ink);
+  border-color: var(--ink);
+}
+
+.req.state-cancelled {
+  opacity: 0.7;
+  border-inline-start-color: var(--line-strong);
+}
+
+.req-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.req-meta {
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.req-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: 14px;
+}
+
+.req-client,
+.req-what {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+  min-width: 0;
+  font-size: 13px;
+}
+
+.req-name {
+  font: 400 27px/1.05 var(--serif);
+}
+
+.req-what b {
+  font: 400 23px/1.1 var(--serif);
+}
+
+.req-client a,
+.req-what span,
+.real-contact a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink-soft);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.req-client a:hover,
+.real-contact a:hover {
+  color: var(--cherry);
+}
+
+.req-client svg,
+.req-what svg,
+.real-contact svg,
+.real-wish svg {
+  flex: none;
+  color: var(--muted);
+}
+
+.req-none {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.req-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.note-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--chalk);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.note-chip em {
+  font-style: normal;
+  font-weight: 700;
+  font-size: 10.5px;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.note-look {
+  padding-inline-start: 4px;
+}
+
+.note-look img {
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  object-fit: cover;
+}
+
+/* The client's own words and gift messages can be in any language: their own direction, and the same quote marks. */
+.req-words,
+.real-wish q,
+.gift-message {
+  quotes: '\201C' '\201D';
+}
+
+.req-words {
+  flex-basis: 100%;
+  font: italic 400 18px/1.3 var(--serif);
+  color: var(--ink-soft);
+}
+
+.req-message {
+  margin: 0;
+  padding: 9px 12px;
+  border-radius: 14px;
+  background: var(--mint-soft);
+  color: var(--ink-soft);
+  font-size: 13px;
+}
+
+.req-message em {
+  margin-inline-end: 4px;
+  font-style: normal;
+  font-weight: 700;
+  color: var(--mint);
+}
+
+.req-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.req-mail {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.req-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 12px;
+  padding: 14px;
+  border-radius: 18px;
+  background: var(--chalk);
+  animation: drop 0.4s var(--spring) both;
+}
+
+.req-form label {
+  display: grid;
+  gap: 5px;
+  align-content: start;
+  font-weight: 600;
+  font-size: 12.5px;
+}
+
+.req-form select,
+.req-form input,
+.req-form textarea {
+  width: 100%;
+  min-height: 42px;
+  padding: 0 12px;
+  border-radius: 12px;
+  border: 1.5px solid var(--line-strong);
+  background: #fff;
+  font: inherit;
+  font-weight: 500;
+}
+
+.req-form textarea {
+  min-height: 64px;
+  padding: 10px 12px;
+  resize: vertical;
+}
+
+.req-form select:focus,
+.req-form input:focus,
+.req-form textarea:focus {
+  outline: none;
+  border-color: var(--ink);
+}
+
+.req-wide,
+.req-who {
+  grid-column: 1 / -1;
+}
+
+.req-form .btn-soft {
+  background: #fff;
+}
+
+.req-who {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+
+.req-link {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--cherry);
+  font-weight: 700;
+  font-size: 12px;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.req-error {
+  margin: 0;
+  color: var(--cherry);
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.req-offline {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--cherry);
+  font-weight: 600;
+}
+
+.req-empty {
+  padding: 10px 0 4px;
+}
+
+/* Hawin's row in the agenda and her place in the 3D studio */
+
+.agenda-who.craft-real {
+  border-color: var(--honey);
+}
+
+.agenda-who small {
+  display: block;
+  margin-top: 4px;
+  font: 700 9.5px/1.2 var(--body);
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  color: var(--mint);
+}
+
+.agenda-row.is-real .agenda-track {
+  background-color: #f6fbf9;
+  box-shadow: inset 0 0 0 1.5px var(--mint-soft);
+}
+
+.agenda-empty {
+  position: absolute;
+  top: 50%;
+  inset-inline-start: 16px;
+  transform: translateY(-50%);
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.block.is-real {
+  border-color: var(--mint);
+  box-shadow: 2px 3px 0 var(--mint);
+}
+
+.station-tag .src {
+  font: 700 9.5px/1.3 var(--body);
+  font-style: normal;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  color: var(--mint);
+}
+
+.station-tag.is-real {
+  border-color: var(--mint);
+}
+
+.station-tag.is-real:not([data-state='off']) {
+  box-shadow: 2px 3px 0 var(--mint);
+}
+
+.real-badge {
+  display: inline-block;
+  margin-inline-end: 6px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--mint-soft);
+  color: var(--mint);
+  font: 700 9.5px/1.45 var(--body);
+  font-style: normal;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  vertical-align: 1px;
+}
+
+.feed li.is-real .feed-icon {
+  box-shadow: inset 0 0 0 1.5px var(--mint);
+}
+
+/* A real client's card */
+
+.real-contact,
+.real-wish {
+  display: grid;
+  gap: 5px;
+  font-size: 13px;
+}
+
+.real-wish p {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--ink-soft);
+}
+
+.real-wish q {
+  font: italic 400 18px/1.3 var(--serif);
+  color: var(--ink-soft);
+}
+
+.real-look {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 4px 0 0;
+}
+
+.real-look img {
+  width: 64px;
+  height: 84px;
+  border-radius: 12px;
+  object-fit: cover;
+}
+
+.real-look figcaption {
+  font-weight: 600;
+  font-size: 12.5px;
+}
+
+.real-none {
+  margin: 0;
+  font-size: 12.5px;
+}
+
+/* Gift card orders in the shop */
+
+.gift-live {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 18px;
+  padding: 14px;
+  border-radius: 22px;
+  background: #f6fbf9;
+  border: 1.5px solid var(--mint-soft);
+}
+
+.gift-live-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.gift-live-head .eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--mint);
+}
+
+.gift-live-sub {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.gift-orders {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  max-height: 380px;
+  overflow-y: auto;
+}
+
+.gift-order {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  background: #fff;
+  animation: drop 0.5s var(--spring) both;
+}
+
+.gift-order.status-cancelled,
+.gift-order.status-done {
+  opacity: 0.62;
+}
+
+.gift-main {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  font-size: 12.5px;
+}
+
+.gift-main span {
+  color: var(--ink-soft);
+}
+
+.gift-main small {
+  color: var(--muted);
+  font-size: 11.5px;
+  overflow-wrap: anywhere;
+}
+
+.gift-main a {
+  color: inherit;
+}
+
+.gift-message {
+  font: italic 400 15px/1.25 var(--serif);
+  color: var(--ink-soft);
+}
+
+.gift-order .amount {
+  font: 400 20px/1 var(--serif);
+}
+
+.gift-order select {
+  height: 34px;
+  max-width: 190px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1.5px solid var(--line-strong);
+  background: #fff;
+  font-weight: 600;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.gift-order.status-new select {
+  border-color: var(--ink);
+}
+
+.gift-failed {
+  color: var(--cherry) !important;
+  font-weight: 700;
+}
+
+.shop-demo {
+  margin-bottom: 8px;
+}
+
 /* ---------- Smaller screens ---------- */
 
 @media (max-width: 1320px) {
@@ -1701,6 +2411,49 @@ em.accent {
   }
   .posts {
     grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (max-width: 1100px) {
+  .hy-label,
+  .hy-out span {
+    display: none;
+  }
+  .hy-name {
+    max-width: 9ch;
+  }
+}
+
+@media (max-width: 760px) {
+  .top-side .hy-connect,
+  .top-side .hy-who {
+    display: none;
+  }
+  .hello-hy {
+    display: flex;
+    margin-top: 14px;
+  }
+  .hello-hy .hy-label,
+  .hello-hy .hy-out span {
+    display: inline;
+  }
+  .hello-hy .hy-name {
+    max-width: 20ch;
+  }
+  .hello-hy .hy-pop {
+    inset-inline-start: 0;
+    inset-inline-end: auto;
+  }
+  .req-grid,
+  .req-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .gift-order {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .gift-order select {
+    grid-column: 1 / -1;
+    justify-self: start;
   }
 }
 

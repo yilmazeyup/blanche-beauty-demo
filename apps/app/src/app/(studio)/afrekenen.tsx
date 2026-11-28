@@ -11,6 +11,7 @@ import { Txt } from '@/components/Txt';
 import { locationBlanche, MEMBER, SHOP } from '@/data';
 import { useI18n } from '@/i18n';
 import { cartTotals, type Delivery } from '@/shop';
+import { firstName, useAccount } from '@/state/account';
 import { useDemo } from '@/state/demo';
 import { useTheme } from '@/theme';
 
@@ -19,6 +20,7 @@ export default function CheckoutScreen() {
   const theme = useTheme();
   const { t, euro } = useI18n();
   const { cart, placeOrder } = useDemo();
+  const { me } = useAccount();
   const [delivery, setDelivery] = useState<Delivery>('pickup');
   const [paying, setPaying] = useState(false);
   if (cart.length === 0) return <Redirect href="/shop" />;
@@ -111,7 +113,7 @@ export default function CheckoutScreen() {
         <View style={{ flexDirection: 'row', gap: 10, padding: 16, borderRadius: 22, backgroundColor: theme.c.mintSoft }}>
           <Icon name="chat" size={20} color={theme.c.mint} />
           <Txt variant="small" style={{ flex: 1 }}>
-            {t('checkout.digital', { name: MEMBER.firstName })}
+            {t('checkout.digital', { name: firstName(me) || MEMBER.firstName })}
           </Txt>
         </View>
       )}

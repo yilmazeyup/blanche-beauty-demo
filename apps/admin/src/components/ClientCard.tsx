@@ -3,6 +3,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { clientFile } from '../data/clients';
 import type { Appt } from '../data/day';
+import { readNote, useHuidly, type LiveRequest } from '../huidly/data';
+import { studioFace } from '../huidly/time';
 import { useI18n } from '../i18n';
 import { photoUrl } from '../photos';
 import { Icon } from './Icon';
@@ -123,6 +125,99 @@ export function ClientCard({ appt, onClose }: { appt: Appt; onClose: () => void 
           {reminded ? t('card.reminded') : t('card.remind')}
         </button>
       ) : null}
+    </aside>
+  );
+}
+
+/**
+ * A real client in Hawin's chair, from a request confirmed in Huidly: who she is and how to reach her, today's treatment
+ * with what she asked for (extras, colour, look, moment, her own words) and what the studio wrote back. No history or
+ * Club points: those are not in Huidly yet, and the demo's made-up ones are never shown for a real person.
+ */
+export function RealClientCard({ appt, request: r, onClose }: { appt: Appt; request: LiveRequest; onClose: () => void }) {
+  const { t, say, eurExact, dateShort, clock } = useI18n();
+  const { catalog } = useHuidly();
+  const closeButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => closeButton.current?.focus({ preventScroll: true }), []);
+  const note = readNote(r.note, catalog);
+  const asked = studioFace(r.createdAt);
+  const name = r.client.name || r.client.email;
+  return (
+    <aside className={`client-card is-real craft-${CRAFT_CLASS[appt.service.category]}`} role="dialog" aria-label={name}>
+      <button ref={closeButton} className="card-close" onClick={onClose} aria-label={t('card.close')}>
+        <Icon name="close" size={18} />
+      </button>
+      <div className="client-top">
+        <span className="client-initial">{name[0]?.toUpperCase()}</span>
+        <div>
+          <h3>{name}</h3>
+          <p>
+            {t('card.asked', { when: `${dateShort(asked)} ${clock(asked)}` })} · {t(r.channel === 'app' ? 'req.viaApp' : 'req.viaSite')}
+          </p>
+        </div>
+      </div>
+      <div className="client-tags">
+        <span className="chip chip-real">
+          <Icon name="check" size={14} /> {t('card.real')}
+        </span>
+      </div>
+
+      <div className="client-today">
+        <span className="eyebrow">{t('card.today')}</span>
+        <strong>{say(r.treatmentName, appt.service.name.nl)}</strong>
+        <span>
+          {clock(appt.start)}–{clock(appt.end)} · {t('card.with', { name: appt.stylist.name })} · {t('req.from', { price: eurExact(appt.price) })}
+        </span>
+        {note.colour ? (
+          <span className="shade-line">
+            <i style={{ background: note.colour.shade?.hex ?? 'transparent' }} /> {note.colour.name}
+          </span>
+        ) : null}
+      </div>
+
+      <div className="real-contact">
+        <span className="eyebrow">{t('card.contact')}</span>
+        <a href={`mailto:${r.client.email}`} dir="ltr">
+          <Icon name="mail" size={14} /> {r.client.email}
+        </a>
+        {r.client.phone ? (
+          <a href={`tel:${r.client.phone.replace(/[^\d+]/g, '')}`} dir="ltr">
+            <Icon name="phone" size={14} /> {r.client.phone}
+          </a>
+        ) : null}
+      </div>
+
+      {note.extras.length || note.look || note.moment || note.words ? (
+        <div className="real-wish">
+          <span className="eyebrow">{t('card.wish')}</span>
+          {note.extras.length ? (
+            <p>
+              <Icon name="wand" size={14} /> {note.extras.map((x) => (x.known ? say(x.known.name, x.name) : x.name)).join(', ')}
+            </p>
+          ) : null}
+          {note.moment ? (
+            <p>
+              <Icon name={note.moment === 'quiet' ? 'moon' : 'chat'} size={14} /> {t(note.moment === 'quiet' ? 'req.moment.quiet' : 'req.moment.chat')}
+            </p>
+          ) : null}
+          {note.words ? <q dir="auto">{note.words}</q> : null}
+          {note.look ? (
+            <figure className="real-look">
+              {note.look.known ? <img src={photoUrl(note.look.known.photo)} alt="" /> : null}
+              <figcaption>
+                {t('req.look')}: {note.look.name}
+              </figcaption>
+            </figure>
+          ) : null}
+        </div>
+      ) : null}
+
+      {r.message ? (
+        <p className="req-message">
+          <em>{t('req.message')}</em> <span dir="auto">{r.message}</span>
+        </p>
+      ) : null}
+      <p className="muted real-none">{t('card.realNone')}</p>
     </aside>
   );
 }

@@ -16,16 +16,30 @@ export type StationView = {
   status: string;
   staffed: boolean;
   client: { id: string; name: string; with: string } | null;
+  /** At a place with both a table and a bed (Hawin's): whether the client lies on the bed (lashes, brows). */
+  bed?: boolean;
 };
 
 export type Waiting = { id: string; name: string };
 
-export type StudioLabels = { stylists: string[]; crafts: string[]; desk: string; wall: string; sofa: string; hint: string };
+/** `stylists` holds three names for the demo team, or four with Hawin's place while the panel is connected to Huidly. */
+export type StudioLabels = { stylists: string[]; crafts: string[]; desk: string; wall: string; sofa: string; hint: string; real?: string };
 
 /** Where the camera looks from when it shows the whole studio. */
 export const OVERVIEW = { camera: [6.4, 8.4, 10.6] as Vec, target: [-0.2, 0.5, 0.1] as Vec };
 
-const CRAFT = [SHADES.cherry, SHADES.cherry, SHADES.lilac];
+const CRAFT = [SHADES.cherry, SHADES.cherry, SHADES.lilac, SHADES.honey];
+
+/** How each stylist looks: the demo team, then Hawin. */
+const STAFF = [
+  { skin: '#D9A988', hair: '#24191A', style: 'bun' },
+  { skin: '#F3DCCB', hair: '#A06A45', style: 'pony' },
+  { skin: '#8E6044', hair: '#3E2A22', style: 'long' },
+  { skin: '#E6BC9A', hair: '#1C1416', style: 'long' },
+] as const;
+
+/** Where the stylist and the client sit (or lie) at one piece of furniture, in the station's own space. */
+type Seat = { stylist: { x: number; z: number; rot: number }; client: { x: number; z: number; rot: number }; bed: boolean; x: number };
 
 type Station = {
   index: number;
@@ -48,6 +62,9 @@ type Station = {
   /** Where coins start and hearts rise. */
   spot: THREE.Vector3;
   bed: boolean;
+  /** A place with a table and a bed (Hawin's): the two seats, and the one the next client needs. */
+  duo: { table: Seat; bed: Seat } | null;
+  wantBed: boolean;
 };
 
 const mat = (color: string, roughness = 0.6, extra: Partial<THREE.MeshStandardMaterialParameters> = {}) =>
@@ -224,89 +241,43 @@ export class StudioScene {
   }
 
   private buildStations(labels: StudioLabels) {
-    const places: { x: number; z: number; bed: boolean }[] = [
-      { x: -4.6, z: -1.6, bed: false },
-      { x: -1.2, z: -1.6, bed: false },
-      { x: 3.4, z: -1.5, bed: true },
+    // The demo team's places: two nail tables and the lash & brow bed. Hawin's place, only while the panel is connected
+    // to Huidly, is at the front of the studio and has both a nail table and a bed: she does nails, lashes and brows.
+    const places: { x: number; z: number; kind: 'table' | 'bed' | 'duo' }[] = [
+      { x: -4.6, z: -1.6, kind: 'table' },
+      { x: -1.2, z: -1.6, kind: 'table' },
+      { x: 3.4, z: -1.5, kind: 'bed' },
+      { x: -0.1, z: 2.1, kind: 'duo' },
     ];
-    places.forEach((place, index) => {
+    places.slice(0, labels.stylists.length).forEach((place, index) => {
       const root = new THREE.Group();
       root.position.set(place.x, 0, place.z);
       this.root.add(root);
       const craft = CRAFT[index];
       const pad = mat('#FFFFFF', 0.9);
-      const rug = box(place.bed ? 3.4 : 2.4, 0.03, place.bed ? 2.4 : 2.7, pad, 0.4);
+      const [width, depth] = place.kind === 'bed' ? [3.4, 2.4] : place.kind === 'duo' ? [4.6, 2.7] : [2.4, 2.7];
+      const rug = box(width, 0.03, depth, pad, 0.4);
       rug.position.y = 0.015;
       rug.receiveShadow = true;
       rug.castShadow = false;
       root.add(rug);
 
-      const stylist = new Person(this.kit, { skin: ['#D9A988', '#F3DCCB', '#8E6044'][index], hair: ['#24191A', '#A06A45', '#3E2A22'][index], style: (['bun', 'pony', 'long'] as const)[index], top: '#1F1B22', bottom: '#1F1B22' }, craft.ink);
+      const stylist = new Person(this.kit, { ...STAFF[index], top: '#1F1B22', bottom: '#1F1B22' }, craft.ink);
       const client = new Person(this.kit, lookFor(`seed-${index}`));
       client.opacity = 0;
       root.add(stylist.group, client.group);
 
-      if (!place.bed) {
-        const table = box(1.4, 0.07, 0.78, mat('#FFFFFF', 0.35), 0.03);
-        table.position.y = 0.74;
-        const leg = box(1.2, 0.7, 0.6, mat(craft.soft, 0.6), 0.1);
-        leg.position.y = 0.36;
-        const lampArm = cylinder(0.018, 0.55, mat('#141114', 0.4));
-        lampArm.position.set(0.55, 1.03, -0.22);
-        lampArm.rotation.z = 0.35;
-        const lampShade = cylinder(0.14, 0.14, mat(craft.ink, 0.4, { side: THREE.DoubleSide }), 0.05);
-        lampShade.position.set(0.45, 1.3, -0.12);
-        lampShade.rotation.z = -0.6;
-        const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.05, 12, 8), mat('#FFF5D6', 0.2, { emissive: '#FFE7A8', emissiveIntensity: 1.6 }));
-        bulb.position.set(0.42, 1.25, -0.11);
-        const uv = box(0.32, 0.12, 0.26, mat('#FFFFFF', 0.3), 0.05);
-        uv.position.set(-0.45, 0.84, 0.05);
-        const glow = box(0.24, 0.02, 0.2, mat('#C9B8FF', 0.2, { emissive: '#B49CFF', emissiveIntensity: 1.2 }), 0.01);
-        glow.position.set(-0.45, 0.79, 0.05);
-        root.add(table, leg, lampArm, lampShade, bulb, uv, glow);
-        for (let i = 0; i < 4; i++) {
-          const bottle = cylinder(0.04, 0.1, mat(POLISH[(index * 5 + i * 3) % POLISH.length].hex, 0.25));
-          bottle.position.set(0.18 + i * 0.1, 0.83, -0.28);
-          root.add(bottle);
-        }
-        for (const z of [-0.78, 0.8]) {
-          const stool = cylinder(0.2, 0.46, mat(z < 0 ? '#141114' : craft.ink, 0.45), 0.22);
-          stool.position.set(0, 0.23, z);
-          root.add(stool);
-        }
-        stylist.group.position.set(0, 0, -0.78);
-        stylist.sit(0.46);
-        client.group.position.set(0, 0, 0.8);
-        client.group.rotation.y = Math.PI;
-        client.sit(0.46);
-      } else {
-        const base = box(2.0, 0.5, 0.62, mat('#FFFFFF', 0.4), 0.08);
-        base.position.y = 0.25;
-        const cushion = box(2.15, 0.16, 0.78, mat(craft.soft, 0.55), 0.08);
-        cushion.position.y = 0.58;
-        const pillow = box(0.42, 0.12, 0.58, mat('#FFFFFF', 0.6), 0.06);
-        pillow.position.set(0.82, 0.71, 0);
-        const stool = cylinder(0.2, 0.46, mat('#141114', 0.45), 0.22);
-        stool.position.set(1.45, 0.23, 0);
-        // The ring light lash artists swear by.
-        const stand = cylinder(0.02, 1.3, mat('#141114', 0.4));
-        stand.position.set(1.15, 0.65, -0.62);
-        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.035, 12, 40), mat('#FFFFFF', 0.2, { emissive: '#FFFFFF', emissiveIntensity: 1.1 }));
-        ring.position.set(1.15, 1.32, -0.62);
-        ring.rotation.y = Math.PI / 2.6;
-        root.add(base, cushion, pillow, stool, stand, ring);
-        stylist.group.position.set(1.45, 0, 0);
-        stylist.group.rotation.y = -Math.PI / 2;
-        stylist.sit(0.46);
-        client.group.position.set(0, 0, 0);
-        client.lie(0.58);
-      }
+      const table = place.kind === 'bed' ? null : this.buildTable(root, index, place.kind === 'duo' ? -1.2 : 0);
+      const bed = place.kind === 'table' ? null : this.buildBed(root, index, place.kind === 'duo' ? 1.0 : 0);
+      const first = (table ?? bed) as Seat;
 
       const tag = el('station-tag');
       tag.style.setProperty('--craft', craft.ink);
       tag.style.setProperty('--soft', craft.soft);
-      tag.innerHTML = `<b>${labels.stylists[index]}</b><span class="status"></span><span class="who"></span>`;
-      tag.title = labels.crafts[index];
+      const real = place.kind === 'duo' && labels.real ? `<em class="src">${labels.real}</em>` : '';
+      tag.innerHTML = `<b>${labels.stylists[index]}</b>${real}<span class="status"></span><span class="who"></span>`;
+      tag.title = labels.crafts[index] ?? '';
+      if (place.kind === 'duo') tag.classList.add('is-real');
       // While someone is in the chair, the sign opens her card too (and Enter does, for keyboard users).
       const open = () => {
         const shown = this.stations[index]?.shown;
@@ -315,9 +286,11 @@ export class StudioScene {
       tag.addEventListener('click', open);
       tag.addEventListener('keydown', (event) => event.key === 'Enter' && open());
       const label = new CSS2DObject(tag);
-      label.position.set(place.bed ? 0.4 : 0, place.bed ? 1.9 : 2.0, place.bed ? -0.2 : -0.9);
+      // Hawin's place is at the front: its sign stands on the floor in front of it, so it hides nobody behind.
+      if (place.kind === 'duo') label.position.set(-0.6, 0.15, 1.75);
+      else label.position.set(place.kind === 'bed' ? 0.4 : 0, place.kind === 'bed' ? 1.9 : 2.0, place.kind === 'bed' ? -0.2 : -0.9);
       root.add(label);
-      this.stations.push({
+      const station: Station = {
         index,
         root,
         pad,
@@ -335,9 +308,80 @@ export class StudioScene {
         who: tag.querySelector('.who') as HTMLSpanElement,
         flash: 0,
         spot: new THREE.Vector3(place.x, 1.0, place.z),
-        bed: place.bed,
-      });
+        bed: first.bed,
+        duo: table && bed ? { table, bed } : null,
+        wantBed: first.bed,
+      };
+      this.place(station, first);
+      this.stations.push(station);
     });
+  }
+
+  /** A nail table with its lamp, UV light, polish and two stools, `x` along the station; the seats at it. */
+  private buildTable(root: THREE.Group, index: number, x: number): Seat {
+    const craft = CRAFT[index];
+    const table = box(1.4, 0.07, 0.78, mat('#FFFFFF', 0.35), 0.03);
+    table.position.set(x, 0.74, 0);
+    const leg = box(1.2, 0.7, 0.6, mat(craft.soft, 0.6), 0.1);
+    leg.position.set(x, 0.36, 0);
+    const lampArm = cylinder(0.018, 0.55, mat('#141114', 0.4));
+    lampArm.position.set(x + 0.55, 1.03, -0.22);
+    lampArm.rotation.z = 0.35;
+    const lampShade = cylinder(0.14, 0.14, mat(craft.ink, 0.4, { side: THREE.DoubleSide }), 0.05);
+    lampShade.position.set(x + 0.45, 1.3, -0.12);
+    lampShade.rotation.z = -0.6;
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.05, 12, 8), mat('#FFF5D6', 0.2, { emissive: '#FFE7A8', emissiveIntensity: 1.6 }));
+    bulb.position.set(x + 0.42, 1.25, -0.11);
+    const uv = box(0.32, 0.12, 0.26, mat('#FFFFFF', 0.3), 0.05);
+    uv.position.set(x - 0.45, 0.84, 0.05);
+    const glow = box(0.24, 0.02, 0.2, mat('#C9B8FF', 0.2, { emissive: '#B49CFF', emissiveIntensity: 1.2 }), 0.01);
+    glow.position.set(x - 0.45, 0.79, 0.05);
+    root.add(table, leg, lampArm, lampShade, bulb, uv, glow);
+    for (let i = 0; i < 4; i++) {
+      const bottle = cylinder(0.04, 0.1, mat(POLISH[(index * 5 + i * 3) % POLISH.length].hex, 0.25));
+      bottle.position.set(x + 0.18 + i * 0.1, 0.83, -0.28);
+      root.add(bottle);
+    }
+    for (const z of [-0.78, 0.8]) {
+      const stool = cylinder(0.2, 0.46, mat(z < 0 ? '#141114' : craft.ink, 0.45), 0.22);
+      stool.position.set(x, 0.23, z);
+      root.add(stool);
+    }
+    return { stylist: { x, z: -0.78, rot: 0 }, client: { x, z: 0.8, rot: Math.PI }, bed: false, x };
+  }
+
+  /** The lash & brow bed with its stool and ring light, `x` along the station; the client lies, the stylist sits at her head. */
+  private buildBed(root: THREE.Group, index: number, x: number): Seat {
+    const craft = CRAFT[index];
+    const base = box(2.0, 0.5, 0.62, mat('#FFFFFF', 0.4), 0.08);
+    base.position.set(x, 0.25, 0);
+    const cushion = box(2.15, 0.16, 0.78, mat(craft.soft, 0.55), 0.08);
+    cushion.position.set(x, 0.58, 0);
+    const pillow = box(0.42, 0.12, 0.58, mat('#FFFFFF', 0.6), 0.06);
+    pillow.position.set(x + 0.82, 0.71, 0);
+    const stool = cylinder(0.2, 0.46, mat('#141114', 0.45), 0.22);
+    stool.position.set(x + 1.45, 0.23, 0);
+    // The ring light lash artists swear by.
+    const stand = cylinder(0.02, 1.3, mat('#141114', 0.4));
+    stand.position.set(x + 1.15, 0.65, -0.62);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.035, 12, 40), mat('#FFFFFF', 0.2, { emissive: '#FFFFFF', emissiveIntensity: 1.1 }));
+    ring.position.set(x + 1.15, 1.32, -0.62);
+    ring.rotation.y = Math.PI / 2.6;
+    root.add(base, cushion, pillow, stool, stand, ring);
+    return { stylist: { x: x + 1.45, z: 0, rot: -Math.PI / 2 }, client: { x, z: 0, rot: 0 }, bed: true, x };
+  }
+
+  /** Seats the stylist and the client at one piece of furniture of their station. */
+  private place(s: Station, seat: Seat) {
+    s.stylist.group.position.set(seat.stylist.x, 0, seat.stylist.z);
+    s.stylist.group.rotation.y = seat.stylist.rot;
+    s.stylist.sit(0.46);
+    s.client.group.position.set(seat.client.x, 0, seat.client.z);
+    s.client.group.rotation.y = seat.client.rot;
+    if (seat.bed) s.client.lie(0.58);
+    else s.client.sit(0.46);
+    s.bed = seat.bed;
+    s.spot.set(s.root.position.x + seat.x, 1.0, s.root.position.z);
   }
 
   private buildSofa() {
@@ -385,6 +429,7 @@ export class StudioScene {
       if (!s) return;
       s.wanted = view.client;
       s.staffed = view.staffed;
+      if (s.duo) s.wantBed = Boolean(view.bed);
       s.status.textContent = view.status;
       s.who.textContent = view.client ? view.client.with : '';
       if (view.state !== s.state) {
@@ -467,10 +512,15 @@ export class StudioScene {
         s.pad.emissiveIntensity = Math.sin((s.flash / 1.6) * Math.PI) * 0.45;
       } else s.pad.emissiveIntensity = 0;
 
-      s.staff = damp(s.staff, s.staffed ? 1 : 0, 6, delta);
+      // At Hawin's place: when the next client needs the other piece of furniture, both fade out, move and come back.
+      const moving = s.duo !== null && s.wantBed !== s.bed;
+      s.staff = damp(s.staff, s.staffed && !moving ? 1 : 0, 6, delta);
       s.stylist.opacity = s.staff;
-      // A new client: the old one fades out first, then the new one fades in.
-      if (s.shown?.id !== s.wanted?.id) {
+      if (moving && s.duo) {
+        s.seat = damp(s.seat, 0, 9, delta);
+        if (s.seat < 0.02 && s.staff < 0.02) this.place(s, s.wantBed ? s.duo.bed : s.duo.table);
+      } else if (s.shown?.id !== s.wanted?.id) {
+        // A new client: the old one fades out first, then the new one fades in.
         s.seat = damp(s.seat, 0, 9, delta);
         if (s.seat < 0.02) {
           s.shown = s.wanted;
