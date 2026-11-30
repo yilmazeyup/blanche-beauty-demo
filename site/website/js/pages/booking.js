@@ -10,12 +10,15 @@ import { errorText, signIn } from '../signin.js';
 const DAYS = 28;
 const PARTS = { morning: 'partMorning', afternoon: 'partAfternoon', evening: 'partEvening' };
 const look = data.content.looks.find((l) => l.id === params.get('look')) ?? null;
+/** Nail shapes from "Live op je hand" (?vorm=), named in Dutch for the studio's note. */
+const SHAPES_NL = { round: 'kort rond', squoval: 'squoval', almond: 'amandel', coffin: 'coffin' };
 const choice = {
   treatment: byId[params.get('behandeling')] ? params.get('behandeling') : (byId[look?.service] ? look.service : 'biab-nude'),
   location: params.get('locatie'),
   date: null,
   part: null,
-  extras: new Set(look?.addOns ?? []),
+  extras: new Set([...(look?.addOns ?? []), ...String(params.get('extra') ?? '').split(',').filter(Boolean)]),
+  shape: SHAPES_NL[params.get('vorm')] ? params.get('vorm') : null,
   moment: '',
   shade: data.content.polish.find((p) => p.id === (params.get('kleur') ?? look?.shade)) ?? null,
 };
@@ -31,7 +34,10 @@ function fixPlace() {
   const at = t().locations;
   if (!at.includes(choice.location)) choice.location = at.length === 1 ? at[0] : null;
   for (const id of [...choice.extras]) if (!t().addOns?.includes(id)) choice.extras.delete(id);
-  if (t().category !== 'nails') choice.shade = null;
+  if (t().category !== 'nails') {
+    choice.shade = null;
+    choice.shape = null;
+  }
 }
 fixPlace();
 
@@ -212,6 +218,7 @@ function drawSummary() {
       <h2 class="card-title">${esc(L(x.name))}</h2>
       ${extras.length ? `<p class="fine">+ ${extras.map((a) => esc(L(a.name))).join(', ')}</p>` : ''}
       ${choice.shade ? `<p class="shade-line"><i style="background:${esc(choice.shade.hex)}"></i>${esc(choice.shade.name)}</p>` : ''}
+      ${choice.shape ? `<p class="shade-line">${esc(S('liveShape'))}${colon()} ${esc(S(`shape_${choice.shape}`))}</p>` : ''}
       <dl class="facts-list">
         <div><dt>${S('stepPlace')}</dt><dd>${l ? esc(l.city) : '—'}</dd></div>
         <div><dt>${S('stepDay')}</dt><dd>${date ? `${esc(date)}${choice.part ? `, ${S(PARTS[choice.part]).toLowerCase()}` : ''}` : '—'}</dd></div>
@@ -230,6 +237,7 @@ function noteFor() {
   const extras = extrasOf();
   if (extras.length) lines.push(`Extra’s: ${extras.map((a) => a.name.nl).join(', ')}`);
   if (choice.shade) lines.push(`Kleur: ${choice.shade.name}`);
+  if (choice.shape) lines.push(`Vorm: ${SHAPES_NL[choice.shape]}`);
   if (look) lines.push(`Look: ${typeof look.name === 'string' ? look.name : look.name.nl}`);
   if (choice.moment) lines.push(choice.moment === 'quiet' ? 'Moment: liever rustig' : 'Moment: zin in een praatje');
   const own = $('#b-note').value.trim();

@@ -270,7 +270,7 @@ export const ar: BlancheMessages = {
   'look.saves': 'حُفظت {n} مرة',
 
   'shade.eyebrow': 'استوديو الألوان',
-  'shade.live': 'مباشرةً على يد حقيقية',
+  'shade.live': 'على يد حقيقية',
   'shade.families': 'عائلة الألوان',
   'shade.family.nude': 'نود',
   'shade.family.red': 'أحمر',
@@ -284,6 +284,8 @@ export const ar: BlancheMessages = {
   'shade.shimmer': 'متلألئ',
   'shade.book': 'احجزي BIAB بلون {name}',
   'shade.note': 'هذه معاينة على صورة: في الاستوديو تختارين من عيّنات الألوان الحقيقية.',
+  'shade.camera': 'مباشرةً على يدك',
+  'shade.cameraNote': 'بكاميرتك. تبقى الصورة على هاتفك.',
 
   'inspo.title': 'اسحبي واختاري *إطلالتك*.',
   'inspo.count': '{n} من {total}',

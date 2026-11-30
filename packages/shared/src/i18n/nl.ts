@@ -270,7 +270,7 @@ export const nl = {
   'look.saves': '{n}× bewaard',
 
   'shade.eyebrow': 'Kleurstudio',
-  'shade.live': 'Live op een echte hand',
+  'shade.live': 'Op een echte hand',
   'shade.families': 'Kleurfamilie',
   'shade.family.nude': 'Nude',
   'shade.family.red': 'Rood',
@@ -284,6 +284,8 @@ export const nl = {
   'shade.shimmer': 'Shimmer',
   'shade.book': 'Boek BIAB in {name}',
   'shade.note': 'Een voorbeeld op een foto: in de studio kies je uit de echte kleurstalen.',
+  'shade.camera': 'Live op je eigen hand',
+  'shade.cameraNote': 'Met je camera. Je beeld blijft op je telefoon.',
 
   'inspo.title': 'Swipe je *set*.',
   'inspo.count': '{n} van {total}',

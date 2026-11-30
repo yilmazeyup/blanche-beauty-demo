@@ -8,6 +8,7 @@ const PAGES = {
   treatment: () => import('./pages/treatment.js'),
   booking: () => import('./pages/booking.js'),
   shades: () => import('./pages/shades.js'),
+  live: () => import('./pages/live.js'),
   giftcard: () => import('./pages/giftcard.js'),
   account: () => import('./pages/account.js'),
   about: () => import('./pages/about.js'),

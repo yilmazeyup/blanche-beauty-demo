@@ -1,7 +1,7 @@
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
-import { View } from 'react-native';
+import { Linking, Platform, View } from 'react-native';
 
 import { Button, IconButton } from '@/components/Button';
 import { Icon } from '@/components/Icon';
@@ -42,6 +42,16 @@ export default function ShadeStudio() {
   const book = () => {
     const service = shade.family === 'nude' && shade.finish === 'milky' ? 'biab-nude' : 'biab-color';
     router.replace({ pathname: '/afspraak/[serviceId]', params: { serviceId: service, shade: shade.id, addOns: shade.finish === 'chrome' ? 'chrome' : '' } });
+  };
+
+  /**
+   * "Live op je hand" lives on the website (/website/kleurstudio/live/, the same address as this app on the web). The
+   * camera and MediaPipe run there in the browser, and ?terug=app leads back here. On a phone app it opens in the browser.
+   */
+  const openLive = () => {
+    const path = `/website/kleurstudio/live/?kleur=${encodeURIComponent(shade.id)}&terug=app`;
+    if (Platform.OS === 'web') window.location.assign(path);
+    else Linking.openURL(`https://blanche.savastana.com${path}`).catch(() => {});
   };
 
   const finish = { gloss: t('shade.gloss'), milky: t('shade.milky'), chrome: t('shade.chrome'), shimmer: t('shade.shimmer') }[shade.finish];
@@ -98,6 +108,13 @@ export default function ShadeStudio() {
               </View>
             </View>
           </PopIn>
+
+          <View style={{ gap: 6, alignItems: 'flex-start' }}>
+            <Button label={t('shade.camera')} icon="camera" kind="ink" size="md" onPress={openLive} />
+            <Txt variant="caption" color={theme.c.muted}>
+              {t('shade.cameraNote')}
+            </Txt>
+          </View>
 
           <Pills
             label={t('shade.families')}

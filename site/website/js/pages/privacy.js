@@ -13,6 +13,8 @@ const NL = (b) => `
   <p>Je gegevens staan in Huidly, het programma waarin de studio werkt (huidly.com). Huidly bewaart ze in Europa (Ierland); je aanvragen worden verwerkt via Microsoft Azure in de Verenigde Staten. Inloggen gaat met een code per e-mail; we bewaren geen wachtwoorden.</p>
   <h2>Hoe lang</h2>
   <p>Zolang je account bestaat. In Mijn Blanche kun je je account zelf verwijderen; afspraken en bestellingen die al bevestigd zijn, bewaart de studio zolang de wet dat vraagt (voor de boekhouding zeven jaar).</p>
+  <h2>Camera</h2>
+  <p>Bij “Live op je hand” gebruikt de site je camera alleen als je hem zelf aanzet. Je hand wordt op je eigen toestel herkend (met MediaPipe van Google, dat deze site zelf aanbiedt); het camerabeeld wordt niet opgeslagen en gaat nergens heen, ook niet naar Blanche, Huidly of Google. Een foto die je maakt blijft op je toestel, tot je hem zelf bewaart.</p>
   <h2>Cookies</h2>
   <p>Deze site zet geen cookies en volgt je niet. In je browser bewaren we alleen je taal, je login en de looks die je hebt bewaard.</p>
   <h2>Je rechten</h2>
@@ -29,6 +31,8 @@ const EN = (b) => `
   <p>Your details are kept in Huidly, the program the studio works in (huidly.com), which stores them in Europe (Ireland); your requests are processed through Microsoft Azure in the United States. You sign in with a code by e-mail; no passwords are kept.</p>
   <h2>How long</h2>
   <p>As long as your account exists. You can delete it yourself in My Blanche; appointments and orders already confirmed are kept as long as the law requires (seven years for the books).</p>
+  <h2>Camera</h2>
+  <p>“Live on your hand” only uses your camera when you switch it on yourself. Your hand is recognised on your own device (with Google’s MediaPipe, served by this site itself); the camera image is not stored and goes nowhere, not to Blanche, Huidly or Google. A photo you take stays on your device until you save it yourself.</p>
   <h2>Cookies</h2>
   <p>This site sets no cookies and does not track you. Your browser only keeps your language, your sign-in and the looks you saved.</p>
   <h2>Your rights</h2>

@@ -25,6 +25,15 @@ export function start() {
             <a class="btn btn-cherry" data-book-shade href="#"></a>
             ${back ? '' : `<a class="btn btn-line" href="${link('behandelingen/#nails')}">${S('seeNails')} ${arrow}</a>`}
           </div>
+          <a class="live-cta" data-live href="${link('kleurstudio/live/')}">
+            <img src="${img('nails-hand')}" alt="" loading="lazy" decoding="async" />
+            <span class="live-cta-text">
+              <span class="sticker sticker-cherry">${S('liveCtaEyebrow')}</span>
+              <span class="live-cta-title">${S('liveCtaTitle')}</span>
+              <span class="fine">${S('liveCtaText')}</span>
+              <span class="btn btn-ink btn-sm">${S('liveCtaButton')} ${arrow}</span>
+            </span>
+          </a>
           <div class="studio-palette"></div>
         </div>
       </section>`;
@@ -36,6 +45,7 @@ export function start() {
       const book = $('[data-book-shade]', main);
       book.href = link(`afspraak/?behandeling=${treatmentFor(s)}&kleur=${s.id}`);
       book.textContent = back ? S('useShade', { s: s.name }) : S('bookShadeNamed', { s: s.name });
+      $('[data-live]', main).href = link(`kleurstudio/live/?kleur=${s.id}`);
     };
     palette($('.studio-palette', main), {
       shades,

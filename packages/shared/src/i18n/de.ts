@@ -270,7 +270,7 @@ export const de: BlancheMessages = {
   'look.saves': '{n}× gespeichert',
 
   'shade.eyebrow': 'Farbstudio',
-  'shade.live': 'Live an einer echten Hand',
+  'shade.live': 'An einer echten Hand',
   'shade.families': 'Farbfamilie',
   'shade.family.nude': 'Nude',
   'shade.family.red': 'Rot',
@@ -284,6 +284,8 @@ export const de: BlancheMessages = {
   'shade.shimmer': 'Schimmer',
   'shade.book': 'BIAB in {name} buchen',
   'shade.note': 'Eine Vorschau auf einem Foto: Im Studio wählst du aus den echten Farbmustern.',
+  'shade.camera': 'Live an deiner eigenen Hand',
+  'shade.cameraNote': 'Mit deiner Kamera. Dein Bild bleibt auf deinem Handy.',
 
   'inspo.title': 'Swipe dein *Set*.',
   'inspo.count': '{n} von {total}',
