@@ -86,7 +86,11 @@ export function loadNailModel() {
           // tfjs-core alone has no chained methods (x.div): only the tf.* functions.
           const pixels = tf.cast(tf.stack(crops.map((c) => tf.browser.fromPixels(c, 3))), 'float32');
           const batch = tf.sub(tf.div(pixels, 127.5), 1);
-          return tf.sigmoid(forward(batch));
+          // Each crop and its mirror image in one batch; the two answers, the mirrored one flipped back, are averaged
+          // (about a point of IoU better than the crop alone; ml/nails/model.py predict does the same).
+          const both = tf.sigmoid(forward(tf.concat([batch, tf.reverse(batch, 2)], 0)));
+          const [plain, mirrored] = tf.split(both, 2, 0);
+          return tf.div(tf.add(plain, tf.reverse(mirrored, 2)), 2);
         });
         const data = await out.data();
         out.dispose();

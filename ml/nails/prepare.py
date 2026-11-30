@@ -12,7 +12,11 @@ Each folder in data/ is one dataset, in any layout common.read_dataset reads.
   a bottle cap, a button, an eye). With --spots, also spots on the training photos of the --background datasets,
   whose nails are all drawn (finger skin, cuticles, the gaps between fingers); off by default, as they made round 2
   pass over nails a little off the middle of the crop.
-- Val and test also get the fixed crop used for measuring (common.standard_crop).
+- The live page's own crops: where MediaPipe finds the hand on a photo, each finger gets the crop the site would take
+  (js/live-nails.js roiOf: from MediaPipe's points, so a little off the nail and not quite its size, the way it is on
+  the page), stored with the drawn nail nearest its middle. Training draws half of its crops from these (train.py).
+- Val and test also get the fixed crop used for measuring (common.standard_crop), and the site's crop where there is
+  one (*_rt.png), for measuring the way the page sees nails.
 - Splits: of the datasets named in --test, a share of the images (--test-share, by a hash of their name) is the test
   set, the next 16 % validate and the rest trains. Of the other datasets, about 8 % of the images validate, and 25 % of
   the photos on which nothing outlined is a nail.
@@ -26,7 +30,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from common import MIN_NAIL, SIZE, hashes, listed, nail_frame, read_dataset, read_list, standard_crop
+from common import MIN_NAIL, SIZE, crop, crop_matrix, hashes, listed, nail_frame, read_dataset, read_list, standard_crop
 
 PATCH = 256
 REACH = 2.5  # the patch spans REACH × the nail's length on each side of its centre
@@ -69,6 +73,37 @@ def patch_of(image, poly):
     return patch_at(image, centre, length)
 
 
+def landmarker():
+    from mediapipe.tasks.python import BaseOptions, vision
+
+    from autolabel import SITE
+
+    return vision.HandLandmarker.create_from_options(vision.HandLandmarkerOptions(
+        base_options=BaseOptions(model_asset_path=str(SITE / 'vendor' / 'mediapipe' / 'hand_landmarker.task')),
+        running_mode=vision.RunningMode.IMAGE, num_hands=2, min_hand_detection_confidence=0.4))
+
+
+def site_crops(image, polys, marks):
+    """The crops the live page would take on this photo: MediaPipe's points, each finger's nail guessed the site's way
+    (autolabel.guesses), and roiOf(): centred half a nail past the cuticle, 2.2 nail lengths wide, turned along the
+    finger. Each goes to the drawn nail nearest its middle, when one lies within 0.6 nail lengths: a list of
+    (nail index, centre, angle, side)."""
+    from autolabel import guesses, hands_in
+
+    frames = [nail_frame(p) for p in polys]
+    rgb = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
+    out = []
+    for pts, label, score in hands_in(rgb, marks):
+        for g in guesses(pts, label, score, palm=True):
+            natural = float(g['length'])
+            centre = np.float32(g['cuticle'] + g['axis'] * natural / 2)
+            near = [(float(np.hypot(*(c - centre))), n) for n, (c, _, length, _) in enumerate(frames)
+                    if np.hypot(*(c - centre)) < 0.6 * max(natural, length)]
+            if near:
+                out.append((min(near)[1], centre, float(np.arctan2(g['axis'][1], g['axis'][0])), 2.2 * natural))
+    return out
+
+
 def background_spots(image, polys, rng, count):
     """Spots at least 0.6 nail lengths from every nail: every other one close to the nails (finger skin, cuticles,
     the gaps between fingers), the rest anywhere on the photo. Each comes with the photo's median nail length, so its
@@ -102,6 +137,7 @@ def main():
     ap.add_argument('--test', nargs='*', default=['vpapenko'])
     ap.add_argument('--test-share', type=int, default=50, help='percent of a test dataset kept for testing')
     ap.add_argument('--background', nargs='*', default=['vpapenko'], help='datasets with every nail drawn')
+    ap.add_argument('--no-site-crops', action='store_true', help="skip MediaPipe and the live page's own crops")
     ap.add_argument('--spots', type=int, default=0,
                     help='background spots per training photo of those datasets (off: in round 2 they taught the model '
                          'to pass over nails a little off the middle of the crop)')
@@ -113,6 +149,8 @@ def main():
 
     seen = Seen()
     rng = np.random.default_rng(11)
+    marks = None if args.no_site_crops else landmarker()
+    with_views = 0
     items, negatives, stats = [], [], {}
     for ds in sorted(p for p in data.iterdir() if p.is_dir()):
         s = stats.setdefault(ds.name, {'images': 0, 'duplicates': 0, 'without_nails': 0, 'nails': 0, 'excluded': 0, 'wrong': 0, 'background': 0})
@@ -145,16 +183,27 @@ def main():
             else:  # nothing on it is a nail: a larger share validates, so the false-nail rate means something
                 split = 'val' if bucket < NOT_NAIL_VAL_SHARE else 'train'
             s['images'] += 1
+            views = site_crops(image, polys, marks) if marks is not None and polys else []
             for n, poly in enumerate(polys):
                 patch, m = patch_of(image, poly)
                 name = f'{key}_{n}'
                 cv2.imwrite(str(out / 'patches' / f'{name}.jpg'), patch, [cv2.IMWRITE_JPEG_QUALITY, 93])
                 local = (poly @ m[:, :2].T + m[:, 2]).round(2).tolist()
                 item = {'id': name, 'dataset': ds.name, 'split': split, 'poly': local}
+                own = [(c, a, side) for k, c, a, side in views if k == n]
+                if own:
+                    # in patch pixels: the patch is the photo moved and scaled, not turned
+                    item['views'] = [[*(m[:, :2] @ c + m[:, 2]).round(2).tolist(), round(a, 4), round(side * float(m[0, 0]), 2)] for c, a, side in own]
+                    with_views += 1
                 if split != 'train':
                     crop_img, crop_mask = standard_crop(image, polys, n)
                     cv2.imwrite(str(out / 'measure' / f'{name}.png'), crop_img)
                     cv2.imwrite(str(out / 'measure' / f'{name}_m.png'), crop_mask * 255)
+                    if own:
+                        c, a, side = own[0]
+                        rt_img, rt_mask = crop(image, polys, n, crop_matrix(c, a, side))
+                        cv2.imwrite(str(out / 'measure' / f'{name}_rt.png'), rt_img)
+                        cv2.imwrite(str(out / 'measure' / f'{name}_rt_m.png'), rt_mask * 255)
                 items.append(item)
                 s['nails'] += 1
             for n, poly in enumerate(bad):
@@ -178,7 +227,9 @@ def main():
     counts['not_nails'] = {k: sum(1 for i in negatives if i['split'] == k) for k in ('train', 'val', 'test')}
     (out / 'index.json').write_text(json.dumps({'size': SIZE, 'patch': PATCH, 'reach': REACH, 'items': items, 'negatives': negatives}))
     (out / 'stats.json').write_text(json.dumps({'datasets': stats, 'nails': counts}, indent=2))
-    print(f"nails: {counts['train']} train, {counts['val']} val, {counts['test']} test · not nails: {counts['not_nails']} → {out}")
+    counts['with_site_crops'] = with_views
+    print(f"nails: {counts['train']} train, {counts['val']} val, {counts['test']} test · not nails: {counts['not_nails']} · "
+          f"{with_views} nails with the site's own crop → {out}")
 
 
 if __name__ == '__main__':

@@ -2,14 +2,17 @@
 
   python ml/nails/train.py [--cache ml/nails/cache] [--runs ml/nails/runs] [--epochs 40] [--name 2026-12-01]
 
-Every step draws a fresh crop around each nail the way the browser will see it: a little off centre, larger or smaller,
-turned up to 20° either way, sometimes upside down or mirrored. Colours, light, blur and noise vary too. Some steps
+Every step draws a fresh crop around each nail the way the browser will see it. Where prepare.py stored the live
+page's own crop of a nail (from MediaPipe's points), half of the time it is that one, moved, turned and scaled a
+little; otherwise a crop a little off centre, larger or smaller, turned up to 20° either way, sometimes upside down or
+mirrored. Colours, light, blur and noise vary too. Some steps
 (--not-nails) draw a crop around something that is not a nail instead (prepare.py's negatives), with an empty mask, so
 the model learns to answer "no nail here". The loss is binary cross-entropy plus Dice.
 
 After every epoch it measures the mean IoU of the nail masks on the fixed crops of the validation and test sets (masks
-at 0.5), and how often it still draws a nail on the validation crops around things that are not nails (val_false). It
-keeps the epoch with the best validation IoU: runs/<name>/best.pt and metrics.json.
+at 0.5), the same on the site's own crops where there are some (val_site, test_site), and how often it still draws a
+nail on the validation crops around things that are not nails (val_false). It keeps the epoch with the best
+validation IoU, the mean of both kinds of crop when there are site crops: runs/<name>/best.pt and metrics.json.
 """
 import argparse
 import json
@@ -26,7 +29,7 @@ import torch.nn.functional as F
 from torch.utils.data import DataLoader, Dataset
 
 from common import SIZE, crop, crop_matrix, iou, nail_frame
-from model import WIDTHS, NailNet
+from model import WIDTHS, NailNet, predict
 
 
 def to_tensor(rgb):
@@ -76,6 +79,14 @@ def view(rng, centre, angle, length):
     return crop_matrix(centre, angle, side, SIZE, mirror=rng.random() < 0.5)
 
 
+def site_view(rng, v):
+    """The live page's own crop of the nail (prepare.py), moved, turned and scaled a little, sometimes mirrored."""
+    cx, cy, angle, side = v
+    side = side * rng.uniform(0.9, 1.1)
+    centre = np.float32([cx, cy]) + rng.uniform(-0.06, 0.06, 2).astype(np.float32) * side
+    return crop_matrix(centre, angle + math.radians(rng.uniform(-6, 6)), side, SIZE, mirror=rng.random() < 0.5)
+
+
 class Train(Dataset):
     """Random crops around each training nail, drawn anew every time; small sets are gone through several times per
     epoch, so an epoch is at least `per_epoch` crops. A `share` of them is a crop around something that is not a nail."""
@@ -109,25 +120,30 @@ class Train(Dataset):
         item = self.items[i % len(self.items)]
         patch = load(self.cache / 'patches' / f"{item['id']}.jpg")
         poly = np.asarray(item['poly'], np.float32)
-        centre, angle, length, _ = nail_frame(poly)
-        rgb, mask = crop(patch, [poly], 0, view(rng, centre, angle, length))
+        if item.get('views') and rng.random() < 0.5:
+            m = site_view(rng, item['views'][rng.integers(len(item['views']))])
+        else:
+            centre, angle, length, _ = nail_frame(poly)
+            m = view(rng, centre, angle, length)
+        rgb, mask = crop(patch, [poly], 0, m)
         if rng.random() < 0.4:
             rgb = repaint(rgb, mask, rng)
         return to_tensor(colour_jitter(rgb, rng)), torch.from_numpy(mask[None].astype(np.float32))
 
 
 class Measure(Dataset):
-    """The fixed crops of a split (prepare.py), for measuring."""
+    """The fixed crops of a split (prepare.py), for measuring; with site=True the live page's own crops."""
 
-    def __init__(self, cache, items):
+    def __init__(self, cache, items, site=False):
         self.cache = Path(cache)
-        self.items = items
+        self.items = [i for i in items if (Path(cache) / 'measure' / f"{i['id']}_rt.png").exists()] if site else items
+        self.suffix = '_rt' if site else ''
 
     def __len__(self):
         return len(self.items)
 
     def __getitem__(self, i):
-        name = self.items[i]['id']
+        name = self.items[i]['id'] + self.suffix
         rgb = load(self.cache / 'measure' / f'{name}.png')
         if not (self.cache / 'measure' / f'{name}_m.png').exists():  # not a nail
             return to_tensor(rgb), torch.zeros(1, SIZE, SIZE)
@@ -147,7 +163,7 @@ def measure(model, loader, device):
     model.eval()
     scores = []
     for x, y in loader:
-        pred = (model(x.to(device)) > 0).cpu().numpy()
+        pred = (predict(model, x.to(device)) > 0.5).cpu().numpy()
         truth = y.numpy() > 0.5
         scores += [iou(p, t) for p, t in zip(pred, truth)]
     model.train()
@@ -160,7 +176,7 @@ def false_rate(model, loader, device, area=0.03):
     model.eval()
     hits = []
     for x, _ in loader:
-        hits += list((model(x.to(device)) > 0).float().mean((1, 2, 3)).cpu().numpy() >= area)
+        hits += list((predict(model, x.to(device)) > 0.5).float().mean((1, 2, 3)).cpu().numpy() >= area)
     model.train()
     return float(np.mean(hits)) if hits else float('nan')
 
@@ -198,8 +214,12 @@ def main():
     length = index['patch'] / (2 * index['reach'])
     train = DataLoader(Train(args.cache, split['train'], negatives=negatives['train'], share=args.not_nails, length=length),
                        batch_size=args.batch, shuffle=True, drop_last=True, num_workers=args.workers, persistent_workers=args.workers > 0)
-    loaders = {k: DataLoader(Measure(args.cache, split[k]), batch_size=256, num_workers=2) for k in ('val', 'test') if split[k]}
-    empty = DataLoader(Measure(args.cache, negatives['val']), batch_size=256, num_workers=2) if negatives['val'] else None
+    loaders = {k: DataLoader(Measure(args.cache, split[k]), batch_size=256, num_workers=2, persistent_workers=True) for k in ('val', 'test') if split[k]}
+    for k in ('val', 'test'):
+        site = Measure(args.cache, split[k], site=True)
+        if len(site):
+            loaders[f'{k}_site'] = DataLoader(site, batch_size=256, num_workers=2, persistent_workers=True)
+    empty = DataLoader(Measure(args.cache, negatives['val']), batch_size=256, num_workers=2, persistent_workers=True) if negatives['val'] else None
     model = NailNet(args.widths).to(device)
     steps = max(1, len(train)) * args.epochs
     opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=1e-4)
@@ -228,11 +248,13 @@ def main():
         row = {'epoch': epoch, 'loss': total / max(n, 1), 'seconds': round(time.time() - t0, 1)}
         for k, (mean, median) in scores.items():
             row[f'{k}_iou'], row[f'{k}_median'] = round(mean, 4), round(median, 4)
+        # the epoch to keep: the mean of the validation IoU on both kinds of crop, when there are site crops
+        row['score'] = round((row['val_iou'] + row['val_site_iou']) / 2, 4) if 'val_site_iou' in row else row.get('val_iou', 0)
         if empty is not None:
             row['val_false'] = round(false_rate(model, empty, device), 4)
         history.append(row)
         print(json.dumps(row), flush=True)
-        if row.get('val_iou', 0) > best['val_iou']:
+        if row['score'] > best.get('score', -1.0):
             best = dict(row)
             torch.save({'widths': list(args.widths), 'state': model.state_dict()}, out / 'best.pt')
         (out / 'metrics.json').write_text(json.dumps({

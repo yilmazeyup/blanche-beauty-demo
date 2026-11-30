@@ -2,8 +2,8 @@
 
 On the live page, MediaPipe finds the visitor's hand. Each finger's last bone says roughly where its nail is, and a
 96 × 96 crop around that spot goes to NailNet. The crop is turned so the nail points up and spans about twice the
-nail's length. NailNet answers with that nail's own outline, and the page paints the chosen colour, finish and nail
-art inside it (`site/website/js/live-nails.js`).
+nail's length. NailNet looks at the crop twice, as it is and mirrored, and the two answers are averaged into that nail's
+own outline; the page paints the chosen colour, finish and nail art inside it (`site/website/js/live-nails.js`).
 
 The model is a small U-Net: about 100 k weights, run by TensorFlow.js on the phone's GPU, all on the device
 (`js/nail-model.js`). When it is not loaded yet, or it finds no nail in the crop, or its outline is far from the size
@@ -18,13 +18,15 @@ own.
 |---|---|---|
 | Nails it trained on | 124 | 434, 26 of them from Blanche's own work photos |
 | "No nail here" examples it trained on | – | 300, 78 of them spots on hands away from the nails |
-| IoU on the test set: 169 hand-drawn nails it never saw, crop by crop | 0.846 | 0.809 |
-| IoU on the validation set (54 nails) | 0.842 | 0.834 |
-| Draws a nail where there is none (61 checked crops: bottle caps, buttons, eyes, windows) | 98 % | 57 % |
-| The whole page, nail outline vs hand-drawn (`evaluate.py`; the points alone: 0.378) | 0.694 | 0.622 |
+| IoU on the test set: 169 hand-drawn nails it never saw, crop by crop | 0.857 | 0.819 |
+| … on the crops the live page itself takes there (27, from MediaPipe's points) | 0.780 | 0.696 |
+| IoU on the validation set (54 nails) | 0.846 | 0.832 |
+| Draws a nail where there is none (61 checked crops: bottle caps, buttons, eyes, windows) | 98 % | 48 % |
+| The whole page, nail outline vs hand-drawn (`evaluate.py`; the points alone: 0.378) | 0.695 | 0.625 |
 
 IoU is the overlap of the model's nail with the hand-drawn one, divided by their union: 1 is a perfect fit. All
-numbers are measured on the same sets.
+numbers are measured on the same sets, the way the site runs the model: each crop and its mirror image, averaged.
+Without the mirror, round 1 scores 0.846 on the test set.
 
 Round 2 learnt to say "no nail here", but it fit the nails less well. The spots next to the nails taught it to pass
 over a nail that sits a little off the middle of its crop, and on the live page the crop seldom sits exactly on the
@@ -70,14 +72,17 @@ python export.py runs/round2
 1. `review.py` makes numbered contact sheets. The verdicts go in two lists in the dataset's folder, one entry per
    line, a photo (`00012`) or one outline of it (`00012:3`):
    - `exclude.txt`: left out. People or faces as the subject, children, feet, costumes, anything unpleasant, nails that
-     are not on a hand; outlines that cover only part of a nail or spill onto the skin.
+     are not on a hand; outlines that cover only part of a nail or spill onto the skin. French manicures need a close
+     look: the automatic outline often stops where the tip begins.
    - `wrong.txt`: not a nail (a bottle cap, a button, an eye, a window). These train as "no nail here", which is what
      stops the model from seeing nails everywhere.
 2. `prepare.py` drops duplicates, including mirrored and turned copies, and cuts a patch around every nail and every
-   "no nail" example.
-3. `train.py` draws fresh crops every step: off centre, scaled, turned, mirrored, other light, and the nail repainted
-   in a random colour; 15 % of the crops are around something that is not a nail, with an empty mask. It keeps the
-   weights with the best validation IoU and reports how often the model draws a nail on the held-out "no nail" crops.
+   "no nail" example. Where MediaPipe finds the hand on a photo, it also keeps the crop the live page would take
+   around each nail, from the points: a little off the nail and not quite its size, as on the page.
+3. `train.py` draws fresh crops every step: half of them the page's own crop where there is one, the rest off centre,
+   scaled, turned, mirrored; other light, and the nail repainted in a random colour. A share (`--not-nails`) is around
+   something that is not a nail, with an empty mask. It keeps the weights with the best validation IoU and reports the
+   IoU on the page's own crops and how often the model draws a nail on the held-out "no nail" crops.
 4. `evaluate.py` measures the whole chain the way the site runs it, on the test photos: MediaPipe's points, the crop,
    the model's outline, against the hand-drawn nails.
 5. `export.py` writes `site/website/vendor/nails/` only when the new model is better than the one on the site:

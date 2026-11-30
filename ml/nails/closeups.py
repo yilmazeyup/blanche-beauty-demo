@@ -31,7 +31,7 @@ import numpy as np
 import torch
 
 from common import SIZE, crop, crop_matrix, iou, nail_frame
-from model import NailNet
+from model import NailNet, predict
 
 HERE = Path(__file__).parent
 GRID = 12
@@ -103,7 +103,7 @@ def nailnet_agrees(rgb, poly, net, device):
         patch, mask = crop(rgb, [poly], 0, m)
         x = torch.from_numpy(patch.astype(np.float32).transpose(2, 0, 1) / 127.5 - 1)[None].to(device)
         with torch.no_grad():
-            pred = (net(x)[0, 0] > 0).cpu().numpy()
+            pred = (predict(net, x)[0, 0] > 0.5).cpu().numpy()
         best = max(best, iou(pred, mask > 0))
     return best
 

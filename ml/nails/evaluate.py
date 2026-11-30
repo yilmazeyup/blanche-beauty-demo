@@ -22,7 +22,7 @@ import torch
 
 from autolabel import SITE, guesses, hands_in
 from common import SIZE, crop_matrix
-from model import NailNet
+from model import NailNet, predict
 
 HERE = Path(__file__).parent
 
@@ -53,7 +53,7 @@ def model_mask(rgb, g, net, device):
     patch = cv2.warpAffine(rgb, m, (SIZE, SIZE), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT)
     x = torch.from_numpy(patch.astype(np.float32).transpose(2, 0, 1) / 127.5 - 1)[None].to(device)
     with torch.no_grad():
-        prob = torch.sigmoid(net(x))[0, 0].cpu().numpy()
+        prob = predict(net, x)[0, 0].cpu().numpy()
     back = cv2.invertAffineTransform(m)
     h, w = rgb.shape[:2]
     return cv2.warpAffine(prob, back, (w, h), flags=cv2.INTER_LINEAR, borderValue=0) > 0.5

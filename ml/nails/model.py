@@ -30,6 +30,12 @@ class Separable(nn.Sequential):
         super().__init__(ConvBN(cin, cin, 3, stride, groups=cin), ConvBN(cin, cout, 1))
 
 
+def predict(net, x):
+    """Nail probabilities the way the site computes them (js/nail-model.js): the mean of the answer for the crop and
+    for its mirror image, flipped back. On the test set this is about a point of IoU better than the crop alone."""
+    return (torch.sigmoid(net(x)) + torch.sigmoid(net(torch.flip(x, [3]))).flip([3])) / 2
+
+
 class NailNet(nn.Module):
     def __init__(self, widths=WIDTHS):
         super().__init__()

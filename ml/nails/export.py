@@ -9,9 +9,10 @@ nailnet.bin (float32 weights), in the layout js/nail-model.js runs with TensorFl
 - **Check:** a plain NumPy run of the exported weights (no PyTorch) must match the PyTorch model on test crops,
   otherwise nothing is written.
 - **The bar:** both models, the one on the site and the new one, are measured now on the same sets: the crops of the
-  validation and test sets in the cache (prepare.py), and the whole chain on the test photos (evaluate.py). The new one
-  replaces the site's only when its validation IoU is higher, its test IoU is not lower by more than 0.005 and its
-  whole-chain IoU not lower by more than 0.01. (When the site's run folder is gone, its stored numbers stand in.)
+  validation and test sets in the cache (prepare.py), standard and the site's own, and the whole chain on the test
+  photos (evaluate.py). The new one replaces the site's only when its validation score (the mean IoU of both kinds of
+  crop) is higher, its test IoU is not lower by more than 0.005 and its whole-chain IoU not lower by more than 0.01.
+  (When the site's run folder is gone, its stored numbers stand in.)
 """
 import argparse
 import json
@@ -174,6 +175,10 @@ def measure_now(weights, cache=HERE / 'cache'):
         if items:
             mean, median = measure(net, DataLoader(Measure(cache, items), batch_size=256), device)
             out[f'{split}_iou'], out[f'{split}_median'] = round(mean, 4), round(median, 4)
+            site = Measure(cache, items, site=True)
+            if len(site):
+                out[f'{split}_site_iou'] = round(measure(net, DataLoader(site, batch_size=256), device)[0], 4)
+    out['score'] = round((out['val_iou'] + out['val_site_iou']) / 2, 4) if 'val_site_iou' in out else out.get('val_iou', 0)
     empty = [i for i in index.get('negatives', []) if i['split'] == 'val']
     if empty:
         out['val_false'] = round(false_rate(net, DataLoader(Measure(cache, empty), batch_size=256), device), 4)
@@ -209,8 +214,8 @@ def main():
         old = measure_now(old_run) if old_run.exists() else old_manifest.get('metrics', {})
         print('site model:', json.dumps(old))
         worse = []
-        if (new.get('val_iou') or 0) <= (old.get('val_iou') or 0):
-            worse.append(f"validation IoU {new.get('val_iou')} vs {old.get('val_iou')}")
+        if (new.get('score') or new.get('val_iou') or 0) <= (old.get('score') or old.get('val_iou') or 0):
+            worse.append(f"validation score {new.get('score')} vs {old.get('score')}")
         if (new.get('test_iou') or 0) < (old.get('test_iou') or 0) - 0.005:
             worse.append(f"test IoU {new.get('test_iou')} vs {old.get('test_iou')}")
         if old.get('system_iou') and (new.get('system_iou') or 0) < old['system_iou'] - 0.01:
