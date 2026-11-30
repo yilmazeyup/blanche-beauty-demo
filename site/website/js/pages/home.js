@@ -310,12 +310,32 @@ function mount(main) {
     .catch(() => {});
 }
 
+/** The first time the site opens (not from another of its pages, which was itself just painted over): the opening
+ *  photo is painted on once it has loaded, and the words rise. */
+function paintIntro(h) {
+  const photo = $('.hero-photo img.on', h);
+  if (!photo) return;
+  h.classList.add('intro');
+  let done = false;
+  const go = () => {
+    if (done) return;
+    done = true;
+    h.classList.remove('intro');
+    h.classList.add('swap');
+  };
+  setTimeout(go, 1800);
+  (photo.decode?.() ?? Promise.resolve()).then(go, go);
+}
+
 export function start() {
   const main = $('#main');
   listen(main);
+  let intro = !document.referrer.startsWith(link('')) && !matchMedia('(prefers-reduced-motion: reduce)').matches;
   onUpdate(() => {
     main.innerHTML = [hero(), facts(), crafts(), shades(), looks(), moment(), club(), gift(), app(), insta(), visit()].join('');
     mount(main);
     reveal(main);
+    if (intro) paintIntro($('.hero', main));
+    intro = false;
   });
 }

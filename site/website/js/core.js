@@ -105,15 +105,18 @@ export function applyLang() {
 }
 applyLang();
 
-// The live menu: prices and hours as the studio keeps them in Huidly.
+// The live menu: prices and hours as the studio keeps them in Huidly. The pages are drawn again only when something
+// they show differs from the copy they were drawn with: a redraw would replay their entrance animations for nothing.
+const DRAWN = ['business', 'locations', 'categories', 'treatments', 'addOns', 'deals', 'delivery', 'stock', 'products'];
 api
   .catalog()
   .then((live) => {
     if (!live?.treatments?.length) return;
+    const changed = DRAWN.some((k) => k in live && JSON.stringify(live[k]) !== JSON.stringify(data.catalog[k]));
     data.catalog = { ...data.catalog, ...live };
     data.live = true;
     index();
-    update();
+    if (changed) update();
   })
   .catch(() => {});
 

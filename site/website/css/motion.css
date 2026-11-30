@@ -69,6 +69,8 @@
   animation: coat-on 0.9s 0.18s steps(23) both, zoom 7s ease-out both;
 }
 @keyframes coat-gone { to { opacity: 0; } }
+/* until the first photo has loaded (js/pages/home.js paintIntro) */
+.hero.intro .hero-photo img.on, .hero.intro .hero-text > * { opacity: 0; }
 /* The opening's italic word takes the craft's colour, as the coat does. */
 .hero[data-craft='lashes'] .display em { color: var(--lilac); }
 .hero[data-craft='brows'] .display em { color: var(--honey); }
