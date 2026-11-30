@@ -1,3 +1,4 @@
+import { inSentence } from '@blanche/shared';
 import { router } from 'expo-router';
 import { View } from 'react-native';
 
@@ -14,7 +15,7 @@ import { Txt } from './Txt';
  * online, so there is no price and no cart button; the page says to ask for it in the studio.
  */
 export function ProductCard({ product, width }: { product: BlancheProduct; width: number }) {
-  const { t, text } = useI18n();
+  const { t, text, locale } = useI18n();
   const craft = product.after?.[0];
   return (
     <View style={{ width }}>
@@ -27,7 +28,7 @@ export function ProductCard({ product, width }: { product: BlancheProduct; width
             </Txt>
             {craft ? (
               <Txt variant="caption" color={categoryColors(craft).ink} numberOfLines={1}>
-                {t('shop.goesWith', { craft: text(categoryById(craft).name) })}
+                {t('shop.goesWith', { craft: inSentence(text(categoryById(craft).name), locale) })}
               </Txt>
             ) : null}
           </View>

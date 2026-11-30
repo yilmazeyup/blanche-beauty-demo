@@ -71,7 +71,7 @@ export const STORIES: Story[] = [
           'Novità: laminazione coreana',
         ),
         body: t(
-          'Zachter gelift vanaf de wortel, voor een natuurlijke krul die zes tot acht weken blijft.',
+          'Zacht gelift vanaf de wortel, voor een natuurlijke krul die zes tot acht weken meegaat.',
           'Lifted gently from the root, for a natural curl that lasts six to eight weeks.',
           'رفع لطيف من الجذور لانحناءة طبيعية تدوم من ستة إلى ثمانية أسابيع.',
           'Rehaussés en douceur dès la racine, pour une courbe naturelle qui tient six à huit semaines.',
@@ -112,7 +112,7 @@ export const STORIES: Story[] = [
       },
       {
         photo: 'nails-color',
-        title: t('Glans voor weken', 'Shine for weeks', 'لمعان لأسابيع', 'De l’éclat pour des semaines', 'Glanz für Wochen', 'Brillantezza per settimane'),
+        title: t('Wekenlang glans', 'Shine for weeks', 'لمعان لأسابيع', 'De l’éclat pour des semaines', 'Glanz für Wochen', 'Brillantezza per settimane'),
         body: t(
           'Drie tot vier weken mooi, daarna plan je je volgende set in de app.',
           'Pretty for three to four weeks, then plan your next set in the app.',
@@ -133,7 +133,7 @@ export const STORIES: Story[] = [
         photo: 'nails-sparkle',
         title: same('Blanche’s Sparkle set'),
         body: t(
-          'Onze signature nail art: zachte nude met een vleugje glinster. € 15 extra op je BIAB.',
+          'Onze signature nail art: zachte nude met een vleugje glitter. € 15 extra op je BIAB.',
           'Our signature nail art: a soft nude with a touch of sparkle. € 15 on top of your BIAB.',
           'رسم الأظافر المميز لدينا: نود ناعم مع لمسة بريق. 15 يورو إضافية على BIAB.',
           'Notre nail art signature : un nude doux avec une touche de paillettes. 15 € en plus de ton BIAB.',

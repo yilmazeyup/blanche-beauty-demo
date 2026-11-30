@@ -60,7 +60,7 @@
   {
    "id": "brows",
    "name": {
-    "nl": "Wenkbrauwen",
+    "nl": "Brows",
     "en": "Brows",
     "ar": "الحواجب",
     "fr": "Sourcils",
@@ -96,7 +96,7 @@
     "it": "Una manicure russa: cuticole rimosse con cura, perché il BIAB aderisca alla perfezione."
    },
    {
-    "nl": "BIAB opbouwen, kleur of nail art erop en uitharden onder de lamp. Afronden met nagelolie.",
+    "nl": "BIAB opbouwen, kleur of nail art erop en uitharden onder de lamp. Afwerken met nagelolie.",
     "en": "BIAB built up, colour or nail art on top, cured under the lamp. Finished with cuticle oil.",
     "ar": "بناء BIAB ثم اللون أو الرسم والتجفيف تحت المصباح، وأخيرًا زيت الأظافر.",
     "fr": "Construction du BIAB, couleur ou nail art, séchage sous la lampe. Finition à l’huile.",
@@ -122,7 +122,7 @@
     "it": "Ti rilassi a occhi chiusi mentre le lozioni sollevano le ciglia dalla radice."
    },
    {
-    "nl": "Eventueel verven, dan een voedende serum en samen kijken in de spiegel.",
+    "nl": "Eventueel verven, dan een voedend serum en samen in de spiegel kijken.",
     "en": "A tint if you like, then a nourishing serum and a look in the mirror together.",
     "ar": "صبغ إن رغبت، ثم سيروم مغذٍّ ونظرة معًا في المرآة.",
     "fr": "Une teinture si tu veux, puis un sérum nourrissant et on admire ensemble.",
@@ -132,7 +132,7 @@
   ],
   "brows": [
    {
-    "nl": "We meten je brows af op je gezicht en kiezen samen de vorm.",
+    "nl": "We meten je brows uit op je gezicht en kiezen samen de vorm.",
     "en": "We map your brows to your face and choose the shape together.",
     "ar": "نقيس الحواجب على ملامح وجهك ونختار الشكل معًا.",
     "fr": "On dessine tes sourcils selon ton visage et on choisit la forme ensemble.",
@@ -148,7 +148,7 @@
     "it": "I peli prendono una nuova direzione e vengono fissati."
    },
    {
-    "nl": "Epileren en bijknippen in model, en afronden met een voedende serum.",
+    "nl": "Epileren en bijknippen in model, en afwerken met een voedend serum.",
     "en": "Tweezed and trimmed into shape, finished with a nourishing serum.",
     "ar": "نتف وقص للتشكيل ثم سيروم مغذٍّ.",
     "fr": "Pince et taille pour la forme, finition avec un sérum nourrissant.",
@@ -168,7 +168,7 @@
     "it": "Massaggia l’olio sulle cuticole ogni sera."
    },
    {
-    "nl": "Draag handschoenen bij schoonmaken en afwassen.",
+    "nl": "Draag handschoenen bij het schoonmaken en afwassen.",
     "en": "Wear gloves for cleaning and washing up.",
     "ar": "ارتدي قفازات عند التنظيف وغسل الأطباق.",
     "fr": "Porte des gants pour le ménage et la vaisselle.",

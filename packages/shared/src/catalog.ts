@@ -85,7 +85,7 @@ export const CATEGORIES: Category[] = [
   },
   {
     id: 'brows',
-    name: t('Wenkbrauwen', 'Brows', 'الحواجب', 'Sourcils', 'Augenbrauen', 'Sopracciglia'),
+    name: t('Brows', 'Brows', 'الحواجب', 'Sourcils', 'Augenbrauen', 'Sopracciglia'),
     tagline: t(
       'Lamination & shaping',
       'Lamination & shaping',
@@ -150,7 +150,7 @@ export const SERVICES: Service[] = [
     category: 'nails',
     name: t('BIAB + gelkleur', 'BIAB + gel colour', 'BIAB + لون جل', 'BIAB + couleur gel', 'BIAB + Gel-Farbe', 'BIAB + colore gel'),
     short: t(
-      'Russische manicure, BIAB en een gellak in de kleur van je keuze. Van True Red tot Peony.',
+      'Russische manicure, BIAB en een gelkleur naar keuze. Van True Red tot Peony.',
       'Russian manicure, BIAB and a gel polish in the colour of your choice. From True Red to Peony.',
       'مانيكير روسي وBIAB وطلاء جل باللون الذي تختارينه، من True Red إلى Peony.',
       'Manucure russe, BIAB et un vernis gel dans la couleur de ton choix. De True Red à Peony.',
@@ -204,7 +204,7 @@ export const SERVICES: Service[] = [
     category: 'nails',
     name: t('BIAB teennagels · nude', 'BIAB toenails · nude', 'BIAB لأظافر القدمين · نود', 'BIAB orteils · nude', 'BIAB Fußnägel · Nude', 'BIAB piedi · nude'),
     short: t(
-      'BIAB op je teennagels voor mooie, sterke nagels in sandalenweer. Cosmetisch, zonder eelt- of nagelzorg.',
+      'BIAB op je teennagels voor mooie, sterke nagels in sandalenweer. Puur cosmetisch: geen eeltverwijdering of medische voetzorg.',
       'BIAB on your toenails for pretty, strong nails in sandal season. Cosmetic only, no callus or nail care.',
       'BIAB لأظافر القدمين لأظافر جميلة وقوية في موسم الصنادل. تجميلي فقط دون علاج الجلد القاسي.',
       'Du BIAB sur tes orteils pour des ongles beaux et solides en saison de sandales. Esthétique uniquement, sans soin des callosités.',
@@ -228,7 +228,7 @@ export const SERVICES: Service[] = [
       'BIAB piedi + french',
     ),
     short: t(
-      'Je teennagels in BIAB met een strakke French tip. Cosmetisch, zonder eelt- of nagelzorg.',
+      'Je teennagels in BIAB met een strakke French tip. Puur cosmetisch: geen eeltverwijdering of medische voetzorg.',
       'Your toenails in BIAB with a crisp French tip. Cosmetic only, no callus or nail care.',
       'أظافر القدمين بـ BIAB مع أطراف فرنسية أنيقة. تجميلي فقط.',
       'Tes orteils en BIAB avec une french impeccable. Esthétique uniquement.',
@@ -272,7 +272,7 @@ export const SERVICES: Service[] = [
       'Laminazione coreana + tinta',
     ),
     short: t(
-      'De Korean lash lift met een tint erbij: donkerder tot in de puntjes, dus nog meer effect.',
+      'De Korean lash lift, met je wimpers meteen geverfd: donkerder tot in de puntjes, dus nog meer effect.',
       'The Korean lash lift with a tint: darker right to the tips, so even more effect.',
       'رفع الرموش الكوري مع الصبغ: أغمق حتى الأطراف لتأثير أكبر.',
       'Le rehaussement coréen avec teinture : plus foncés jusqu’aux pointes, encore plus d’effet.',
@@ -349,7 +349,7 @@ export const SERVICES: Service[] = [
       'Laminazione sopracciglia + ciglia coreana',
     ),
     short: t(
-      'Brows en lashes in één afspraak: wakker worden met een fresh face.',
+      'Brows en wimpers in één afspraak: wakker worden met een fresh face.',
       'Brows and lashes in one appointment: wake up with a fresh face.',
       'الحواجب والرموش في موعد واحد: استيقظي بوجه منتعش.',
       'Sourcils et cils en un rendez-vous : un visage frais au réveil.',

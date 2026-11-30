@@ -81,7 +81,7 @@ export const REVIEWS: Review[] = [
     name: 'Yasmina K.',
     service: 'brow-lamination',
     text: t(
-      'Super mooie brow lamination. Ze luistert echt naar wat je wilt voordat ze begint.',
+      'Supermooie brow lamination. Ze luistert echt naar wat je wilt voordat ze begint.',
       'Gorgeous brow lamination. She really listens to what you want before she starts.',
       'تثبيت حواجب رائع. تستمع فعلًا لما تريدينه قبل أن تبدأ.',
       'Une brow lamination superbe. Elle écoute vraiment ce que tu veux avant de commencer.',

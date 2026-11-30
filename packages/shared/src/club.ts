@@ -57,7 +57,7 @@ export const TIERS: Tier[] = [
     from: 900,
     perks: [
       t(
-        'Elke vijfde BIAB gratis nail art',
+        'Gratis nail art bij elke vijfde BIAB',
         'Free nail art with every fifth BIAB',
         'رسم أظافر مجاني مع كل BIAB خامس',
         'Nail art offert à chaque cinquième BIAB',

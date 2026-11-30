@@ -14,7 +14,7 @@ const NL = (b) => `
   <h2>Hoe lang</h2>
   <p>Zolang je account bestaat. In Mijn Blanche kun je je account zelf verwijderen; afspraken en bestellingen die al bevestigd zijn, bewaart de studio zolang de wet dat vraagt (voor de boekhouding zeven jaar).</p>
   <h2>Camera</h2>
-  <p>Bij “Live op je hand” gebruikt de site je camera alleen als je hem zelf aanzet. Je hand wordt op je eigen toestel herkend (met MediaPipe van Google, dat deze site zelf aanbiedt); het camerabeeld wordt niet opgeslagen en gaat nergens heen, ook niet naar Blanche, Huidly of Google. Een foto die je maakt blijft op je toestel, tot je hem zelf bewaart.</p>
+  <p>Bij “Live op je hand” gebruikt de site je camera alleen als je hem zelf aanzet. Je hand wordt op je eigen toestel herkend (met MediaPipe van Google, dat via deze site zelf wordt geladen); het camerabeeld wordt niet opgeslagen en gaat nergens heen, ook niet naar Blanche, Huidly of Google. Een foto die je maakt, blijft op je toestel en wordt alleen bewaard als je dat zelf doet.</p>
   <h2>Cookies</h2>
   <p>Deze site zet geen cookies en volgt je niet. In je browser bewaren we alleen je taal, je login en de looks die je hebt bewaard.</p>
   <h2>Je rechten</h2>

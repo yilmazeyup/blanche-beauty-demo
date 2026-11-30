@@ -26,7 +26,7 @@ export const SHOP = { shippingFee: 3.95, freeShippingFrom: 35, deliveryDays: 2 }
 const t = (nl: string, en: string, ar: string, fr: string, de: string, it: string): L10n => ({ nl, en, ar, fr, de, it });
 const gift = (amount: number): L10n =>
   t(
-    `Cadeaukaart € ${amount}`,
+    `Cadeaubon € ${amount}`,
     `Gift card €${amount}`,
     `بطاقة هدية ${amount} €`,
     `Carte cadeau ${amount} €`,

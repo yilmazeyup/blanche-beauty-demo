@@ -23,7 +23,7 @@ export const STEPS: Record<CategoryId, L10n[]> = {
       'Una manicure russa: cuticole rimosse con cura, perché il BIAB aderisca alla perfezione.',
     ),
     t(
-      'BIAB opbouwen, kleur of nail art erop en uitharden onder de lamp. Afronden met nagelolie.',
+      'BIAB opbouwen, kleur of nail art erop en uitharden onder de lamp. Afwerken met nagelolie.',
       'BIAB built up, colour or nail art on top, cured under the lamp. Finished with cuticle oil.',
       'بناء BIAB ثم اللون أو الرسم والتجفيف تحت المصباح، وأخيرًا زيت الأظافر.',
       'Construction du BIAB, couleur ou nail art, séchage sous la lampe. Finition à l’huile.',
@@ -49,7 +49,7 @@ export const STEPS: Record<CategoryId, L10n[]> = {
       'Ti rilassi a occhi chiusi mentre le lozioni sollevano le ciglia dalla radice.',
     ),
     t(
-      'Eventueel verven, dan een voedende serum en samen kijken in de spiegel.',
+      'Eventueel verven, dan een voedend serum en samen in de spiegel kijken.',
       'A tint if you like, then a nourishing serum and a look in the mirror together.',
       'صبغ إن رغبت، ثم سيروم مغذٍّ ونظرة معًا في المرآة.',
       'Une teinture si tu veux, puis un sérum nourrissant et on admire ensemble.',
@@ -75,7 +75,7 @@ export const STEPS: Record<CategoryId, L10n[]> = {
       'I peli prendono una nuova direzione e vengono fissati.',
     ),
     t(
-      'Epileren en bijknippen in model, en afronden met een voedende serum.',
+      'Epileren en bijknippen in model, en afwerken met een voedend serum.',
       'Tweezed and trimmed into shape, finished with a nourishing serum.',
       'نتف وقص للتشكيل ثم سيروم مغذٍّ.',
       'Pince et taille pour la forme, finition avec un sérum nourrissant.',
@@ -97,7 +97,7 @@ export const AFTERCARE: Record<CategoryId, L10n[]> = {
       'Massaggia l’olio sulle cuticole ogni sera.',
     ),
     t(
-      'Draag handschoenen bij schoonmaken en afwassen.',
+      'Draag handschoenen bij het schoonmaken en afwassen.',
       'Wear gloves for cleaning and washing up.',
       'ارتدي قفازات عند التنظيف وغسل الأطباق.',
       'Porte des gants pour le ménage et la vaisselle.',

@@ -109,7 +109,9 @@ function Detail({ service }: { service: Service }) {
         </Txt>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           <Tag label={t('common.minutes', { n: service.minutes })} icon="clock" />
-          <Tag label={t('service.lasts', { time: text(service.lasts) })} icon="sparkle" bg={colors.soft} color={colors.ink} />
+          {text(service.lasts) === '—' ? null : (
+            <Tag label={t('service.lasts', { time: text(service.lasts) })} icon="sparkle" bg={colors.soft} color={colors.ink} />
+          )}
           {service.refill ? <Tag label={t('service.refillAfter', { days: service.refill.days })} icon="refresh" /> : null}
         </View>
       </View>

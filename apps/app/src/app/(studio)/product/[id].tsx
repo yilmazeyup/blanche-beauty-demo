@@ -1,3 +1,4 @@
+import { inSentence } from '@blanche/shared';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -27,7 +28,7 @@ function ProductDetail({ product }: { product: BlancheProduct }) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const { wide } = useLayout();
-  const { t, text } = useI18n();
+  const { t, text, locale } = useI18n();
   const craft = product.after?.[0];
 
   const footer = (
@@ -55,7 +56,7 @@ function ProductDetail({ product }: { product: BlancheProduct }) {
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           <Tag label={t('shop.recommended')} icon="sparkle" bg={theme.c.blush} color={theme.c.primary} />
           {product.after?.map((c) => (
-            <Tag key={c} label={t('shop.goesWith', { craft: text(categoryById(c).name) })} bg={categoryColors(c).soft} color={categoryColors(c).ink} />
+            <Tag key={c} label={t('shop.goesWith', { craft: inSentence(text(categoryById(c).name), locale) })} bg={categoryColors(c).soft} color={categoryColors(c).ink} />
           ))}
         </View>
         <Txt variant="display">{text(product.name)}</Txt>

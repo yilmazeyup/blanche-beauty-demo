@@ -89,7 +89,7 @@
   {
    "id": "brows",
    "name": {
-    "nl": "Wenkbrauwen",
+    "nl": "Brows",
     "en": "Brows",
     "ar": "الحواجب",
     "fr": "Sourcils",
@@ -167,7 +167,7 @@
     "tr": "BIAB + jel renk"
    },
    "description": {
-    "nl": "Russische manicure, BIAB en een gellak in de kleur van je keuze. Van True Red tot Peony.",
+    "nl": "Russische manicure, BIAB en een gelkleur naar keuze. Van True Red tot Peony.",
     "en": "Russian manicure, BIAB and a gel polish in the colour of your choice. From True Red to Peony.",
     "ar": "مانيكير روسي وBIAB وطلاء جل باللون الذي تختارينه، من True Red إلى Peony.",
     "fr": "Manucure russe, BIAB et un vernis gel dans la couleur de ton choix. De True Red à Peony.",
@@ -299,7 +299,7 @@
     "tr": "Ayak tırnaklarına BIAB · nude"
    },
    "description": {
-    "nl": "BIAB op je teennagels voor mooie, sterke nagels in sandalenweer. Cosmetisch, zonder eelt- of nagelzorg.",
+    "nl": "BIAB op je teennagels voor mooie, sterke nagels in sandalenweer. Puur cosmetisch: geen eeltverwijdering of medische voetzorg.",
     "en": "BIAB on your toenails for pretty, strong nails in sandal season. Cosmetic only, no callus or nail care.",
     "ar": "BIAB لأظافر القدمين لأظافر جميلة وقوية في موسم الصنادل. تجميلي فقط دون علاج الجلد القاسي.",
     "fr": "Du BIAB sur tes orteils pour des ongles beaux et solides en saison de sandales. Esthétique uniquement, sans soin des callosités.",
@@ -339,7 +339,7 @@
     "tr": "Ayak tırnaklarına BIAB + French"
    },
    "description": {
-    "nl": "Je teennagels in BIAB met een strakke French tip. Cosmetisch, zonder eelt- of nagelzorg.",
+    "nl": "Je teennagels in BIAB met een strakke French tip. Puur cosmetisch: geen eeltverwijdering of medische voetzorg.",
     "en": "Your toenails in BIAB with a crisp French tip. Cosmetic only, no callus or nail care.",
     "ar": "أظافر القدمين بـ BIAB مع أطراف فرنسية أنيقة. تجميلي فقط.",
     "fr": "Tes orteils en BIAB avec une french impeccable. Esthétique uniquement.",
@@ -422,7 +422,7 @@
     "tr": "Korean lash lift + boya"
    },
    "description": {
-    "nl": "De Korean lash lift met een tint erbij: donkerder tot in de puntjes, dus nog meer effect.",
+    "nl": "De Korean lash lift, met je wimpers meteen geverfd: donkerder tot in de puntjes, dus nog meer effect.",
     "en": "The Korean lash lift with a tint: darker right to the tips, so even more effect.",
     "ar": "رفع الرموش الكوري مع الصبغ: أغمق حتى الأطراف لتأثير أكبر.",
     "fr": "Le rehaussement coréen avec teinture : plus foncés jusqu’aux pointes, encore plus d’effet.",
