@@ -66,8 +66,11 @@
   transition: none;
   -webkit-mask: url('../img/coat.svg') 0 0 / 2400% 100% no-repeat;
   mask: url('../img/coat.svg') 0 0 / 2400% 100% no-repeat;
-  animation: coat-on 0.9s 0.18s steps(23) both, zoom 7s ease-out both;
+  animation: coat-on 0.9s 0.18s steps(23) both, zoom 7s ease-out both, settle 1.5s 0.18s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
+.hero.swap .hero-photo img.was { animation: soften 1.1s ease both; }
+@keyframes settle { from { scale: 1.14; } }
+@keyframes soften { to { filter: blur(10px); scale: 1.04; } }
 @keyframes coat-gone { to { opacity: 0; } }
 /* until the first photo has loaded (js/pages/home.js paintIntro) */
 .hero.intro .hero-photo img.on, .hero.intro .hero-text > * { opacity: 0; }
@@ -77,6 +80,25 @@
 .coat-cherry { background: var(--cherry); }
 .coat-lilac { background: var(--lilac); }
 .coat-honey { background: var(--honey); }
+
+/* ── The header: a swipe of polish under the page you are on ── */
+
+.top-nav a, .top-nav a:hover, .top-nav a[aria-current] { position: relative; border-color: transparent; }
+.top-nav a::after {
+  content: '';
+  position: absolute;
+  inset-inline: -8%;
+  bottom: -3px;
+  height: 8px;
+  background: var(--cherry);
+  -webkit-mask: url('../img/swipe.svg') center / 100% 100% no-repeat;
+  mask: url('../img/swipe.svg') center / 100% 100% no-repeat;
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path 0.45s var(--brush);
+  pointer-events: none;
+}
+[dir='rtl'] .top-nav a::after { transform: scaleX(-1); }
+.top-nav a:hover::after, .top-nav a:focus-visible::after, .top-nav a[aria-current]::after { clip-path: inset(0); }
 
 /* ── Titles: a swipe of polish under the italic word ────────────────── */
 
@@ -156,6 +178,38 @@
 .craft-n + .craft-name { margin-top: 6px; }
 /* the chapter's short text only where there is room for it */
 .craft-lede { display: none; }
+
+/* ── A word with the polish wall inside it ── */
+
+.word-band { margin-top: clamp(64px, 8vw, 128px); padding: clamp(18px, 2.4vw, 40px) var(--gutter) clamp(26px, 3.4vw, 56px); background: var(--ink); overflow: hidden; }
+.word-band + .studio-band { margin-top: 0; }
+.photo-word {
+  margin: 0;
+  width: max-content;
+  margin-inline: auto;
+  font: 400 italic 100px / 0.9 var(--serif);
+  letter-spacing: -0.02em;
+  text-align: center;
+  white-space: nowrap;
+  color: #fff;
+  padding: 0.04em 0.06em 0.16em;
+}
+@supports (background-clip: text) or (-webkit-background-clip: text) {
+  .photo-word {
+    background: url('../img/polish-wall.webp') 50% 40% / 100% auto no-repeat;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+}
+/* the shelves pass through the letters as the page scrolls */
+@supports (animation-timeline: view()) {
+  .photo-word { animation: word-drift linear both; animation-timeline: view(); }
+}
+@keyframes word-drift {
+  from { background-position: 50% 10%; background-size: 112% auto; }
+  to { background-position: 50% 80%; background-size: 96% auto; }
+}
 
 /* ── Rows of photos: painted on one after the other ──────────────────── */
 
@@ -280,6 +334,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .craft { animation: none !important; }
+  .photo-word { animation: none; }
+  .top-nav a::after { transition: none; }
   .look[data-reveal] .look-photo, .insta a[data-reveal] { -webkit-mask: none; mask: none; animation: none; }
   .look[data-reveal]:not(.in) .look-text { opacity: 1; }
   .craft-photo img, .look-photo img, .detail-photo img, .more-card img, .insta img, .flow-done figure img { animation: none; }

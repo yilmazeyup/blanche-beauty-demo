@@ -89,6 +89,21 @@ function crafts() {
     </section>`;
 }
 
+/** A chapter opener: one word across the page, the studio's polish wall seen through its letters. */
+function word() {
+  return `<section class="word-band" aria-hidden="true"><p class="photo-word" data-fit>${esc(S('colourWord'))}</p></section>`;
+}
+
+/** The word fills the band's width, whatever its length in the visitor's language. */
+function fitWords(main) {
+  for (const el of main.querySelectorAll('[data-fit]')) {
+    el.style.fontSize = '100px';
+    const band = el.parentElement;
+    const room = band.clientWidth - parseFloat(getComputedStyle(band).paddingLeft) * 2;
+    el.style.fontSize = `${Math.min((100 * room * 0.96) / Math.max(1, el.scrollWidth), innerHeight * 0.62).toFixed(1)}px`;
+  }
+}
+
 function shades() {
   return `
     <section class="band studio-band" id="kleurstudio">
@@ -330,10 +345,13 @@ function paintIntro(h) {
 export function start() {
   const main = $('#main');
   listen(main);
+  addEventListener('resize', () => fitWords(main), { passive: true });
+  document.fonts?.ready.then(() => fitWords(main));
   let intro = !document.referrer.startsWith(link('')) && !matchMedia('(prefers-reduced-motion: reduce)').matches;
   onUpdate(() => {
-    main.innerHTML = [hero(), facts(), crafts(), shades(), looks(), moment(), club(), gift(), app(), insta(), visit()].join('');
+    main.innerHTML = [hero(), facts(), crafts(), word(), shades(), looks(), moment(), club(), gift(), app(), insta(), visit()].join('');
     mount(main);
+    fitWords(main);
     reveal(main);
     if (intro) paintIntro($('.hero', main));
     intro = false;
