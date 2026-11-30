@@ -304,4 +304,5 @@ export const en: Messages = {
   'footer.team': 'Everything on this screen comes from Huidly. You are signed in: you see the full details and can answer.',
   'gift.pickupPlain': 'pick up at the studio',
   'gift.postPlain': 'by post',
+  'kpi.bookedSubPlain': 'via site and app',
 };

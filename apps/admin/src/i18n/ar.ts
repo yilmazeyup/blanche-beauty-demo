@@ -304,4 +304,5 @@ export const ar: Messages = {
   'footer.team': 'كل ما في هذه الشاشة يأتي من Huidly. أنتِ مسجّلة الدخول: ترين التفاصيل كاملة ويمكنك الرد.',
   'gift.pickupPlain': 'الاستلام من الاستوديو',
   'gift.postPlain': 'بالبريد',
+  'kpi.bookedSubPlain': 'عبر الموقع والتطبيق',
 };

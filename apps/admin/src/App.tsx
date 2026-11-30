@@ -70,7 +70,9 @@ function Panel() {
 
   // Booked through the site and the app for the day on show, against the same weekday in the four weeks before.
   const booked = bookedOn(viewDay, all, hy.orders);
-  const usual = [7, 14, 21, 28].reduce((sum, d) => sum + bookedOn(addDays(viewDay, -d), all, hy.orders), 0) / 4;
+  const past = [7, 14, 21, 28].map((d) => bookedOn(addDays(viewDay, -d), all, hy.orders));
+  // Compared only once there is something to compare with: at least three of those four days had bookings.
+  const usual = past.filter((v) => v > 0).length >= 3 ? past.reduce((sum, v) => sum + v, 0) / past.length : 0;
   const history = Array.from({ length: 12 }, (_, i) => bookedOn(addDays(viewDay, i - 12), all, hy.orders));
   const visits = all.filter((a) => sameDay(a.start, viewDay));
   const running = today ? appts.filter((a) => phaseOf(a, now) === 'now').length : 0;
@@ -157,7 +159,7 @@ function Panel() {
           tone="cherry"
           label={t('kpi.booked')}
           value={<CountUp value={booked} format={eur} />}
-          sub={t('kpi.bookedSub', { weekday: weekday(viewDay) })}
+          sub={usual > 0 ? t('kpi.bookedSub', { weekday: weekday(viewDay) }) : t('kpi.bookedSubPlain')}
           delta={usual > 0 ? booked / usual - 1 : undefined}
           chart={<Wave values={[...history, booked]} color={SHADES.cherry.ink} />}
         />

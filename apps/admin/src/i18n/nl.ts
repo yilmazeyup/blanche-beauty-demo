@@ -304,6 +304,7 @@ export const nl = {
   'footer.team': 'Alles in dit scherm komt uit Huidly. Je bent ingelogd: je ziet de volledige gegevens en kunt antwoorden.',
   'gift.pickupPlain': 'ophalen in de studio',
   'gift.postPlain': 'per post',
+  'kpi.bookedSubPlain': 'via site en app',
 };
 
 export type MessageKey = keyof typeof nl;

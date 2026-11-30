@@ -304,4 +304,5 @@ export const it: Messages = {
   'footer.team': 'Tutto ciò che vedi in questa schermata viene da Huidly. Hai effettuato l’accesso: vedi tutti i dettagli e puoi rispondere.',
   'gift.pickupPlain': 'ritiro in studio',
   'gift.postPlain': 'per posta',
+  'kpi.bookedSubPlain': 'tramite sito e app',
 };
