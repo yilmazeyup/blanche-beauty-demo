@@ -167,12 +167,16 @@
   .craft > .link { grid-row: 5; margin-bottom: clamp(8px, 1.6vh, 20px); }
   .craft .price-list a { padding: 15px 0; font-size: 18px; border-color: rgba(20, 17, 20, 0.12); }
   .craft .dots { border-color: rgba(20, 17, 20, 0.22); }
+  /* a chapter that steps back pales under a veil of the page's white; the card itself stays opaque, so the chapter
+     behind it never shows through its text */
+  .craft::after { content: ''; position: absolute; inset: 0; z-index: 2; border-radius: inherit; background: var(--paper); opacity: var(--fade); pointer-events: none; }
   @supports (timeline-scope: --a) and (animation-timeline: --a) {
     .craft:nth-child(1) { animation: tuck linear both; animation-timeline: --craft-2; animation-range: entry 10% entry 100%; }
     .craft:nth-child(2) { animation: tuck linear both; animation-timeline: --craft-3; animation-range: entry 10% entry 100%; }
   }
 }
-@keyframes tuck { to { transform: scale(0.94); opacity: 0.55; } }
+@property --fade { syntax: '<number>'; inherits: true; initial-value: 0; }
+@keyframes tuck { to { transform: scale(0.94); --fade: 0.45; } }
 
 .craft-n { margin: 22px 0 0; font: 400 italic 30px/1 var(--serif); color: var(--muted); }
 .craft-n + .craft-name { margin-top: 6px; }
