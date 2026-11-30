@@ -2,9 +2,9 @@
 
 The website, member app and admin panel of **Blanche Beauty**, the nails, lashes and brows studio in Nijmegen (Korean
 lash lifts also in Uden). They run on the studio's real data in Huidly, the program the studio works in: the menu and
-prices, accounts, booking requests and gift cards. The studio answers the requests in its own admin panel. Around that,
-the app and the panel keep their demo parts: a fictional team (Mila, Zoë, Nova) with its own day, Blanche Club, deals,
-passes, revenue and aftercare products, and no real payments.
+prices, accounts, booking requests and gift cards. The studio answers the requests in its own admin panel, which shows
+nothing but Huidly's data. The app keeps a few demo parts: Blanche Club, deals, passes and aftercare products, and no
+real payments.
 
 - Live demo: https://blanche.savastana.com/ (a start page with the website, the app and the admin panel side by side,
   in Dutch, English, Arabic, French, German and Italian)
@@ -46,9 +46,9 @@ pass with a QR code, a refill suggestion with the same stylist, a shade studio t
 swipeable inspiration and stories, Blanche Club points and rewards, deals and passes, aftercare products, gift cards
 and contact.
 
-**Admin panel:** the studio live in 3D (the stylists at their tables, clients in the chair and on the lash bed,
-payments flying to the desk), client cards with past sets, colours and notes, the agenda per stylist, refill
-reminders, the week's revenue, the shop and Instagram. "Speel de dag af" replays the day.
+**Admin panel:** the studio's own day from Huidly: Hawin in the 3D studio and the agenda with the appointments she
+confirmed, the live feed of requests and gift card orders, the open requests, refills, what was booked this week through
+the website and the app, and the gift card orders. "Speel de dag af" replays the day.
 
 The look is Blanche's own: white with the logo's black script, cherry for nails, lilac for lashes, honey for brows,
 Pinyon Script, Instrument Serif and Bricolage Grotesque.
@@ -58,20 +58,27 @@ Pinyon Script, Instrument Serif and Bricolage Grotesque.
 The treatments, prices, addresses and Nijmegen opening hours are Blanche's own (blanchebeauty.nl, checked on 28 November
 2026: Thursday now until 17:00), and so are the photos of their work; the other photos are stock photos. Requests and
 gift card orders from the website and the app are real: they reach the studio through Huidly, and the studio confirms or
-cancels them in the admin panel's "Aanvragen" (Huidly mails the client). Demo values: the stylists Mila, Zoë and Nova with
-their clients and day in the panel, Blanche Club, deals, passes, revenue and the aftercare products. Huidly assumes
-Friday for the lash lifts in Uden until the studio confirms its days there.
+cancels them in the admin panel's "Aanvragen" (Huidly mails the client). Demo values, in the app only: Blanche Club,
+deals, passes and the aftercare products. Huidly assumes Friday for the lash lifts in Uden until the studio confirms its
+days there.
 
 **App** (`apps/app`, `src/api.ts`): the menu from Huidly over the app's own data, sign-in with an e-mail code, booking
 requests (day, part of the day, extras, colour, look, deal and "your moment" in the note), the QR ticket once the studio
 confirms, Mijn with requests and gift card orders, and gift cards (`/cadeaukaart`). On the web the sign-in is kept under
 the website's keys; on a phone it stays in memory until `expo-secure-store` is added.
 
-**Admin panel** (`apps/admin`, `src/huidly/`): "Verbind met Huidly" with an e-mail code gives a team token (14 days).
-Then "Aanvragen" lists the online requests with their note split into extras, colour, look and moment; confirming picks
-an exact time for Hawin (`hawin-uden` in Uden). Confirmed requests join the demo day in the agenda and the 3D studio,
-new ones show in the live feed, and real gift card orders sit above the demo shop. Inside a frame (the start page's
-preview) the panel never connects. `?api=local` points the website, app and panel at a Huidly on this computer.
+**Admin panel** (`apps/admin`, `src/huidly/`) is the studio's own page on Huidly's data alone (since 30 November
+2026): no demo team, clients, shop or Instagram. For the presentation it opens without signing in. It reads Huidly's
+`GET paneel`, which gives every client only her first name and a key that stays the same for her.
+- **3D studio and agenda:** Hawin with the requests she confirmed (`hawin-uden` in Uden).
+- **Requests:** the open requests, with their note split into extras, colour, look and moment.
+- **Live feed, refills, the week's bookings via site and app, and the gift card orders** come from the same data
+  (`src/huidly/real.ts`). The panel says "booked", not turnover: walk-ins and phone bookings are not in Huidly.
+- **Answering:** confirming a request (an exact time) or moving a gift card order asks the team to sign in with an
+  e-mail code right there (team token, 14 days). That also shows the clients' contact details. An e-mail login for the
+  whole panel comes later.
+
+`?api=local` points the website, app and panel at a Huidly on this computer.
 
 ## Structure
 

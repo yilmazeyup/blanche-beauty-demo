@@ -1,9 +1,10 @@
 import { useState } from 'react';
 
+import { useHuidlyTeam } from '../huidly/client';
 import { moveOrder, useHuidly, type LiveOrder, type OrderStatus } from '../huidly/data';
 import { studioFace } from '../huidly/time';
 import { useI18n, type MessageKey } from '../i18n';
-import { Icon } from './Icon';
+import { SignInForm } from './Connect';
 import { useToast } from './ui';
 
 /** The steps of an order: picked up at the studio, or sent by post. */
@@ -27,9 +28,15 @@ export function GiftOrders() {
   const [busy, setBusy] = useState<string | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   const waiting = hy.orders.filter((o) => o.status === 'new').length;
+  const team = useHuidlyTeam();
+  const [signIn, setSignIn] = useState(false);
 
   const move = async (o: LiveOrder, status: OrderStatus) => {
     if (status === o.status) return;
+    if (!team) {
+      setSignIn(true);
+      return;
+    }
     if (status === 'cancelled' && !window.confirm(t('gift.cancelAsk', { number: o.number }))) return;
     setBusy(o.id);
     setFailed(null);
@@ -45,28 +52,35 @@ export function GiftOrders() {
 
   return (
     <div className="gift-live">
-      <div className="gift-live-head">
-        <span className="eyebrow">
-          <Icon name="gift" size={14} /> {t('gift.title')}
-        </span>
-        {waiting ? <span className="chip chip-new">{t('gift.waiting', { n: waiting })}</span> : null}
-      </div>
-      <p className="gift-live-sub">{t('gift.sub')}</p>
+      {waiting ? (
+        <div className="gift-live-head">
+          <span className="chip chip-new">{t('gift.waiting', { n: waiting })}</span>
+        </div>
+      ) : null}
+      {signIn && !team ? (
+        <div className="signin-inline">
+          <p>{t('gift.signIn')}</p>
+          <SignInForm onDone={() => setSignIn(false)} />
+        </div>
+      ) : null}
       {hy.status === 'loading' ? <p className="muted">{t('req.loading')}</p> : null}
       {hy.status === 'ready' && !hy.orders.length ? <p className="muted">{t('gift.empty')}</p> : null}
       {hy.orders.length ? (
         <ol className="gift-orders">
           {hy.orders.map((o) => {
             const at = studioFace(o.createdAt);
-            const city = o.delivery.method === 'pickup' ? (hy.catalog?.locations.find((l) => l.id === (o.delivery as { location: string }).location)?.city ?? (o.delivery as { location: string }).location) : o.delivery.address.city;
+            const city =
+              o.delivery.method === 'pickup'
+                ? (hy.catalog?.locations.find((l) => l.id === o.delivery.location)?.city ?? o.delivery.location ?? '')
+                : (o.delivery.address?.city ?? '');
             return (
               <li key={o.id} className={`gift-order status-${o.status}`}>
                 <div className="gift-main">
                   <b>
-                    <span dir="ltr">{o.number}</span> · {o.client.name || o.client.email}
+                    <span dir="ltr">{o.number}</span> · {o.client.name || o.client.email || '·'}
                   </b>
                   <span>
-                    {[...o.giftCards.map((g) => `${g.qty}× ${say(g.name, g.id)}${g.to ? ` · ${t('gift.for', { name: g.to })}` : ''}`), ...o.items.map((i) => `${i.qty}× ${say(i.name, i.product)}`)].join(', ')}
+                    {[...o.giftCards.map((g) => `${g.qty}× ${say(g.name, g.id)}${g.to ? ` · ${t('gift.for', { name: g.to })}` : ''}`), ...(o.items ?? []).map((i) => `${i.qty}× ${say(i.name, i.product)}`)].join(', ')}
                   </span>
                   {o.giftCards.some((g) => g.message) ? (
                     <q className="gift-message" dir="auto">
@@ -74,12 +88,16 @@ export function GiftOrders() {
                     </q>
                   ) : null}
                   <small>
-                    {dateShort(at)} {clock(at)} · {t(o.delivery.method === 'pickup' ? 'gift.pickup' : 'gift.post', { city })} ·{' '}
-                    {o.payment.status === 'paid' ? t('gift.paid') : t(o.payment.method === 'in-clinic' ? 'gift.payStudio' : 'gift.payRequest')}
-                    {' · '}
-                    <a href={`mailto:${o.client.email}`} dir="ltr">
-                      {o.client.email}
-                    </a>
+                    {dateShort(at)} {clock(at)} · {city ? t(o.delivery.method === 'pickup' ? 'gift.pickup' : 'gift.post', { city }) : t(o.delivery.method === 'pickup' ? 'gift.pickupPlain' : 'gift.postPlain')}
+                    {o.payment ? <> · {o.payment.status === 'paid' ? t('gift.paid') : t(o.payment.method === 'in-clinic' ? 'gift.payStudio' : 'gift.payRequest')}</> : null}
+                    {o.client.email ? (
+                      <>
+                        {' · '}
+                        <a href={`mailto:${o.client.email}`} dir="ltr">
+                          {o.client.email}
+                        </a>
+                      </>
+                    ) : null}
                     {o.client.phone ? (
                       <>
                         {' · '}

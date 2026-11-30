@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 
-import { HuidlyError } from '../huidly/client';
+import { HuidlyError, useHuidlyTeam } from '../huidly/client';
 import {
   answerRequest,
   minutesFor,
@@ -17,6 +17,7 @@ import {
 import { dayDate, studioFace, studioIso } from '../huidly/time';
 import { Accent, useI18n, type MessageKey } from '../i18n';
 import { photoUrl } from '../photos';
+import { SignInForm } from './Connect';
 import { Icon } from './Icon';
 import { Head, useToast } from './ui';
 
@@ -84,7 +85,10 @@ function RequestCard({ r, all, catalog, onAnswered }: { r: LiveRequest; all: Liv
   const i18n = useI18n();
   const { t, say, eurExact, clock, dateShort } = i18n;
   const toast = useToast();
-  const [mode, setMode] = useState<'view' | 'confirm' | 'cancel'>('view');
+  const [mode, setMode] = useState<'view' | 'confirm' | 'cancel' | 'signin'>('view');
+  // Looking needs no signing in; answering does, so a request is never changed by someone who only has the link.
+  const team = useHuidlyTeam();
+  const act = (next: 'confirm' | 'cancel') => setMode(team ? next : 'signin');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<MessageKey | null>(null);
 
@@ -98,7 +102,7 @@ function RequestCard({ r, all, catalog, onAnswered }: { r: LiveRequest; all: Liv
   const start = r.start ? studioFace(r.start) : null;
   const end = start ? new Date(start.getTime() + (r.minutes ?? minutesFor(r, catalog)) * 60000) : null;
   const upcoming = start ? start.getTime() > studioFace(new Date()).getTime() : true;
-  const client = r.client.name || r.client.email;
+  const client = r.client.name || r.client.email || '·';
   const first = client.split(/\s+/)[0];
 
   const send = async (body: Answer) => {
@@ -135,15 +139,19 @@ function RequestCard({ r, all, catalog, onAnswered }: { r: LiveRequest; all: Liv
           <b className="req-name" dir="auto">
             {client}
           </b>
-          <a href={`mailto:${r.client.email}`} dir="ltr">
-            <Icon name="mail" size={14} /> {r.client.email}
-          </a>
+          {r.client.email ? (
+            <a href={`mailto:${r.client.email}`} dir="ltr">
+              <Icon name="mail" size={14} /> {r.client.email}
+            </a>
+          ) : null}
           {r.client.phone ? (
             <a href={`tel:${r.client.phone.replace(/[^\d+]/g, '')}`} dir="ltr">
               <Icon name="phone" size={14} /> {r.client.phone}
             </a>
-          ) : (
+          ) : team ? (
             <span className="req-none">{t('req.noPhone')}</span>
+          ) : (
+            <span className="req-none">{t('req.contactAfterSignIn')}</span>
           )}
         </div>
         <div className="req-what">
@@ -208,18 +216,26 @@ function RequestCard({ r, all, catalog, onAnswered }: { r: LiveRequest; all: Liv
         </p>
       ) : null}
 
-      {mode === 'confirm' ? (
+      {mode === 'signin' && !team ? (
+        <div className="signin-inline">
+          <p>{t('req.signIn')}</p>
+          <SignInForm onDone={() => setMode('view')} />
+          <button className="btn btn-soft btn-sm" type="button" onClick={() => setMode('view')}>
+            {t('req.back')}
+          </button>
+        </div>
+      ) : mode === 'confirm' ? (
         <ConfirmForm r={r} all={all} catalog={catalog} specialist={specialist.name} place={place} busy={busy} onSend={send} onBack={() => setMode('view')} />
       ) : mode === 'cancel' ? (
         <CancelForm busy={busy} onSend={send} onBack={() => setMode('view')} />
       ) : r.status === 'requested' || (r.status === 'confirmed' && upcoming) ? (
         <div className="req-actions">
           {r.status === 'requested' ? (
-            <button className="btn btn-primary btn-sm" onClick={() => setMode('confirm')}>
+            <button className="btn btn-primary btn-sm" onClick={() => act('confirm')}>
               <Icon name="check" size={15} /> {t('req.confirm')}
             </button>
           ) : null}
-          <button className="btn btn-soft btn-sm" onClick={() => setMode('cancel')}>
+          <button className="btn btn-soft btn-sm" onClick={() => act('cancel')}>
             <Icon name="close" size={15} /> {t('req.cancel')}
           </button>
         </div>

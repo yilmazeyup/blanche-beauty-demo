@@ -66,12 +66,20 @@ export function HuidlyButton() {
         <Icon name="link" size={15} />
         <span className="hy-label">{t('hy.connect')}</span>
       </button>
-      {open ? <ConnectForm onDone={() => setOpen(false)} /> : null}
+      {open ? (
+        <div className="hy-pop" id="hy-pop" role="dialog" aria-label={t('hy.connect')}>
+          <SignInForm onDone={() => setOpen(false)} />
+        </div>
+      ) : null}
     </div>
   );
 }
 
-function ConnectForm({ onDone }: { onDone: () => void }) {
+/**
+ * Signing in for the team: the e-mail address at Huidly, then the six-digit code Huidly mails. The panel shows it where
+ * the team needs it (answering a request, moving a gift card order); looking needs no signing in.
+ */
+export function SignInForm({ onDone }: { onDone: () => void }) {
   const { t, locale } = useI18n();
   const toast = useToast();
   const [step, setStep] = useState<'email' | 'code'>('email');
@@ -105,7 +113,7 @@ function ConnectForm({ onDone }: { onDone: () => void }) {
   };
 
   return (
-    <div className="hy-pop" id="hy-pop" role="dialog" aria-label={t('hy.connect')}>
+    <div className="hy-signin">
       <p className="hy-pop-title">{t('hy.connect')}</p>
       <p className="hy-pop-help">{t('hy.help')}</p>
       <form className="hy-form" onSubmit={submit}>

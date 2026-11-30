@@ -141,7 +141,7 @@ export function RealClientCard({ appt, request: r, onClose }: { appt: Appt; requ
   useEffect(() => closeButton.current?.focus({ preventScroll: true }), []);
   const note = readNote(r.note, catalog);
   const asked = studioFace(r.createdAt);
-  const name = r.client.name || r.client.email;
+  const name = r.client.name || r.client.email || '·';
   return (
     <aside className={`client-card is-real craft-${CRAFT_CLASS[appt.service.category]}`} role="dialog" aria-label={name}>
       <button ref={closeButton} className="card-close" onClick={onClose} aria-label={t('card.close')}>
@@ -177,9 +177,13 @@ export function RealClientCard({ appt, request: r, onClose }: { appt: Appt; requ
 
       <div className="real-contact">
         <span className="eyebrow">{t('card.contact')}</span>
-        <a href={`mailto:${r.client.email}`} dir="ltr">
-          <Icon name="mail" size={14} /> {r.client.email}
-        </a>
+        {r.client.email ? (
+          <a href={`mailto:${r.client.email}`} dir="ltr">
+            <Icon name="mail" size={14} /> {r.client.email}
+          </a>
+        ) : (
+          <span className="req-none">{t('req.contactAfterSignIn')}</span>
+        )}
         {r.client.phone ? (
           <a href={`tel:${r.client.phone.replace(/[^\d+]/g, '')}`} dir="ltr">
             <Icon name="phone" size={14} /> {r.client.phone}

@@ -4,13 +4,17 @@ import { useEffect, useSyncExternalStore } from 'react';
 import { currentTeam, jsonInit, onTeam, publicCall, teamCall } from './client';
 import { minutesOf, studioFace, timeOf } from './time';
 
-// What Huidly holds for Blanche, as this admin reads it with the team's connection (./client.ts): the online requests for
-// an appointment (`GET beheer/requests`), the gift card orders (`GET beheer/orders`) and the catalogue. One copy for every
-// part of the panel: the Aanvragen panel, the agenda, the 3D studio, the live feed and the shop all read it. Loaded when
-// the team connects and again every 30 seconds while the panel is open; an answer the team gives here updates it at once.
+// What Huidly holds for Blanche: the online requests for an appointment, the gift card orders and the catalogue. One copy
+// for every part of the panel: the Aanvragen panel, the agenda, the 3D studio, the live feed, the week and the gift cards
+// all read it. The panel opens straight on the studio's page without signing in (user, 30 Nov 2026): then it reads
+// `GET paneel`, where every client has only her first name and a key that stays the same for her. Once the team has
+// signed in with a code by e-mail (./client.ts), it reads `beheer/requests` and `beheer/orders` with the full details
+// and can answer. Loaded at once, every 30 seconds while the panel is open and when the tab comes back; an answer the
+// team gives here updates it at once.
 
 export type Part = 'morning' | 'afternoon' | 'evening';
-export type Person = { name: string; email: string; phone: string };
+/** Without signing in only `name` (the first name) and `key`; signed in, the e-mail address and phone too. */
+export type Person = { name: string | null; key?: string | null; email?: string; phone?: string };
 
 export type LiveRequest = {
   id: string;
@@ -42,15 +46,16 @@ export type LiveOrder = {
   number: string;
   status: OrderStatus;
   channel: 'site' | 'app';
-  items: { product: string; name: L10n | null; qty: number; price: number; total: number }[];
-  giftCards: { id: string; name: L10n; qty: number; price: number; value: number; to: string; message: string }[];
-  delivery: { method: 'pickup'; location: string } | { method: 'post'; address: { name: string; street: string; postcode: string; city: string; country: string } };
+  items?: { product: string; name: L10n | null; qty: number; price: number; total: number }[];
+  giftCards: { id: string; name: L10n; qty: number; price: number; value: number; to?: string; message?: string }[];
+  /** Without signing in only the method. */
+  delivery: { method: 'pickup' | 'post'; location?: string; address?: { name: string; street: string; postcode: string; city: string; country: string } };
   subtotal: number;
   shipping: number;
   total: number;
-  payment: { method: 'in-clinic' | 'payment-request'; status: 'open' | 'paid' };
-  track: string | null;
-  note: string;
+  payment?: { method: 'in-clinic' | 'payment-request'; status: 'open' | 'paid' };
+  track?: string | null;
+  note?: string;
   createdAt: string;
   updatedAt?: string;
   client: Person;
@@ -61,14 +66,14 @@ type Hours = { open: string; close: string } | null;
 /** The part of `GET /catalog` this admin uses. */
 export type Catalog = {
   locations: { id: string; city: string; hours: Record<string, Hours> }[];
-  treatments: { id: string; category: string; name: L10n; minutes: number; priceFrom: number; locations: string[]; addOns?: string[] }[];
+  treatments: { id: string; category: string; name: L10n; minutes: number; priceFrom: number; locations: string[]; addOns?: string[]; refillDays?: number }[];
   addOns: { id: string; name: L10n; price: number; minutes: number; from?: boolean }[];
   specialists: { id: string; name: string; locationId: string; categories: string[] }[];
   dayParts: { id: Part; from: string; to: string }[];
 };
 
 export type HuidlyState = {
-  status: 'off' | 'loading' | 'ready' | 'error';
+  status: 'loading' | 'ready' | 'error';
   requests: LiveRequest[];
   orders: LiveOrder[];
   catalog: Catalog | null;
@@ -76,9 +81,8 @@ export type HuidlyState = {
 
 // ── One copy for the whole panel ──────────────────────────────────────────
 
-const OFF: HuidlyState = { status: 'off', requests: [], orders: [], catalog: null };
 let catalog: Catalog | null = null;
-let state: HuidlyState = currentTeam() ? { ...OFF, status: 'loading' } : OFF;
+let state: HuidlyState = { status: 'loading', requests: [], orders: [], catalog: null };
 /** Raised on every change made here and on every new connection: a load that started before it is thrown away. */
 let version = 0;
 let loading: { run: Promise<void>; version: number } | null = null;
@@ -90,18 +94,20 @@ const set = (next: HuidlyState) => {
 };
 
 function load(): Promise<void> {
-  if (!currentTeam()) return Promise.resolve();
   if (loading && loading.version === version) return loading.run;
   const v = version;
   const run = (async () => {
     try {
-      const [requests, orders] = await Promise.all([teamCall<{ requests: LiveRequest[] }>('/requests'), teamCall<{ orders: LiveOrder[] }>('/orders')]);
+      const signedIn = currentTeam() !== null;
+      const [requests, orders] = signedIn
+        ? await Promise.all([teamCall<{ requests: LiveRequest[] }>('/requests'), teamCall<{ orders: LiveOrder[] }>('/orders')]).then(([r, o]) => [r.requests, o.orders] as const)
+        : await publicCall<{ requests: LiveRequest[]; orders: LiveOrder[] }>('/paneel').then((p) => [p.requests, p.orders] as const);
       if (!catalog) catalog = await publicCall<Catalog>('/catalog').catch(() => null);
-      if (v !== version || !currentTeam()) return;
-      set({ status: 'ready', requests: requests.requests, orders: orders.orders, catalog });
+      if (v !== version) return;
+      set({ status: 'ready', requests, orders, catalog });
     } catch {
       // Keep showing what Huidly gave last; without it, say Huidly cannot be reached.
-      if (v === version && currentTeam() && state.status !== 'ready') set({ ...state, status: 'error' });
+      if (v === version && state.status !== 'ready') set({ ...state, status: 'error' });
     }
   })();
   loading = { run, version: v };
@@ -117,8 +123,8 @@ onTeam(() => {
   if (key === teamKey) return;
   teamKey = key;
   version += 1;
-  set(key ? { status: 'loading', requests: [], orders: [], catalog } : OFF);
-  if (key && users > 0) void load();
+  set({ status: 'loading', requests: [], orders: [], catalog });
+  if (users > 0) void load();
 });
 
 // Loads while some part of the panel shows the data: at once, every 30 seconds and when the tab comes back into view.
@@ -150,7 +156,7 @@ const subscribe = (listener: () => void) => {
   };
 };
 
-/** Blanche's requests, gift card orders and catalogue from Huidly; `off` while the team is not connected. */
+/** Blanche's requests, gift card orders and catalogue from Huidly, with or without the team signed in. */
 export function useHuidly(): HuidlyState {
   const snapshot = useSyncExternalStore(subscribe, () => state);
   useEffect(watch, []);
@@ -289,8 +295,8 @@ export function readNote(note: string, c: Catalog | null): NoteParts {
 }
 
 /** "Lisa de Vries" → "Lisa de V.", as the panel shows clients; the full name stays in the Aanvragen panel. */
-export function shortName(r: LiveRequest): string {
-  const parts = (r.client.name || r.client.email.split('@')[0]).trim().split(/\s+/);
+export function shortName(r: { client: Person }): string {
+  const parts = (r.client.name || r.client.email?.split('@')[0] || '·').trim().split(/\s+/);
   if (parts.length < 2) return parts[0] ?? '';
   const rest = parts.slice(1);
   return [parts[0], ...rest.map((w, i) => (i === rest.length - 1 ? `${w[0].toUpperCase()}.` : w.toLowerCase()))].join(' ');

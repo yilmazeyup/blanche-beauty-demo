@@ -12,7 +12,6 @@ import {
   type CategoryId,
   type Service,
   type ServiceId,
-  type Stylist,
   type Tier,
 } from '@blanche/shared';
 
@@ -99,7 +98,7 @@ export function clientFile(appt: Appt): ClientFile {
 }
 
 /** A client whose BIAB is growing out and who has not booked the next one yet. */
-export type DueClient = { id: string; name: string; last: Date; days: number; stylist: Stylist; shade: string; service: Service };
+export type DueClient = { id: string; name: string; last: Date; days: number; stylist: { name: string }; shade: string | null; service: Service };
 
 /** About a dozen clients a week who are due for their next BIAB, the same on every load of that week. */
 export function dueClients(now: Date): DueClient[] {

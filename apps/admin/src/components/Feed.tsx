@@ -9,7 +9,7 @@ export type ActionItem = { id: string; at: Date; kind: 'reminders'; n: number };
 export type FeedEntry = LiveEvent | ActionItem;
 
 function render(e: FeedEntry, i18n: I18n): { icon: IconName; tone: string; title: string; detail: string; amount?: string; real?: boolean } {
-  const { t, text, eur, dateShort, clock } = i18n;
+  const { t, text, say, eur, dateShort, clock } = i18n;
   switch (e.kind) {
     case 'request': {
       // A real request from Huidly; the line under it follows what the studio did with it since.
@@ -25,9 +25,16 @@ function render(e: FeedEntry, i18n: I18n): { icon: IconName; tone: string; title
             : r.status === 'cancelled'
               ? t(r.cancelledBy === 'customer' ? 'ev.requestCancelledClient' : 'ev.requestCancelled')
               : t('ev.requestDetail', { day: dateShort(dayDate(r.date)), part: t(`part.${r.part}`) }),
-        real: true,
       };
     }
+    case 'gift':
+      return {
+        icon: 'gift',
+        tone: 'shop',
+        title: t('ev.gift', { number: e.order.number }),
+        detail: t('ev.giftDetail', { client: e.client, cards: e.order.giftCards.map((g) => `${g.qty}× ${say(g.name, g.id)}`).join(', ') }),
+        amount: eur(e.order.total),
+      };
     case 'booking':
       return {
         icon: 'calendar',
