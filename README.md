@@ -28,9 +28,14 @@ A sign-in on the site uses the same browser keys (`blanche-token`, `blanche-me`)
 hand in the camera, with the chosen colour, shape and nail art on the nails.
 - **Hand tracking.** MediaPipe's hand landmarker finds 21 points per hand on the device. It lives in `vendor/mediapipe`
   (Apache-2.0, about 23 MB, served from this site; sources and checksums in its README).
-- **Drawing.** Each nail is drawn along the finger's last bone: the cuticle sits about halfway along it, and the width
-  follows the spacing of the knuckles. The finish (gloss, milky, chrome, shimmer) and the design (French tip, chrome,
-  Blanche's Sparkle set, polka dots, stripes, flowers, mixed) go on top.
+- **Each nail's own outline.** NailNet, our own small nail model (about 100 k weights), looks at a crop around each
+  nail and draws its outline; the colour is painted inside it. It runs with TensorFlow.js on the device (`vendor/nails`,
+  `vendor/tfjs`). It was trained on openly licensed photos, credited in `vendor/nails/CREDITS.md`; the pipeline, the
+  measurements and how it keeps learning are in `ml/nails/README.md`.
+- **Drawing.** The finish (gloss, milky, chrome, shimmer) and the design (French tip, chrome, Blanche's Sparkle set,
+  polka dots, stripes, flowers, mixed) go on top of the colour. Where NailNet is not loaded yet or finds no nail, the
+  nail is drawn along the finger's last bone: the cuticle sits about halfway along it, and the width follows the
+  spacing of the knuckles.
 - **Back of the hand or palm.** The page tells them apart from MediaPipe's left/right call and the turn of wrist, index
   and pinky. From the palm side, only curled fingers show a nail.
 - **Nothing leaves the device.** The page answers MediaPipe's usage log to Google itself, and its Content-Security-Policy
@@ -39,7 +44,7 @@ hand in the camera, with the chosen colour, shape and nail art on the nails.
 - **For tuning,** `?punten=1` draws the 21 points and each finger's last bone.
 - **To the booking.** The choice goes on as `?kleur`, `?vorm` and `?extra`; the request's note then says "Vorm: …".
 - **From the app.** The app's shade studio links here, and `?terug=app` leads back.
-- **Next:** a nail segmentation model trained on labelled nail photos, so the colour follows each nail's own outline.
+- **To compare,** `?model=0` draws every nail from the finger's points only.
 
 **Member app:** Blanche's menu and prices, booking with a stylist and a time in Nijmegen (lash lifts also in Uden), a
 pass with a QR code, a refill suggestion with the same stylist, a shade studio that paints the polish on a real hand,

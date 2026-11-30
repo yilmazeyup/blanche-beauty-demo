@@ -1,0 +1,474 @@
+{
+ "format": "nailnet/1",
+ "size": 96,
+ "input": "RGB, x / 127.5 - 1, nail axis pointing up, crop twice as long as the nail",
+ "widths": [
+  16,
+  32,
+  64,
+  96,
+  128
+ ],
+ "layers": [
+  {
+   "name": "stem",
+   "op": "conv",
+   "stride": 1,
+   "pad": 1,
+   "relu": true,
+   "shape": [
+    3,
+    3,
+    3,
+    16
+   ],
+   "offset": 0,
+   "bias": 432
+  },
+  {
+   "name": "e1.dw",
+   "op": "depthwise",
+   "stride": 1,
+   "pad": 1,
+   "relu": true,
+   "shape": [
+    3,
+    3,
+    16,
+    1
+   ],
+   "offset": 448,
+   "bias": 592
+  },
+  {
+   "name": "e1.pw",
+   "op": "conv",
+   "stride": 1,
+   "pad": 0,
+   "relu": true,
+   "shape": [
+    1,
+    1,
+    16,
+    16
+   ],
+   "offset": 608,
+   "bias": 864
+  },
+  {
+   "name": "e2.0.dw",
+   "op": "depthwise",
+   "stride": 2,
+   "pad": 1,
+   "relu": true,
+   "shape": [
+    3,
+    3,
+    16,
+    1
+   ],
+   "offset": 880,
+   "bias": 1024
+  },
+  {
+   "name": "e2.0.pw",
+   "op": "conv",
+   "stride": 1,
+   "pad": 0,
+   "relu": true,
+   "shape": [
+    1,
+    1,
+    16,
+    32
+   ],
+   "offset": 1040,
+   "bias": 1552
+  },
+  {
+   "name": "e2.1.dw",
+   "op": "depthwise",
+   "stride": 1,
+   "pad": 1,
+   "relu": true,
+   "shape": [
+    3,
+    3,
+    32,
+    1
+   ],
+   "offset": 1584,
+   "bias": 1872
+  },
+  {
+   "name": "e2.1.pw",
+   "op": "conv",
+   "stride": 1,
+   "pad": 0,
+   "relu": true,
+   "shape": [
+    1,
+    1,
+    32,
+    32
+   ],
+   "offset": 1904,
+   "bias": 2928
+  },
+  {
+   "name": "e3.0.dw",
+   "op": "depthwise",
+   "stride": 2,
+   "pad": 1,
+   "relu": true,
+   "shape": [
+    3,
+    3,
+    32,
+    1
+   ],
+   "offset": 2960,
+   "bias": 3248
+  },
+  {
+   "name": "e3.0.pw",
+   "op": "conv",
+   "stride": 1,
+   "pad": 0,
+   "relu": true,
+   "shape": [
+    1,
+    1,
+    32,
+    64
+   ],
+   "offset": 3280,
+   "bias": 5328
+  },
+  {
+   "name": "e3.1.dw",
+   "op": "depthwise",
+   "stride": 1,
+   "pad": 1,
+   "relu": true,
+   "shape": [
+    3,
+    3,
+    64,
+    1
+   ],
+   "offset": 5392,
+   "bias": 5968
+  },
+  {
+   "name": "e3.1.pw",
+   "op": "conv",
+   "stride": 1,
+   "pad": 0,
+   "relu": true,
+   "shape": [
+    1,
+    1,
+    64,
+    64
+   ],
+   "offset": 6032,
+   "bias": 10128
+  },
+  {
+   "name": "e4.0.dw",
+   "op": "depthwise",
+   "stride": 2,
+   "pad": 1,
+   "relu": true,
+   "shape": [
+    3,
+    3,
+    64,
+    1
+   ],
+   "offset": 10192,
+   "bias": 10768
+  },
+  {
+   "name": "e4.0.pw",
+   "op": "conv",
+   "stride": 1,
+   "pad": 0,
+   "relu": true,
+   "shape": [
+    1,
+    1,
+    64,
+    96
+   ],
+   "offset": 10832,
+   "bias": 16976
+  },
+  {
+   "name": "e4.1.dw",
+   "op": "depthwise",
+   "stride": 1,
+   "pad": 1,
+   "relu": true,
+   "shape": [
+    3,
+    3,
+    96,
+    1
+   ],
+   "offset": 17072,
+   "bias": 17936
+  },
+  {
+   "name": "e4.1.pw",
+   "op": "conv",
+   "stride": 1,
+   "pad": 0,
+   "relu": true,
+   "shape": [
+    1,
+    1,
+    96,
+    96
+   ],
+   "offset": 18032,
+   "bias": 27248
+  },
+  {
+   "name": "e5.0.dw",
+   "op": "depthwise",
+   "stride": 2,
+   "pad": 1,
+   "relu": true,
+   "shape": [
+    3,
+    3,
+    96,
+    1
+   ],
+   "offset": 27344,
+   "bias": 28208
+  },
+  {
+   "name": "e5.0.pw",
+   "op": "conv",
+   "stride": 1,
+   "pad": 0,
+   "relu": true,
+   "shape": [
+    1,
+    1,
+    96,
+    128
+   ],
+   "offset": 28304,
+   "bias": 40592
+  },
+  {
+   "name": "e5.1.dw",
+   "op": "depthwise",
+   "stride": 1,
+   "pad": 1,
+   "relu": true,
+   "shape": [
+    3,
+    3,
+    128,
+    1
+   ],
+   "offset": 40720,
+   "bias": 41872
+  },
+  {
+   "name": "e5.1.pw",
+   "op": "conv",
+   "stride": 1,
+   "pad": 0,
+   "relu": true,
+   "shape": [
+    1,
+    1,
+    128,
+    128
+   ],
+   "offset": 42000,
+   "bias": 58384
+  },
+  {
+   "name": "d4.dw",
+   "op": "depthwise",
+   "stride": 1,
+   "pad": 1,
+   "relu": true,
+   "shape": [
+    3,
+    3,
+    224,
+    1
+   ],
+   "offset": 58512,
+   "bias": 60528
+  },
+  {
+   "name": "d4.pw",
+   "op": "conv",
+   "stride": 1,
+   "pad": 0,
+   "relu": true,
+   "shape": [
+    1,
+    1,
+    224,
+    96
+   ],
+   "offset": 60752,
+   "bias": 82256
+  },
+  {
+   "name": "d3.dw",
+   "op": "depthwise",
+   "stride": 1,
+   "pad": 1,
+   "relu": true,
+   "shape": [
+    3,
+    3,
+    160,
+    1
+   ],
+   "offset": 82352,
+   "bias": 83792
+  },
+  {
+   "name": "d3.pw",
+   "op": "conv",
+   "stride": 1,
+   "pad": 0,
+   "relu": true,
+   "shape": [
+    1,
+    1,
+    160,
+    64
+   ],
+   "offset": 83952,
+   "bias": 94192
+  },
+  {
+   "name": "d2.dw",
+   "op": "depthwise",
+   "stride": 1,
+   "pad": 1,
+   "relu": true,
+   "shape": [
+    3,
+    3,
+    96,
+    1
+   ],
+   "offset": 94256,
+   "bias": 95120
+  },
+  {
+   "name": "d2.pw",
+   "op": "conv",
+   "stride": 1,
+   "pad": 0,
+   "relu": true,
+   "shape": [
+    1,
+    1,
+    96,
+    32
+   ],
+   "offset": 95216,
+   "bias": 98288
+  },
+  {
+   "name": "d1.dw",
+   "op": "depthwise",
+   "stride": 1,
+   "pad": 1,
+   "relu": true,
+   "shape": [
+    3,
+    3,
+    48,
+    1
+   ],
+   "offset": 98320,
+   "bias": 98752
+  },
+  {
+   "name": "d1.pw",
+   "op": "conv",
+   "stride": 1,
+   "pad": 0,
+   "relu": true,
+   "shape": [
+    1,
+    1,
+    48,
+    16
+   ],
+   "offset": 98800,
+   "bias": 99568
+  },
+  {
+   "name": "head",
+   "op": "conv",
+   "stride": 1,
+   "pad": 0,
+   "relu": false,
+   "shape": [
+    1,
+    1,
+    16,
+    1
+   ],
+   "offset": 99584,
+   "bias": 99600
+  }
+ ],
+ "weights": 99601,
+ "metrics": {
+  "epoch": 60,
+  "val_iou": 0.8356,
+  "val_median": 0.8763,
+  "test_iou": 0.8461,
+  "test_median": 0.8883
+ },
+ "nails": {
+  "train": 124,
+  "val": 39,
+  "test": 169
+ },
+ "datasets": [
+  "openverse-auto",
+  "stock-auto",
+  "vpapenko"
+ ],
+ "trained": "2026-12-01",
+ "run": "round1",
+ "check": {
+  "seed_input_first": [
+   0.06808699667453766,
+   -0.01075000036507845,
+   -0.1083889976143837,
+   -0.12356899678707123,
+   -0.6188809871673584,
+   -0.3566119968891144
+  ],
+  "logits_corner": [
+   [
+    -9.567000389099121,
+    -10.102700233459473
+   ],
+   [
+    -9.927200317382812,
+    -9.905400276184082
+   ]
+  ]
+ }
+}

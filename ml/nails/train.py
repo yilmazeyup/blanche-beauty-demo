@@ -1,0 +1,253 @@
+"""Trains NailNet on the cache from prepare.py and keeps the best weights by validation IoU.
+
+  python ml/nails/train.py [--cache ml/nails/cache] [--runs ml/nails/runs] [--epochs 40] [--name 2026-12-01]
+
+Every step draws a fresh crop around each nail the way the browser will see it: a little off centre, larger or smaller,
+turned up to 20° either way, sometimes upside down or mirrored. Colours, light, blur and noise vary too. Some steps
+(--not-nails) draw a crop around something that is not a nail instead (prepare.py's negatives), with an empty mask, so
+the model learns to answer "no nail here". The loss is binary cross-entropy plus Dice.
+
+After every epoch it measures the mean IoU of the nail masks on the fixed crops of the validation and test sets (masks
+at 0.5), and how often it still draws a nail on the validation crops around things that are not nails (val_false). It
+keeps the epoch with the best validation IoU: runs/<name>/best.pt and metrics.json.
+"""
+import argparse
+import json
+import math
+import random
+import time
+from datetime import date
+from pathlib import Path
+
+import cv2
+import numpy as np
+import torch
+import torch.nn.functional as F
+from torch.utils.data import DataLoader, Dataset
+
+from common import SIZE, crop, crop_matrix, iou, nail_frame
+from model import WIDTHS, NailNet
+
+
+def to_tensor(rgb):
+    return torch.from_numpy(rgb.astype(np.float32).transpose(2, 0, 1) / 127.5 - 1.0)
+
+
+def repaint(rgb, mask, rng):
+    """The nail in another gel colour: the nail's own light and shade kept, its colour replaced, so the model sees every
+    colour on every kind of nail."""
+    if not mask.any():
+        return rgb
+    colour = rng.uniform(0, 255, 3)
+    light = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY).astype(np.float32)[..., None]
+    mean = max(float(light[mask > 0].mean()), 1.0)
+    painted = np.clip(colour * (0.55 + 0.45 * light / mean) + (light - mean) * 0.35, 0, 255)
+    alpha = cv2.GaussianBlur(mask.astype(np.float32), (3, 3), 0)[..., None] * rng.uniform(0.75, 1.0)
+    return (rgb * (1 - alpha) + painted * alpha).astype(np.uint8)
+
+
+def colour_jitter(rgb, rng):
+    hsv = cv2.cvtColor(rgb, cv2.COLOR_RGB2HSV).astype(np.float32)
+    hsv[..., 0] = (hsv[..., 0] + rng.uniform(-8, 8)) % 180
+    hsv[..., 1] *= rng.uniform(0.6, 1.4)
+    hsv[..., 2] *= rng.uniform(0.6, 1.35)
+    rgb = cv2.cvtColor(np.clip(hsv, 0, 255).astype(np.uint8), cv2.COLOR_HSV2RGB).astype(np.float32)
+    mean = rgb.mean()
+    rgb = (rgb - mean) * rng.uniform(0.75, 1.25) + mean
+    if rng.random() < 0.25:
+        rgb = cv2.GaussianBlur(rgb, (3, 3) if rng.random() < 0.6 else (5, 5), 0)
+    if rng.random() < 0.25:
+        rgb = rgb + rng.normal(0, rng.uniform(2, 7), rgb.shape)
+    if rng.random() < 0.05:
+        rgb = np.repeat(rgb.mean(2, keepdims=True), 3, 2)
+    return np.clip(rgb, 0, 255).astype(np.uint8)
+
+
+def load(path):
+    return cv2.cvtColor(cv2.imread(str(path)), cv2.COLOR_BGR2RGB)
+
+
+def view(rng, centre, angle, length):
+    """A random crop like the browser's: a little off centre, larger or smaller, turned up to 20° either way, sometimes
+    upside down or mirrored."""
+    side = max(length * rng.uniform(1.5, 2.8), 8)
+    centre = centre + rng.uniform(-0.15, 0.15, 2).astype(np.float32) * side
+    angle = angle + math.radians(rng.uniform(-20, 20)) + (math.pi if rng.random() < 0.5 else 0)
+    return crop_matrix(centre, angle, side, SIZE, mirror=rng.random() < 0.5)
+
+
+class Train(Dataset):
+    """Random crops around each training nail, drawn anew every time; small sets are gone through several times per
+    epoch, so an epoch is at least `per_epoch` crops. A `share` of them is a crop around something that is not a nail."""
+
+    def __init__(self, cache, items, per_epoch=4096, negatives=(), share=0.15, length=51.2):
+        self.cache = Path(cache)
+        self.items = items
+        self.repeat = max(1, -(-per_epoch // max(len(items), 1)))
+        self.negatives = list(negatives)
+        self.share = share if self.negatives else 0.0
+        self.length = length  # a nail's length in patch pixels, for background spots (no outline of their own)
+
+    def __len__(self):
+        return len(self.items) * self.repeat
+
+    def negative(self, rng):
+        """A crop whose middle is not a nail, and its empty mask."""
+        item = self.negatives[rng.integers(len(self.negatives))]
+        patch = load(self.cache / 'negatives' / f"{item['id']}.jpg")
+        if item['poly']:
+            centre, angle, length, _ = nail_frame(np.asarray(item['poly'], np.float32))
+        else:
+            centre, angle, length = np.float32(patch.shape[:2][::-1]) / 2, rng.uniform(0, 2 * math.pi), self.length
+        rgb = cv2.warpAffine(patch, view(rng, centre, angle, length), (SIZE, SIZE), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT)
+        return to_tensor(colour_jitter(rgb, rng)), torch.zeros(1, SIZE, SIZE)
+
+    def __getitem__(self, i):
+        rng = np.random.default_rng()
+        if rng.random() < self.share:
+            return self.negative(rng)
+        item = self.items[i % len(self.items)]
+        patch = load(self.cache / 'patches' / f"{item['id']}.jpg")
+        poly = np.asarray(item['poly'], np.float32)
+        centre, angle, length, _ = nail_frame(poly)
+        rgb, mask = crop(patch, [poly], 0, view(rng, centre, angle, length))
+        if rng.random() < 0.4:
+            rgb = repaint(rgb, mask, rng)
+        return to_tensor(colour_jitter(rgb, rng)), torch.from_numpy(mask[None].astype(np.float32))
+
+
+class Measure(Dataset):
+    """The fixed crops of a split (prepare.py), for measuring."""
+
+    def __init__(self, cache, items):
+        self.cache = Path(cache)
+        self.items = items
+
+    def __len__(self):
+        return len(self.items)
+
+    def __getitem__(self, i):
+        name = self.items[i]['id']
+        rgb = load(self.cache / 'measure' / f'{name}.png')
+        if not (self.cache / 'measure' / f'{name}_m.png').exists():  # not a nail
+            return to_tensor(rgb), torch.zeros(1, SIZE, SIZE)
+        mask = (cv2.imread(str(self.cache / 'measure' / f'{name}_m.png'), cv2.IMREAD_GRAYSCALE) > 127).astype(np.float32)
+        return to_tensor(rgb), torch.from_numpy(mask[None])
+
+
+def dice_loss(logits, target):
+    p = torch.sigmoid(logits)
+    inter = (p * target).sum((1, 2, 3))
+    return (1 - (2 * inter + 1) / (p.sum((1, 2, 3)) + target.sum((1, 2, 3)) + 1)).mean()
+
+
+@torch.no_grad()
+def measure(model, loader, device):
+    """Mean and median IoU over the nails of a split."""
+    model.eval()
+    scores = []
+    for x, y in loader:
+        pred = (model(x.to(device)) > 0).cpu().numpy()
+        truth = y.numpy() > 0.5
+        scores += [iou(p, t) for p, t in zip(pred, truth)]
+    model.train()
+    return (float(np.mean(scores)), float(np.median(scores))) if scores else (float('nan'), float('nan'))
+
+
+@torch.no_grad()
+def false_rate(model, loader, device, area=0.03):
+    """The share of crops around things that are not nails on which the model still draws a nail (≥ 3 % of the crop)."""
+    model.eval()
+    hits = []
+    for x, _ in loader:
+        hits += list((model(x.to(device)) > 0).float().mean((1, 2, 3)).cpu().numpy() >= area)
+    model.train()
+    return float(np.mean(hits)) if hits else float('nan')
+
+
+def main():
+    here = Path(__file__).parent
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--cache', default=str(here / 'cache'))
+    ap.add_argument('--runs', default=str(here / 'runs'))
+    ap.add_argument('--name', default=date.today().isoformat())
+    ap.add_argument('--epochs', type=int, default=40)
+    ap.add_argument('--batch', type=int, default=128)
+    ap.add_argument('--lr', type=float, default=2e-3)
+    ap.add_argument('--workers', type=int, default=6)
+    ap.add_argument('--widths', type=int, nargs=5, default=list(WIDTHS))
+    ap.add_argument('--limit', type=int, default=0, help='train on this many nails only (a quick check)')
+    ap.add_argument('--not-nails', type=float, default=0.15, help='share of the training crops around things that are not nails')
+    ap.add_argument('--weight', nargs='*', default=[], metavar='DATASET=N',
+                    help='draw the training nails of a dataset N times as often (e.g. vpapenko=2)')
+    args = ap.parse_args()
+
+    random.seed(7)
+    torch.manual_seed(7)
+    index = json.loads((Path(args.cache) / 'index.json').read_text())
+    split = {k: [i for i in index['items'] if i['split'] == k] for k in ('train', 'val', 'test')}
+    if args.limit:
+        split = {k: v[: args.limit] for k, v in split.items()}
+    device = torch.device('mps' if torch.backends.mps.is_available() else 'cpu')
+    out = Path(args.runs) / args.name
+    out.mkdir(parents=True, exist_ok=True)
+
+    weights = {k: int(v) for k, v in (w.split('=') for w in args.weight)}
+    split['train'] = [i for i in split['train'] for _ in range(weights.get(i['dataset'], 1))]
+    negatives = {k: [i for i in index.get('negatives', []) if i['split'] == k] for k in ('train', 'val')}
+    length = index['patch'] / (2 * index['reach'])
+    train = DataLoader(Train(args.cache, split['train'], negatives=negatives['train'], share=args.not_nails, length=length),
+                       batch_size=args.batch, shuffle=True, drop_last=True, num_workers=args.workers, persistent_workers=args.workers > 0)
+    loaders = {k: DataLoader(Measure(args.cache, split[k]), batch_size=256, num_workers=2) for k in ('val', 'test') if split[k]}
+    empty = DataLoader(Measure(args.cache, negatives['val']), batch_size=256, num_workers=2) if negatives['val'] else None
+    model = NailNet(args.widths).to(device)
+    steps = max(1, len(train)) * args.epochs
+    opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=1e-4)
+    sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=args.lr, total_steps=steps, pct_start=0.15)
+    counts = {k: len({i['id'] for i in v}) for k, v in split.items()}
+    print(f"{counts['train']} train, {counts['val']} val, {counts['test']} test nails · "
+          f"{len(negatives['train'])} + {len(negatives['val'])} not nails · {device} · "
+          f"{sum(p.numel() for p in model.parameters()) / 1e3:.0f}k weights")
+
+    best = {'val_iou': -1.0}
+    history = []
+    for epoch in range(1, args.epochs + 1):
+        t0 = time.time()
+        total, n = 0.0, 0
+        for x, y in train:
+            x, y = x.to(device), y.to(device)
+            logits = model(x)
+            loss = F.binary_cross_entropy_with_logits(logits, y) + dice_loss(logits, y)
+            opt.zero_grad(set_to_none=True)
+            loss.backward()
+            opt.step()
+            sched.step()
+            total += loss.item() * len(x)
+            n += len(x)
+        scores = {k: measure(model, loader, device) for k, loader in loaders.items()}
+        row = {'epoch': epoch, 'loss': total / max(n, 1), 'seconds': round(time.time() - t0, 1)}
+        for k, (mean, median) in scores.items():
+            row[f'{k}_iou'], row[f'{k}_median'] = round(mean, 4), round(median, 4)
+        if empty is not None:
+            row['val_false'] = round(false_rate(model, empty, device), 4)
+        history.append(row)
+        print(json.dumps(row), flush=True)
+        if row.get('val_iou', 0) > best['val_iou']:
+            best = dict(row)
+            torch.save({'widths': list(args.widths), 'state': model.state_dict()}, out / 'best.pt')
+        (out / 'metrics.json').write_text(json.dumps({
+            'best': best,
+            'history': history,
+            'nails': counts,
+            'weights': weights,
+            'not_nail_share': args.not_nails,
+            'not_nails': {k: len(v) for k, v in negatives.items()},
+            'datasets': sorted({i['dataset'] for i in index['items']}),
+            'widths': list(args.widths),
+            'size': SIZE,
+        }, indent=2))
+    print(f"best: epoch {best.get('epoch')} · val IoU {best.get('val_iou')} · test IoU {best.get('test_iou')} → {out}")
+
+
+if __name__ == '__main__':
+    main()

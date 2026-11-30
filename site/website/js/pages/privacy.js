@@ -14,7 +14,7 @@ const NL = (b) => `
   <h2>Hoe lang</h2>
   <p>Zolang je account bestaat. In Mijn Blanche kun je je account zelf verwijderen; afspraken en bestellingen die al bevestigd zijn, bewaart de studio zolang de wet dat vraagt (voor de boekhouding zeven jaar).</p>
   <h2>Camera</h2>
-  <p>Bij “Live op je hand” gebruikt de site je camera alleen als je hem zelf aanzet. Je hand wordt op je eigen toestel herkend (met MediaPipe van Google, dat via deze site zelf wordt geladen); het camerabeeld wordt niet opgeslagen en gaat nergens heen, ook niet naar Blanche, Huidly of Google. Een foto die je maakt, blijft op je toestel en wordt alleen bewaard als je dat zelf doet.</p>
+  <p>Bij “Live op je hand” gebruikt de site je camera alleen als je hem zelf aanzet. Je hand wordt op je eigen toestel herkend (met MediaPipe van Google, dat via deze site zelf wordt geladen); het camerabeeld wordt niet opgeslagen en gaat nergens heen, ook niet naar Blanche, Huidly of Google. Een foto die je maakt, blijft op je toestel en wordt alleen bewaard als je dat zelf doet. Ook de omtrek van je nagels wordt op je toestel bepaald, door een klein model: NailNet, voor Blanche getraind op foto’s met een open licentie (<a href="../vendor/nails/CREDITS.md">de bronnen</a>).</p>
   <h2>Cookies</h2>
   <p>Deze site zet geen cookies en volgt je niet. In je browser bewaren we alleen je taal, je login en de looks die je hebt bewaard.</p>
   <h2>Je rechten</h2>
@@ -32,7 +32,7 @@ const EN = (b) => `
   <h2>How long</h2>
   <p>As long as your account exists. You can delete it yourself in My Blanche; appointments and orders already confirmed are kept as long as the law requires (seven years for the books).</p>
   <h2>Camera</h2>
-  <p>“Live on your hand” only uses your camera when you switch it on yourself. Your hand is recognised on your own device (with Google’s MediaPipe, served by this site itself); the camera image is not stored and goes nowhere, not to Blanche, Huidly or Google. A photo you take stays on your device until you save it yourself.</p>
+  <p>“Live on your hand” only uses your camera when you switch it on yourself. Your hand is recognised on your own device (with Google’s MediaPipe, served by this site itself); the camera image is not stored and goes nowhere, not to Blanche, Huidly or Google. A photo you take stays on your device until you save it yourself. The outline of your nails is found on your device too, by a small model: NailNet, trained for Blanche on openly licensed photos (<a href="../vendor/nails/CREDITS.md">the sources</a>).</p>
   <h2>Cookies</h2>
   <p>This site sets no cookies and does not track you. Your browser only keeps your language, your sign-in and the looks you saved.</p>
   <h2>Your rights</h2>

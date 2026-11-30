@@ -91,6 +91,8 @@ export function start() {
   let status = 'idle';
   const live = liveNails(stage, {
     points: params.has('punten'),
+    // ?model=0: every nail drawn from the finger's points alone, to compare with NailNet's outlines.
+    model: params.get('model') !== '0',
     onStatus: (next) => {
       status = next;
       showStatus();

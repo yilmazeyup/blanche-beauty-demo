@@ -12,3 +12,10 @@ android/
 
 # Local tool settings
 .claude/
+
+# Nail model: datasets, training cache and runs stay local
+ml/nails/data/
+ml/nails/cache/
+ml/nails/runs/
+__pycache__/
+ml/nails/tools/

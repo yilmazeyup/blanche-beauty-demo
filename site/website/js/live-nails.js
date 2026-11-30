@@ -171,7 +171,8 @@ function nailsOf(points, shape, back) {
     const width = knuckles * f.width;
     const start = f.cuticle * bone;
     const length = Math.max(bone - start + REACH[shape] * bone, width * 0.5);
-    return { finger, x: a.x + ux * start, y: a.y + uy * start, angle: Math.atan2(uy, ux), length, width, z: b.z };
+    const natural = Math.max(bone - start + REACH.round * bone, width * 0.5);
+    return { finger, x: a.x + ux * start, y: a.y + uy * start, angle: Math.atan2(uy, ux), length, natural, width, z: b.z };
   });
 }
 
@@ -340,45 +341,26 @@ function art(ctx, kind, L, r, colour, finger) {
   }
 }
 
-/** One nail: the colour with a soft shadow under it, the design, the curve of the nail, light, a fine edge. */
-function paintNail(ctx, nail, look, light) {
-  const { length: L, width } = nail;
-  const r = width / 2;
-  const colour = rgbOf(look.shade?.hex);
-  const finish = look.shade?.finish ?? 'gloss';
-  const design = look.art === 'mixed' ? MIXED[nail.finger] : look.art;
-  ctx.save();
-  ctx.translate(nail.x, nail.y);
-  ctx.rotate(nail.angle);
-  if (light !== 1) ctx.filter = `brightness(${light.toFixed(2)})`;
-
-  // The coat, seated on the finger by a soft shadow.
-  outline(ctx, L, width, look.shape);
-  ctx.shadowColor = 'rgba(60, 28, 28, 0.32)';
-  ctx.shadowBlur = Math.max(1.5, width * 0.1);
-  ctx.shadowOffsetY = width * 0.02;
-  if (design === 'french') ctx.fillStyle = css(NUDE);
-  else if (finish === 'chrome') {
+/** The coat's fill for a nail drawn along x (cuticle at 0, free edge at L, r to each side). */
+function coatStyle(ctx, L, r, colour, finish, design) {
+  if (design === 'french') return { fill: css(NUDE), alpha: 0.8 };
+  if (finish === 'chrome') {
     const g = ctx.createLinearGradient(0, -r, L, r);
     g.addColorStop(0, css(mix(colour, WHITE, 0.55)));
     g.addColorStop(0.35, css(colour));
     g.addColorStop(0.55, css(mix(colour, WHITE, 0.7)));
     g.addColorStop(0.8, css(mix(colour, BLACK, 0.28)));
     g.addColorStop(1, css(mix(colour, WHITE, 0.35)));
-    ctx.fillStyle = g;
-  } else ctx.fillStyle = css(colour);
-  ctx.globalAlpha = finish === 'milky' ? 0.84 : design === 'french' ? 0.8 : 0.96;
-  ctx.fill();
-  ctx.shadowColor = 'transparent';
-  ctx.globalAlpha = 1;
+    return { fill: g, alpha: 0.96 };
+  }
+  return { fill: css(colour), alpha: finish === 'milky' ? 0.84 : 0.96 };
+}
 
-  // Everything else stays on the nail.
-  ctx.save();
-  outline(ctx, L, width, look.shape);
-  ctx.clip();
-  if (design && design !== 'none') art(ctx, design, L, r, colour, nail.finger);
+/** What goes on the coat, inside a clip or a mask: the design, shimmer, the curve of the nail and its light. */
+function decorate(ctx, L, r, colour, finish, design, finger) {
+  if (design && design !== 'none') art(ctx, design, L, r, colour, finger);
   if (finish === 'shimmer') {
-    const rand = seeded(nail.finger * 31 + 3);
+    const rand = seeded(finger * 31 + 3);
     for (let i = 0; i < 40; i++) dot(ctx, rand() * L, (rand() * 2 - 1) * r, Math.max(0.4, r * 0.03), `rgba(255, 255, 255, ${0.3 + rand() * 0.4})`);
   }
   // The curve: the colour's own deeper tone along both sides and towards the cuticle (black would turn it grey).
@@ -399,6 +381,37 @@ function paintNail(ctx, nail, look, light) {
   const shine = finish === 'chrome' ? 0.9 : finish === 'milky' ? 0.55 : 0.72;
   streak(ctx, L * 0.44, -r * 0.4, L * 0.3, r * 0.14, shine);
   streak(ctx, L * 0.5, r * 0.36, L * 0.2, r * 0.08, shine * 0.35);
+}
+
+/** One nail drawn from the finger's points alone: the colour with a soft shadow under it, what goes on it, a fine edge. */
+function paintNail(ctx, nail, look, light) {
+  const { length: L, width } = nail;
+  const r = width / 2;
+  const colour = rgbOf(look.shade?.hex);
+  const finish = look.shade?.finish ?? 'gloss';
+  const design = look.art === 'mixed' ? MIXED[nail.finger] : look.art;
+  ctx.save();
+  ctx.translate(nail.x, nail.y);
+  ctx.rotate(nail.angle);
+  if (light !== 1) ctx.filter = `brightness(${light.toFixed(2)})`;
+
+  // The coat, seated on the finger by a soft shadow.
+  outline(ctx, L, width, look.shape);
+  ctx.shadowColor = 'rgba(60, 28, 28, 0.32)';
+  ctx.shadowBlur = Math.max(1.5, width * 0.1);
+  ctx.shadowOffsetY = width * 0.02;
+  const coat = coatStyle(ctx, L, r, colour, finish, design);
+  ctx.fillStyle = coat.fill;
+  ctx.globalAlpha = coat.alpha;
+  ctx.fill();
+  ctx.shadowColor = 'transparent';
+  ctx.globalAlpha = 1;
+
+  // Everything else stays on the nail.
+  ctx.save();
+  outline(ctx, L, width, look.shape);
+  ctx.clip();
+  decorate(ctx, L, r, colour, finish, design, nail.finger);
   ctx.restore();
 
   // A fine edge.
@@ -409,13 +422,288 @@ function paintNail(ctx, nail, look, light) {
   ctx.restore();
 }
 
+// ── Painting on the nail's own outline, found by NailNet (js/nail-model.js) ───────────────────────────────────────
+
+const CROP = 96; // NailNet's crop
+const LAYER = 192; // the nail is painted at twice the crop's size, for smooth edges
+const canvasOf = (size) => Object.assign(document.createElement('canvas'), { width: size, height: size });
+
+/** The square around a nail the model looks at: centred on the nail, turned so it points up, twice its natural length. */
+function roiOf(nail) {
+  return {
+    cx: nail.x + Math.cos(nail.angle) * nail.natural / 2,
+    cy: nail.y + Math.sin(nail.angle) * nail.natural / 2,
+    angle: nail.angle,
+    side: nail.natural * 2.2,
+  };
+}
+
+/** The crop of `source` (the video or photo, in its own pixels) for a ROI, drawn into a CROP × CROP canvas. */
+function cropInto(target, source, roi) {
+  const g = target.getContext('2d');
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.clearRect(0, 0, CROP, CROP);
+  g.translate(CROP / 2, CROP / 2);
+  g.scale(CROP / roi.side, CROP / roi.side);
+  g.rotate(-(roi.angle + Math.PI / 2));
+  g.translate(-roi.cx, -roi.cy);
+  g.drawImage(source, 0, 0);
+  return target;
+}
+
+/**
+ * The nail in NailNet's answer as a clean shape: of the regions above 0.5, the one that lies most in the middle band of
+ * the crop, as its convex hull (nails are convex; the hull smooths a ragged edge and fills a missed streak).
+ * Returns { hull: [[x, y], …] in crop pixels, area, top, bottom, left, right } or null.
+ */
+function nailShape(probs) {
+  const n = CROP * CROP;
+  const label = new Int32Array(n).fill(-1);
+  let best = null;
+  const stack = [];
+  for (let start = 0; start < n; start++) {
+    if (probs[start] <= 0.5 || label[start] !== -1) continue;
+    const id = start;
+    const pixels = [];
+    let middle = 0;
+    stack.push(start);
+    label[start] = id;
+    while (stack.length) {
+      const i = stack.pop();
+      pixels.push(i);
+      const x = i % CROP;
+      const y = (i / CROP) | 0;
+      if (Math.abs(x + 0.5 - CROP / 2) < CROP / 4) middle += 1;
+      for (const j of [x > 0 ? i - 1 : -1, x < CROP - 1 ? i + 1 : -1, y > 0 ? i - CROP : -1, y < CROP - 1 ? i + CROP : -1]) {
+        if (j >= 0 && label[j] === -1 && probs[j] > 0.5) {
+          label[j] = id;
+          stack.push(j);
+        }
+      }
+    }
+    if (!best || middle > best.middle) best = { pixels, middle };
+  }
+  if (!best || best.middle < 8) return null;
+  // Monotone-chain hull over the region's pixel corners.
+  const pts = [];
+  let top = CROP, bottom = 0, left = CROP, right = 0;
+  for (const i of best.pixels) {
+    const x = i % CROP;
+    const y = (i / CROP) | 0;
+    if (y < top) top = y;
+    if (y > bottom) bottom = y;
+    if (x < left) left = x;
+    if (x > right) right = x;
+    pts.push([x, y], [x + 1, y], [x, y + 1], [x + 1, y + 1]);
+  }
+  pts.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const lower = [];
+  for (const p of pts) {
+    while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], p) <= 0) lower.pop();
+    lower.push(p);
+  }
+  const upper = [];
+  for (let k = pts.length - 1; k >= 0; k--) {
+    const p = pts[k];
+    while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], p) <= 0) upper.pop();
+    upper.push(p);
+  }
+  const hull = lower.slice(0, -1).concat(upper.slice(0, -1));
+  let area = 0;
+  for (let k = 0; k < hull.length; k++) {
+    const [x1, y1] = hull[k];
+    const [x2, y2] = hull[(k + 1) % hull.length];
+    area += x1 * y2 - x2 * y1;
+  }
+  return { hull, area: Math.abs(area) / 2, top, bottom: bottom + 1, left, right: right + 1 };
+}
+
+const shapeCanvas = canvasOf(LAYER);
+const layerCanvas = canvasOf(LAYER);
+
+/**
+ * One nail painted on its own outline. NailNet's answer (CROP × CROP probabilities, the nail pointing up) becomes a clean
+ * shape (nailShape), and the coat, design, curve and light are painted in the nail's frame and cut to it. A chosen shape
+ * longer than the real nail (almond, coffin) adds its outline beyond the free edge. Returns false when the answer holds
+ * no nail of a believable size, so the caller draws the nail from the finger's points instead.
+ */
+/** A shape's hull (crop pixels) in the frame's pixels: the inverse of cropInto. */
+function hullInFrame(shape, roi) {
+  const turn = roi.angle + Math.PI / 2;
+  const cos = Math.cos(turn);
+  const sin = Math.sin(turn);
+  const s = roi.side / CROP;
+  return shape.hull.map(([x, y]) => {
+    const dx = (x - CROP / 2) * s;
+    const dy = (y - CROP / 2) * s;
+    return [roi.cx + dx * cos - dy * sin, roi.cy + dx * sin + dy * cos];
+  });
+}
+
+function signedArea(poly) {
+  let a = 0;
+  poly.forEach(([x1, y1], i) => {
+    const [x2, y2] = poly[(i + 1) % poly.length];
+    a += x1 * y2 - x2 * y1;
+  });
+  return a / 2;
+}
+
+/** The area two convex polygons share (the first clipped by each edge of the second). */
+function sharedArea(subject, clip) {
+  const sign = Math.sign(signedArea(clip)) || 1;
+  let out = subject;
+  for (let i = 0; i < clip.length && out.length > 2; i++) {
+    const [ax, ay] = clip[i];
+    const [bx, by] = clip[(i + 1) % clip.length];
+    const ex = bx - ax;
+    const ey = by - ay;
+    const inside = ([x, y]) => sign * (ex * (y - ay) - ey * (x - ax)) >= 0;
+    const input = out;
+    out = [];
+    input.forEach((p, j) => {
+      const q = input[(j + 1) % input.length];
+      const pIn = inside(p);
+      if (pIn) out.push(p);
+      if (pIn !== inside(q)) {
+        const t = (ex * (ay - p[1]) - ey * (ax - p[0])) / (ex * (q[1] - p[1]) - ey * (q[0] - p[0]));
+        out.push([p[0] + t * (q[0] - p[0]), p[1] + t * (q[1] - p[1])]);
+      }
+    });
+  }
+  return out.length > 2 ? Math.abs(signedArea(out)) : 0;
+}
+
+/**
+ * Nails that would be drawn over another nail NailNet found. A thumb tucked behind the index finger is the usual one:
+ * its crop lands on the index finger's nail, or, when NailNet finds nothing there, its nail drawn from the points does.
+ * Where two outlines share more than 15 % of the smaller one and at least one of them is NailNet's, the stray is not
+ * drawn: a nail drawn from the points before a nail NailNet found, else the outline farther from the middle of its own
+ * crop. Nails of neighbouring fingers do not overlap, so they are never compared away.
+ */
+function strays(nails, outlines) {
+  const out = new Set();
+  const list = nails.map((nail) => {
+    const own = outlines.get(nail);
+    if (own) {
+      const hull = hullInFrame(own.shape, own.roi);
+      const { left, right, top, bottom } = own.shape;
+      return { nail, hull, area: Math.abs(signedArea(hull)), off: Math.hypot((left + right) / 2 - CROP / 2, (top + bottom) / 2 - CROP / 2) };
+    }
+    // the nail from the points, as its box: from the cuticle along the finger, as long and wide as it is drawn
+    const ux = Math.cos(nail.angle);
+    const uy = Math.sin(nail.angle);
+    const h = nail.width / 2;
+    const tip = [nail.x + ux * nail.length, nail.y + uy * nail.length];
+    const hull = [
+      [nail.x + uy * h, nail.y - ux * h],
+      [tip[0] + uy * h, tip[1] - ux * h],
+      [tip[0] - uy * h, tip[1] + ux * h],
+      [nail.x - uy * h, nail.y + ux * h],
+    ];
+    return { nail, hull, area: nail.length * nail.width, off: Infinity };
+  });
+  for (let i = 0; i < list.length; i++) {
+    for (let j = i + 1; j < list.length; j++) {
+      const a = list[i];
+      const b = list[j];
+      if (a.off === Infinity && b.off === Infinity) continue; // two nails from the points: as before
+      if (sharedArea(a.hull, b.hull) > 0.15 * Math.min(a.area, b.area)) out.add(a.off > b.off ? a.nail : b.nail);
+    }
+  }
+  return out;
+}
+
+function paintMasked(ctx, nail, look, light, shape, roi) {
+  if (!shape) return false;
+  const k = LAYER / roi.side; // frame pixels → layer pixels
+  const f = LAYER / CROP; // crop pixels → layer pixels
+  // A shape much smaller or larger than the nail drawn from the points is a miss: draw that one instead.
+  const expected = (Math.PI / 4) * nail.natural * nail.width * (CROP / roi.side) ** 2;
+  const ratio = shape.area / Math.max(expected, 1);
+  if (ratio < 0.35 || ratio > 2.6) return false;
+
+  const cx = ((shape.left + shape.right) / 2) * f;
+  const base = shape.bottom * f;
+  let L = base - shape.top * f;
+  const W = (shape.right - shape.left) * f;
+
+  // The mask at the layer's size; a longer chosen shape reaches past the real nail.
+  const s = shapeCanvas.getContext('2d');
+  s.setTransform(1, 0, 0, 1, 0, 0);
+  s.clearRect(0, 0, LAYER, LAYER);
+  // The hull with its corners rounded: through the middle of each edge, curving past each corner.
+  const pts = shape.hull.map(([x, y]) => [x * f, y * f]);
+  const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  const first = mid(pts[pts.length - 1], pts[0]);
+  s.beginPath();
+  s.moveTo(first[0], first[1]);
+  pts.forEach((p, i) => {
+    const m = mid(p, pts[(i + 1) % pts.length]);
+    s.quadraticCurveTo(p[0], p[1], m[0], m[1]);
+  });
+  s.closePath();
+  s.fillStyle = '#fff';
+  s.fill();
+  const want = nail.length * k;
+  if ((look.shape === 'almond' || look.shape === 'coffin') && want > L) {
+    s.save();
+    s.translate(cx, base);
+    s.rotate(-Math.PI / 2);
+    outline(s, want, W, look.shape);
+    s.fillStyle = '#fff';
+    s.fill();
+    s.restore();
+    L = want;
+  }
+
+  // The paint, in the nail's frame: x from the cuticle (bottom) up to the free edge (top).
+  const colour = rgbOf(look.shade?.hex);
+  const finish = look.shade?.finish ?? 'gloss';
+  const design = look.art === 'mixed' ? MIXED[nail.finger] : look.art;
+  const r = W / 2;
+  const g = layerCanvas.getContext('2d');
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.globalCompositeOperation = 'source-over';
+  g.clearRect(0, 0, LAYER, LAYER);
+  g.save();
+  g.translate(cx, base);
+  g.rotate(-Math.PI / 2);
+  const coat = coatStyle(g, L, r, colour, finish, design);
+  g.fillStyle = coat.fill;
+  g.globalAlpha = coat.alpha;
+  g.fillRect(-r, -r * 1.6, L + r * 2, r * 3.2);
+  g.globalAlpha = 1;
+  decorate(g, L, r, colour, finish, design, nail.finger);
+  g.restore();
+  g.globalCompositeOperation = 'destination-in';
+  g.drawImage(shapeCanvas, 0, 0);
+  g.globalCompositeOperation = 'source-over';
+
+  // Onto the frame: a soft shadow of the outline first, then the nail.
+  ctx.save();
+  ctx.translate(roi.cx, roi.cy);
+  ctx.rotate(roi.angle + Math.PI / 2);
+  ctx.scale(1 / k, 1 / k);
+  ctx.filter = `brightness(0) blur(${Math.max(1, LAYER / 110).toFixed(1)}px)`;
+  ctx.globalAlpha = 0.22;
+  ctx.drawImage(shapeCanvas, -LAYER / 2, -LAYER / 2 + LAYER * 0.012);
+  ctx.globalAlpha = 1;
+  ctx.filter = light !== 1 ? `brightness(${light.toFixed(2)})` : 'none';
+  ctx.drawImage(layerCanvas, -LAYER / 2, -LAYER / 2);
+  ctx.restore();
+  return true;
+}
+
 // ── The stage: camera or photo underneath, the nails on a canvas on top ──────────────────────────────────────────
 
 /**
  * @param {HTMLElement} stage  an element with a size; the video, photo and canvas go inside (styles: css/live.css)
- * @param {{ onStatus?: (status: string) => void, points?: boolean }} [options]  points: draw MediaPipe's 21 points too
+ * @param {{ onStatus?: (status: string) => void, points?: boolean, model?: boolean }} [options]
+ *   points: draw MediaPipe's 21 points too; model: false draws every nail from the finger's points alone
  */
-export function liveNails(stage, { onStatus = () => {}, points = false } = {}) {
+export function liveNails(stage, { onStatus = () => {}, points = false, model: useModel = true } = {}) {
   const video = document.createElement('video');
   video.className = 'live-video';
   video.muted = true;
@@ -446,6 +734,51 @@ export function liveNails(stage, { onStatus = () => {}, points = false } = {}) {
   let result = null;
   let light = 1;
   const hands = new Map(); // MediaPipe's hand name → { filters, back }
+  // NailNet: each nail's own outline, from a crop around it (js/nail-model.js); loaded alongside MediaPipe.
+  let nailModel = null;
+  let modelLoading = null;
+  let busy = false; // one run of the model at a time; the frames in between use its last answer
+  const masks = new Map(); // "hand:finger" → { probs, time }
+  const crops = [];
+  stage.dataset.model = useModel ? 'loading' : 'off';
+
+  function loadModel() {
+    if (!useModel) return Promise.resolve(null);
+    modelLoading ??= import('./nail-model.js')
+      .then(({ loadNailModel }) => loadNailModel())
+      .then((m) => {
+        nailModel = m;
+        stage.dataset.model = m ? 'on' : 'off';
+        return m;
+      })
+      .catch(() => {
+        stage.dataset.model = 'off';
+        return null;
+      });
+    return modelLoading;
+  }
+
+  /** Runs NailNet on a crop around every nail; its answer is kept per nail and used until a newer one comes. */
+  async function findOutlines(source, nails, keep = 0.6) {
+    if (!nailModel || busy || !nails.length) return;
+    busy = true;
+    try {
+      const rois = nails.map(roiOf);
+      const probs = await nailModel.run(rois.map((roi, i) => cropInto((crops[i] ??= canvasOf(CROP)), source, roi)));
+      const now = performance.now();
+      probs.forEach((p, i) => {
+        const prev = masks.get(nails[i].key);
+        const next = new Float32Array(p);
+        // Calm the edge: blend with the last answer for the same nail while it is fresh.
+        if (prev && now - prev.time < 400 && keep > 0) for (let j = 0; j < next.length; j++) next[j] = next[j] * keep + prev.probs[j] * (1 - keep);
+        masks.set(nails[i].key, { probs: next, time: now });
+      });
+    } catch {
+      // keep drawing from the points
+    } finally {
+      busy = false;
+    }
+  }
 
   const say = (next) => {
     if (next === status) return;
@@ -518,6 +851,7 @@ export function liveNails(stage, { onStatus = () => {}, points = false } = {}) {
       const back = (category?.score ?? 0) < 0.6 ? true : backOfHand(pts, name);
       hand.back = steady ? Math.min(Math.max(hand.back + (back ? 1 : -1), -2), 2) : back ? 1 : -1;
       const own = nailsOf(pts, look.shape, hand.back > 0);
+      for (const nail of own) nail.key = `${name}:${nail.finger}`;
       if (own.length) nails.push(...own);
       else palms += 1;
       if (points) {
@@ -542,8 +876,24 @@ export function liveNails(stage, { onStatus = () => {}, points = false } = {}) {
     });
     for (const name of [...hands.keys()]) if (!seen.has(name)) hands.delete(name);
     nails.sort((a, b) => b.z - a.z); // farthest first, so nearer fingers cover them
-    for (const nail of nails) paintNail(ctx, nail, look, light);
+    const now = performance.now();
+    const outlines = new Map(); // nail → its outline from NailNet, while the mask is fresh
+    for (const nail of nails) {
+      const mask = masks.get(nail.key);
+      const shape = mask && (mode === 'photo' || now - mask.time < 900) ? nailShape(mask.probs) : null;
+      if (shape) outlines.set(nail, { shape, roi: roiOf(nail) });
+    }
+    const skip = strays(nails, outlines);
+    let outlined = 0;
+    for (const nail of nails) {
+      if (skip.has(nail)) continue;
+      const own = outlines.get(nail);
+      if (own && paintMasked(ctx, nail, look, light, own.shape, own.roi)) outlined += 1;
+      else paintNail(ctx, nail, look, light);
+    }
+    stage.dataset.outlined = String(outlined); // nails painted on NailNet's outline (the rest from the points)
     say(nails.length ? 'tracking' : palms ? 'palm' : 'searching');
+    return nails;
   }
 
   function stopStream() {
@@ -572,6 +922,7 @@ export function liveNails(stage, { onStatus = () => {}, points = false } = {}) {
       throw new Error('no-camera');
     }
     const lm = await ready();
+    loadModel();
     say('starting');
     try {
       stream = await navigator.mediaDevices.getUserMedia({
@@ -606,7 +957,8 @@ export function liveNails(stage, { onStatus = () => {}, points = false } = {}) {
           result = null;
         }
         if (frame++ % 12 === 0) light = measureLight(video, result);
-        draw(stamp, true);
+        const nails = draw(stamp, true);
+        if (nails?.length) findOutlines(video, nails);
       }
       handle = requestAnimationFrame(step);
     };
@@ -617,7 +969,7 @@ export function liveNails(stage, { onStatus = () => {}, points = false } = {}) {
   async function photo(src) {
     stopStream();
     mode = null;
-    const lm = await ready();
+    const [lm] = await Promise.all([ready(), loadModel()]);
     picture.src = src;
     await picture.decode();
     stage.classList.remove('mirrored');
@@ -628,7 +980,12 @@ export function liveNails(stage, { onStatus = () => {}, points = false } = {}) {
     light = measureLight(picture, result);
     mode = 'photo';
     stage.dataset.mode = 'photo';
-    draw(0, false);
+    masks.clear();
+    const nails = draw(0, false);
+    if (nailModel && nails?.length) {
+      await findOutlines(picture, nails, 0);
+      draw(0, false);
+    }
   }
 
   /** The look: { shade: { hex, finish }, shape: one of SHAPES, art: one of ARTS }; parts left out stay as they were. */
