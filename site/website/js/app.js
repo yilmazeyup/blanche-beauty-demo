@@ -1,5 +1,6 @@
 // Every page loads this: the frame, then the page's own part (body data-page).
 import { reveal } from './core.js';
+import { fx } from './fx.js';
 import { shell } from './shell.js';
 
 const PAGES = {
@@ -19,4 +20,5 @@ shell();
 const page = PAGES[document.body.dataset.page];
 if (page) (await page()).start();
 reveal();
+fx();
 document.body.classList.add('ready');

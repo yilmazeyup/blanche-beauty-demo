@@ -47,7 +47,10 @@ export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&a
 /** A text in the current language; {name} is filled in, *word* becomes the serif accent. Values are put in as given. */
 export function S(key, vars = {}) {
   const raw = STRINGS[state.lang]?.[key] ?? STRINGS.nl[key] ?? key;
-  return raw.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m)).replace(/\*([^*]+)\*/g, '<em>$1</em>');
+  return raw
+    .replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m))
+    // The accent and the punctuation right after it stay on one line (the accent is a box: css/motion.css).
+    .replace(/\*([^*]+)\*([.,!?;:…’”»)،؟]*)/g, (m, word, after) => (after ? `<span class="nobr"><em>${word}</em>${after}</span>` : `<em>${word}</em>`));
 }
 /** A text from the data in the current language. */
 export const L = (value) => (value && typeof value === 'object' ? (value[state.lang] ?? value.nl ?? '') : String(value ?? ''));

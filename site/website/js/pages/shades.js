@@ -1,6 +1,7 @@
 // Kleurstudio: every gel colour of the studio on a real hand, by family. Pick one and book it (BIAB with that colour),
 // or take it back to the booking you came from (?terug=afspraak).
 import { $, S, data, esc, img, link, onUpdate, params } from '../core.js';
+import { coat } from '../fx.js';
 import { palette, tryOn } from '../kleurstudio.js';
 import { arrow } from '../shell.js';
 
@@ -50,7 +51,10 @@ export function start() {
     palette($('.studio-palette', main), {
       shades,
       selected: current.id,
-      onPick: pick,
+      onPick: (s) => {
+        pick(s);
+        coat(s.hex);
+      },
       familyLabel: (f) => S(`fam_${f}`),
       finishLabel: (f) => S(`fin_${f}`),
       groupLabel: S('shadeStudio'),

@@ -1,7 +1,7 @@
 // The frame of every page: the header (menu, languages, Mijn Blanche, the booking button) and the footer with both
 // places and their hours. It draws itself again when the language changes or the live menu arrives.
 import { account } from './account.js';
-import { $, LANGS, LANG_NAMES, S, appLink, data, esc, link, onUpdate, setLang, state, weekdayName } from './core.js';
+import { $, LANGS, LANG_NAMES, S, appLink, data, esc, link, onUpdate, reveal, setLang, state, weekdayName } from './core.js';
 
 const NAV = [
   ['behandelingen/', 'navTreatments'],
@@ -109,6 +109,7 @@ function footer() {
         <a href="${link('account/')}">${S('myBlanche')}</a>
       </div>
     </div>
+    <div class="foot-mark" data-reveal aria-hidden="true">Blanche</div>
     <div class="foot-fine">
       <span>© ${new Date().getFullYear()} Blanche Beauty · Nijmegen</span>
       <a href="${link('privacy/')}">${S('privacy')}</a>
@@ -129,6 +130,7 @@ export function shell() {
   onUpdate(() => {
     header();
     footer();
+    reveal($('#foot'));
     $('.skip').textContent = S('skip');
     // The tab's title in the visitor's language (a treatment page names the treatment itself).
     const key = TITLES[document.body.dataset.page];

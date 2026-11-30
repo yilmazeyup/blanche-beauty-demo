@@ -3,6 +3,7 @@
 // and the app, gift cards, the studio's Instagram, and both places with their hours.
 import { api } from '../api.js';
 import { $, L, S, appLink, byId, categoryName, data, esc, img, inSentence, link, listOf, money, onUpdate, reveal, saved, state, treatments, weekdayName } from '../core.js';
+import { coat } from '../fx.js';
 import { palette, tryOn } from '../kleurstudio.js';
 import { arrow, brand, placeCard } from '../shell.js';
 
@@ -18,11 +19,11 @@ const TEASER_SHADES = ['truered', 'peony', 'ballet', 'milk', 'cherry', 'lilac', 
 let slide = 0;
 let timer = null;
 
-function hero() {
+function hero(was = -1) {
   const s = SLIDES[slide];
   const t = byId[s.treatment];
   return `
-    <section class="hero" aria-roledescription="carousel">
+    <section class="hero" data-craft="${s.craft}" aria-roledescription="carousel">
       <div class="hero-text">
         <p class="eyebrow">${esc(categoryName(s.craft))}${t ? ` · ${S('from')} ${money(t.priceFrom)}` : ''}</p>
         <h1 class="display">${S(`hero${s.key}Title`)}</h1>
@@ -38,7 +39,8 @@ function hero() {
         </div>
       </div>
       <div class="hero-photo">
-        ${SLIDES.map((x, i) => `<img src="${img(x.photo)}" alt="" class="${i === slide ? 'on' : ''}" ${i ? 'loading="lazy"' : 'fetchpriority="high"'} />`).join('')}
+        ${SLIDES.map((x, i) => `<img src="${img(x.photo)}" alt="" class="${i === slide ? 'on' : i === was ? 'was' : ''}" ${i ? 'loading="lazy"' : 'fetchpriority="high"'} />`).join('')}
+        <i class="hero-coat coat-${STICKER[s.craft]}" aria-hidden="true"></i>
         <span class="sticker sticker-${STICKER[s.craft]}">${esc(L(t?.name))}</span>
       </div>
     </section>`;
@@ -60,13 +62,15 @@ function facts() {
 }
 
 function crafts() {
-  const col = (c) => {
+  const col = (c, i) => {
     const list = treatments().filter((t) => t.category === c.id);
     const tagline = data.content.categories.find((x) => x.id === c.id)?.tagline;
     return `
       <article class="craft" data-reveal>
         <a class="craft-photo" href="${link(`behandelingen/#${c.id}`)}"><img src="${img(data.content.categoryPhotos[c.id])}" alt="" loading="lazy" /><span class="sticker sticker-${STICKER[c.id]}">${esc(L(tagline))}</span></a>
+        <p class="craft-n" aria-hidden="true">0${i + 1}</p>
         <h3 class="craft-name">${esc(L(c.name))}</h3>
+        <p class="craft-lede">${S(`hero${SLIDES.find((s) => s.craft === c.id)?.key ?? 'Nails'}Text`)}</p>
         <ul class="price-list">${list
           .slice(0, 4)
           .map((t) => `<li><a href="${link(`behandeling/?id=${t.id}`)}"><span>${esc(L(t.name))}</span><span class="dots"></span><b>${money(t.priceFrom)}</b></a></li>`)
@@ -106,11 +110,11 @@ function shades() {
 function looks() {
   const mine = saved.all();
   const cards = data.content.looks
-    .map((l) => {
+    .map((l, i) => {
       const t = byId[l.service];
       const on = mine.includes(l.id);
       return `
-      <article class="look" data-reveal>
+      <article class="look" data-reveal style="--i: ${i}">
         <a class="look-photo" href="${link(`afspraak/?behandeling=${l.service}&kleur=${l.shade}&look=${l.id}`)}"><img src="${img(l.photo)}" alt="" loading="lazy" /></a>
         <button type="button" class="heart${on ? ' on' : ''}" data-save="${l.id}" aria-pressed="${on}" aria-label="${esc(S('saveLook'))}"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></button>
         <div class="look-text">
@@ -215,7 +219,7 @@ function insta() {
         <div><p class="eyebrow">Instagram</p><h2 class="title">${S('instaTitle')}</h2></div>
         <a class="btn btn-line" href="https://www.instagram.com/${esc(handle)}/" rel="noopener">@${esc(handle)} ${arrow}</a>
       </div>
-      <div class="insta">${OWN.map((p) => `<a href="https://www.instagram.com/${esc(handle)}/" rel="noopener" data-reveal><img src="${img(p)}" alt="" loading="lazy" /></a>`).join('')}</div>
+      <div class="insta">${OWN.map((p, i) => `<a href="https://www.instagram.com/${esc(handle)}/" rel="noopener" data-reveal style="--i: ${i}"><img src="${img(p)}" alt="" loading="lazy" /></a>`).join('')}</div>
       <p class="fine">${S('instaNote')}</p>
     </section>`;
 }
@@ -230,8 +234,10 @@ function visit() {
 
 // The opening: one craft at a time, on its own every few seconds (not for people who prefer less motion).
 function go(n) {
+  const was = slide;
   slide = (n + SLIDES.length) % SLIDES.length;
-  $('#main .hero').outerHTML = hero();
+  if (slide === was) return schedule();
+  $('#main .hero').outerHTML = hero(was);
   $('#main .hero').classList.add('swap');
   schedule();
 }
@@ -272,7 +278,11 @@ function mount(main) {
   palette($('.studio-palette', main), {
     shades: shadesOf.map((s) => ({ ...s, family: 'teaser' })),
     selected: shadesOf[0].id,
-    onPick: pick,
+    // The visitor's own pick also becomes the colour that paints the next page.
+    onPick: (shade) => {
+      pick(shade);
+      coat(shade.hex);
+    },
     familyLabel: () => '',
     finishLabel: (f) => S(`fin_${f}`),
     groupLabel: S('shadeStudio'),
