@@ -442,4 +442,10 @@ export const ar: BlancheMessages = {
   'settings.notSignedIn': 'لم تسجّلي الدخول.',
   'settings.aboutReal': 'حسابك وطلباتك وبطاقات الهدايا تتم عبر Huidly، برنامج الاستوديو. أما نقاط النادي والمكافآت والباقات والعروض فما زالت أمثلة، ولا تتم بها أي مدفوعات حقيقية.',
   'confirm.confirmedBody': 'أكّد الاستوديو موعدك. أظهري رمزك عند وصولك.',
+  'device.eyebrow': 'التطبيق',
+  'device.title': 'Blanche، *في يدك*.',
+  'device.text': 'احجزي موعدك، وجرّبي لونك على يدك، واحفظي إطلالاتك. على هاتفك يفتح التطبيق بملء الشاشة.',
+  'device.phone': 'على هاتفك: blanche.savastana.com/app',
+  'device.full': 'ملء الشاشة',
+  'device.label': 'تطبيق Blanche داخل هاتف',
 };

@@ -442,4 +442,10 @@ export const fr: BlancheMessages = {
   'settings.notSignedIn': 'Aucun compte connecté.',
   'settings.aboutReal': 'Ton compte, tes demandes et tes cartes cadeaux passent par Huidly, le logiciel du studio. Les points du Club, les récompenses, les pass et les offres sont encore des exemples ; aucun vrai paiement n’est effectué pour eux.',
   'confirm.confirmedBody': 'Le studio a confirmé ton heure. Montre ton code en arrivant.',
+  'device.eyebrow': 'L’app',
+  'device.title': 'Blanche, *dans ta main*.',
+  'device.text': 'Réserve ton moment, essaie ta couleur sur ta propre main et garde tes looks. Sur ton téléphone, l’app s’ouvre en plein écran.',
+  'device.phone': 'Sur ton téléphone : blanche.savastana.com/app',
+  'device.full': 'Plein écran',
+  'device.label': 'L’app Blanche dans un téléphone',
 };

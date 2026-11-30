@@ -18,6 +18,7 @@ import { useEffect, useState } from 'react';
 import { Platform, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { DeviceFrame, useDeviceFrame, useFramedPath } from '@/components/DeviceFrame';
 import { Intro } from '@/components/Intro';
 import { SiteHeader } from '@/components/SiteHeader';
 import { ToastProvider } from '@/components/Toast';
@@ -45,13 +46,17 @@ export default function RootLayout() {
     Amiri_700Bold,
   });
 
+  // On a big screen the app shows inside a phone (components/DeviceFrame.web.tsx): this page is then only the frame,
+  // and the app itself, with Huidly's menu, loads inside the phone.
+  const framed = useDeviceFrame();
   // Blanche's menu, prices and opening hours come from Huidly, asked for while the splash still shows (at most 4 s;
   // after that the app starts from its own copy and the answer is laid over it when it comes).
-  const [menu, setMenu] = useState(false);
+  const [menu, setMenu] = useState(framed);
   useEffect(() => {
+    if (framed) return;
     loadFromHuidly().finally(() => setMenu(true));
     keepFromHuidly();
-  }, []);
+  }, [framed]);
 
   const ready = (loaded || error) && menu;
   useEffect(() => {
@@ -59,6 +64,16 @@ export default function RootLayout() {
   }, [ready]);
 
   if (!ready) return null;
+
+  if (framed) {
+    return (
+      <SafeAreaProvider>
+        <DemoProvider>
+          <DeviceFrame />
+        </DemoProvider>
+      </SafeAreaProvider>
+    );
+  }
 
   return (
     <SafeAreaProvider>
@@ -77,6 +92,7 @@ function Shell() {
   const direction = theme.rtl ? 'rtl' : 'ltr';
   const { setLocale } = useDemo();
   const { wide } = useLayout();
+  useFramedPath();
   // The opening animation plays once, each time the app starts; on the web ?intro=0 skips it (for screenshots and links).
   const [intro, setIntro] = useState(() => !(Platform.OS === 'web' && new URLSearchParams(globalThis.location?.search ?? '').get('intro') === '0'));
   // A link such as blanchebeauty://?lang=ar opens the demo straight in that language.

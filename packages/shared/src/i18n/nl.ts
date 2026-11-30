@@ -442,6 +442,12 @@ export const nl = {
   'settings.notSignedIn': 'Je bent niet ingelogd.',
   'settings.aboutReal': 'Je account, aanvragen en cadeaubonnen lopen via Huidly, het programma van de studio. De Club-punten, beloningen, passen en deals zijn nog voorbeelden; daarvoor worden geen echte betalingen gedaan.',
   'confirm.confirmedBody': 'De studio heeft je tijd bevestigd. Laat je code zien als je binnenkomt.',
+  'device.eyebrow': 'De app',
+  'device.title': 'Blanche, *in je hand*.',
+  'device.text': 'Boek je moment, probeer je kleur op je eigen hand en bewaar je looks. Op je telefoon opent de app op het hele scherm.',
+  'device.phone': 'Op je telefoon: blanche.savastana.com/app',
+  'device.full': 'Op het hele scherm',
+  'device.label': 'De Blanche-app in een telefoon',
 };
 
 export type BlancheKey = keyof typeof nl;

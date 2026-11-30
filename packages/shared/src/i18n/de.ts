@@ -442,4 +442,10 @@ export const de: BlancheMessages = {
   'settings.notSignedIn': 'Du bist nicht angemeldet.',
   'settings.aboutReal': 'Dein Konto, deine Anfragen und Gutscheine laufen über Huidly, das Programm des Studios. Club-Punkte, Prämien, Pässe und Deals sind noch Beispiele; dafür werden keine echten Zahlungen gemacht.',
   'confirm.confirmedBody': 'Das Studio hat deine Uhrzeit bestätigt. Zeig deinen Code, wenn du ankommst.',
+  'device.eyebrow': 'Die App',
+  'device.title': 'Blanche, *in deiner Hand*.',
+  'device.text': 'Buche deinen Moment, probier deine Farbe an deiner eigenen Hand und speichere deine Looks. Auf deinem Handy öffnet sich die App im Vollbild.',
+  'device.phone': 'Auf deinem Handy: blanche.savastana.com/app',
+  'device.full': 'Vollbild',
+  'device.label': 'Die Blanche-App in einem Handy',
 };
