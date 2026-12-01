@@ -22,7 +22,7 @@ export type Slot = { start: Date; stylistId: StylistId };
 /** Stylists who do a service, optionally only those who do it at one location. */
 export function stylistsFor(service: Service, location?: StudioLocationId): Stylist[] {
   if (location && !placesFor(service).includes(location)) return [];
-  return STYLISTS.filter((s) => s.crafts.includes(service.category) && !s.skips?.includes(service.id) && (location !== 'uden' || (s.uden?.length ?? 0) > 0));
+  return STYLISTS.filter((s) => s.crafts.includes(service.category) && !s.skips?.includes(service.id));
 }
 
 type Block = { start: number; end: number };
@@ -60,7 +60,7 @@ export function openSlots(
   const candidates = stylistsFor(service, location).filter((s) => stylistId === 'any' || s.id === stylistId);
   const found = new Map<number, StylistId>();
   for (const stylist of candidates) {
-    if (!worksAt(stylist, day, location)) continue;
+    if (!worksAt(stylist, day)) continue;
     const blocks = busyBlocks(stylist, day, location).concat(
       extraBusy
         .filter((b) => b.stylistId === stylist.id)
@@ -97,26 +97,26 @@ export function firstSlot(
 }
 
 /**
- * Lisa's history at Blanche: BIAB with a gel colour (True Red) with Mila three weeks ago and in the summer, a Korean lash
- * lift with Nova, and a brow lamination coming up. The BIAB is due again, which Home suggests.
+ * Lisa's history at Blanche, all with Hawin: BIAB with a gel colour (True Red) three weeks ago and a nude one before
+ * that, a Korean lash lift, and a brow lamination coming up. The BIAB is due again, which Home suggests.
  */
 export function initialBookings(now: Date): Booking[] {
   const today = startOfDay(now);
   let next = addDays(today, 2);
-  while (!worksAt(stylistById('nova'), next, 'nijmegen') || !studioHours(next)) next = addDays(next, 1);
+  while (!worksAt(stylistById('hawin'), next) || !studioHours(next)) next = addDays(next, 1);
   return [
-    { id: 'bb-next', serviceId: 'brow-lamination', stylistId: 'nova', location: 'nijmegen', start: atTime(next, '16:30') },
+    { id: 'bb-next', serviceId: 'brow-lamination', stylistId: 'hawin', location: 'nijmegen', start: atTime(next, '16:30') },
     {
       id: 'bb-biab',
       serviceId: 'biab-color',
-      stylistId: 'mila',
+      stylistId: 'hawin',
       location: 'nijmegen',
       start: atTime(addDays(today, -20), '18:00'),
       shadeId: 'truered',
       lookId: 'look-red',
     },
-    { id: 'bb-lift', serviceId: 'lash-lift', stylistId: 'nova', location: 'nijmegen', start: atTime(addDays(today, -41), '11:00') },
-    { id: 'bb-biab-0', serviceId: 'biab-nude', stylistId: 'mila', location: 'nijmegen', start: atTime(addDays(today, -48), '17:30'), addOns: ['sparkle'] },
+    { id: 'bb-lift', serviceId: 'lash-lift', stylistId: 'hawin', location: 'nijmegen', start: atTime(addDays(today, -41), '11:00') },
+    { id: 'bb-biab-0', serviceId: 'biab-nude', stylistId: 'hawin', location: 'nijmegen', start: atTime(addDays(today, -48), '17:30'), addOns: ['sparkle'] },
   ];
 }
 

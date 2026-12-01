@@ -2,7 +2,8 @@ import { router } from 'expo-router';
 import { Linking, View } from 'react-native';
 
 import { Button, IconButton } from '@/components/Button';
-import { Icon } from '@/components/Icon';
+import { Icon, type IconName } from '@/components/Icon';
+import { Squish } from '@/components/Motion';
 import { Photo } from '@/components/Photo';
 import { Screen } from '@/components/Screen';
 import { Tag } from '@/components/Sticker';
@@ -15,7 +16,10 @@ import { useTheme } from '@/theme';
 
 const open = (url: string) => Linking.openURL(url).catch(() => {});
 
-/** Where to find Blanche: the studio inside Pure Clinics Nijmegen, lash lifts in Uden, hours, phone and Instagram. */
+/**
+ * Where to find Blanche and how to reach it: the studio inside Pure Clinics Nijmegen with its hours, phone, WhatsApp,
+ * e-mail and Instagram, and the studio's details with its KvK number.
+ */
 export default function ContactScreen() {
   const theme = useTheme();
   const { t } = useI18n();
@@ -38,11 +42,20 @@ export default function ContactScreen() {
           icon="chat"
           onPress={() => open(`https://wa.me/${STUDIO.phoneLink.replace(/\D/g, '')}`)}
         />
+        <Button label={t('contact.mail')} kind="outline" size="md" icon="mail" onPress={() => open(`mailto:${STUDIO.email}`)} />
         <Button label="Instagram" kind="outline" size="md" icon="instagram" onPress={() => open(`https://www.instagram.com/${STUDIO.instagram}/`)} />
       </View>
       {LOCATIONS_BLANCHE.map((l) => (
         <Place key={l.id} place={l} />
       ))}
+      <View style={{ gap: 10, padding: 18, borderRadius: 24, borderWidth: 1.5, borderColor: theme.c.line }}>
+        <Txt variant="bodyStrong">{STUDIO.name}</Txt>
+        <Detail icon="phone" text={STUDIO.phone} onPress={() => open(`tel:${STUDIO.phoneLink}`)} />
+        <Detail icon="mail" text={STUDIO.email} onPress={() => open(`mailto:${STUDIO.email}`)} />
+        <Txt variant="small" color={theme.c.muted}>
+          {t('contact.kvk', { n: STUDIO.kvk })}
+        </Txt>
+      </View>
       <View style={{ gap: 8, padding: 18, borderRadius: 24, backgroundColor: theme.c.chalk }}>
         <Txt variant="bodyStrong">{t('contact.policyTitle')}</Txt>
         <Txt variant="small" color={theme.c.inkSoft}>
@@ -53,19 +66,30 @@ export default function ContactScreen() {
   );
 }
 
+/** A phone number or an e-mail address to tap; left to right, also in Arabic. */
+function Detail({ icon, text, onPress }: { icon: IconName; text: string; onPress: () => void }) {
+  return (
+    <Squish onPress={onPress} scaleTo={0.97} accessibilityLabel={text} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+      <Icon name={icon} size={18} />
+      <Txt variant="body" style={{ flexShrink: 1, writingDirection: 'ltr' }}>
+        {text}
+      </Txt>
+    </Squish>
+  );
+}
+
 function Place({ place }: { place: StudioLocation }) {
   const theme = useTheme();
   const { t, weekday } = useI18n();
   const { now } = useStudio();
   const today = now.getDay();
-  // Monday first, like a Dutch calendar.
-  const order = [1, 2, 3, 4, 5, 6, 0];
+  // Monday first, like a Dutch calendar; closed days say so.
+  const days = [1, 2, 3, 4, 5, 6, 0];
   const sample = (dow: number) => {
     const d = new Date(now);
     d.setDate(d.getDate() + ((dow - d.getDay() + 7) % 7));
     return d;
   };
-  const days = order.filter((dow) => place.id === 'nijmegen' || place.hours[dow]);
   return (
     <View style={{ gap: 14, padding: 18, borderRadius: 26, borderWidth: 1.5, borderColor: theme.c.line }}>
       <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
@@ -74,7 +98,7 @@ function Place({ place }: { place: StudioLocation }) {
             width: 44,
             height: 44,
             borderRadius: 15,
-            backgroundColor: place.id === 'nijmegen' ? theme.c.primary : theme.c.lilac,
+            backgroundColor: theme.c.primary,
             alignItems: 'center',
             justifyContent: 'center',
           }}
@@ -85,7 +109,7 @@ function Place({ place }: { place: StudioLocation }) {
           <Txt variant="title">{place.city}</Txt>
           <Txt variant="body">{`${place.address}, ${place.postcode}`}</Txt>
           <Txt variant="small" color={theme.c.muted}>
-            {place.id === 'nijmegen' ? t('contact.nijmegenNote') : t('contact.udenNote')}
+            {t('contact.nijmegenNote')}
           </Txt>
         </View>
       </View>

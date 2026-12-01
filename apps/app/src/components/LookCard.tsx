@@ -19,7 +19,7 @@ export function LookCard({ look, tilt = 0, width = 176 }: { look: Look; tilt?: n
   const shade = polishById(look.shade);
   const on = saved.includes(look.id);
   const book = () =>
-    router.push({ pathname: '/afspraak/[serviceId]', params: { serviceId: look.service, look: look.id, shade: look.shade, stylist: look.by } });
+    router.push({ pathname: '/afspraak/[serviceId]', params: { serviceId: look.service, look: look.id, shade: look.shade, ...(look.by ? { stylist: look.by } : null) } });
   return (
     <View style={{ transform: [{ rotate: `${tilt}deg` }] }}>
       <Squish onPress={book} scaleTo={0.95} accessibilityLabel={`${look.name} · ${t('look.book')}`}>
@@ -32,7 +32,7 @@ export function LookCard({ look, tilt = 0, width = 176 }: { look: Look; tilt?: n
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
               <View style={{ width: 14, height: 18, borderRadius: 6, backgroundColor: shade.hex, borderWidth: 1, borderColor: theme.c.lineStrong }} />
               <Txt variant="caption" color={theme.c.muted} numberOfLines={1} style={{ flex: 1 }}>
-                {`${shade.name} · ${stylistById(look.by).name}`}
+                {look.by ? `${shade.name} · ${stylistById(look.by).name}` : shade.name}
               </Txt>
             </View>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 4 }}>

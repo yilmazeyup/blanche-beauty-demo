@@ -1,15 +1,15 @@
 import { ADD_ONS, isServiceId, sameDay, serviceById, SERVICES, type AddOnId, type Service } from '@blanche/shared';
 
-import { HAWIN, HAWIN_STATION, type Appt } from '../data/day';
+import { stationOf, type Appt } from '../data/day';
 import type { LiveDay, LiveEvent } from '../data/live';
-import { readNote, shortName, type Catalog, type LiveRequest } from './data';
+import { readNote, shortName, specialistFor, type Catalog, type LiveRequest } from './data';
 import { studioFace } from './time';
 
-// The studio's real day on top of the demo day. The demo team's appointments and events stay as the generator makes them
-// (so the 3D studio and the agenda stay lively); the requests the studio confirmed in Huidly join them as Hawin's
-// appointments at their exact time, and new requests come into the live feed. Only while the panel is connected.
+// Huidly's requests as the panel's appointments: a request the studio confirmed is an appointment of Hawin's or
+// Kinga's at its exact time, at her station. withHuidly lays them, and the new requests, over a generated day; the
+// panel itself shows Huidly's data alone (huidly/real.ts).
 
-/** The studio the 3D model and the agenda show; Hawin's lash lifts in Uden are not in this room. */
+/** The studio the 3D model and the agenda show. */
 const ROOM = 'nijmegen';
 
 /** The treatment of a request as the panel knows it (the ids are the same as Blanche's menu), with Huidly's price. */
@@ -24,16 +24,20 @@ export function serviceOf(r: LiveRequest, c: Catalog | null): Service {
   };
 }
 
-/** A confirmed request as an appointment of Hawin's: her client, the treatment with its extras, start and length. */
+/**
+ * A confirmed request as an appointment of the specialist on it (Hawin or Kinga; Hawin when it names none the panel
+ * knows): her client, the treatment with its extras, start and length.
+ */
 export function realAppt(r: LiveRequest, c: Catalog | null): Appt {
   const service = serviceOf(r, c);
   const note = readNote(r.note, c);
   const start = studioFace(r.start as string);
   const minutes = r.minutes ?? service.minutes;
+  const station = stationOf(specialistFor(r, c).id);
   return {
     id: `hy-${r.id}`,
-    stylist: HAWIN,
-    station: HAWIN_STATION,
+    stylist: station.stylist,
+    station: station.index,
     service,
     addOns: note.extras.flatMap((e) => ADD_ONS.filter((a) => a.id === e.known?.id).map((a): AddOnId => a.id)),
     shade: note.colour?.shade?.id ?? null,
@@ -46,7 +50,7 @@ export function realAppt(r: LiveRequest, c: Catalog | null): Appt {
   };
 }
 
-/** The demo day with Huidly's real appointments for that day and the requests that came in today. */
+/** A generated day with Huidly's real appointments for that day and the requests that came in today. */
 export function withHuidly(base: LiveDay, today: Date, requests: LiveRequest[], c: Catalog | null): LiveDay {
   const appts = requests
     .filter((r) => r.status === 'confirmed' && r.start && r.location === ROOM && sameDay(studioFace(r.start), base.day))

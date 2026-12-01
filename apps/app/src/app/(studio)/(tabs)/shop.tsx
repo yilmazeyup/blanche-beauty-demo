@@ -16,7 +16,7 @@ import { PRODUCTS, type ShopCategoryId } from '@/data';
 import { useI18n } from '@/i18n';
 import { useLayout } from '@/layout';
 import { earlier, serviceOf } from '@/requests';
-import { specialistsAt, useGiftCards } from '@/state/huidly';
+import { useGiftCards, whoGives } from '@/state/huidly';
 import { useMine } from '@/state/remote';
 import { useStudio } from '@/studio';
 import { useTheme } from '@/theme';
@@ -44,7 +44,7 @@ export default function ShopScreen() {
   const last = earlier(mine.appointments).find((a) => a.status === 'confirmed' && serviceOf(a.treatment));
   const lastService = last ? serviceOf(last.treatment) : undefined;
   const tip = lastService ? PRODUCTS.find((p) => p.kind === 'product' && p.after?.includes(lastService.category)) : undefined;
-  const tipBy = last && lastService ? specialistsAt(last.location, lastService.category)[0]?.name : undefined;
+  const tipBy = last && lastService ? whoGives(last, lastService.category)?.name : undefined;
 
   return (
     <Screen tabs width="page" gap={26}>

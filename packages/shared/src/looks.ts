@@ -8,7 +8,8 @@ const same = (text: string): L10n => ({ nl: text, en: text, ar: text, fr: text, 
 
 /**
  * A finished set, as in the inspo deck and the trending row: book it and the stylist knows the look. True Red, Peony,
- * Laguna and the Sparkle set are the studio's own named sets from its Instagram; the others are stock inspiration.
+ * Laguna and the Sparkle set are the studio's own named sets from its Instagram, made by Hawin; the others are stock
+ * inspiration, so they name no stylist.
  */
 export type Look = {
   id: string;
@@ -18,15 +19,16 @@ export type Look = {
   addOns: AddOnId[];
   /** Gel colour from the colour wall (POLISH). */
   shade: string;
-  by: StylistId;
+  /** Who made it, for the studio's own sets only. */
+  by?: StylistId;
   saves: number;
   /** One of the studio's own sets. */
   own?: boolean;
 };
 
 export const LOOKS: Look[] = [
-  { id: 'look-red', name: 'True Red', photo: 'nails-red', service: 'biab-color', addOns: [], shade: 'truered', by: 'mila', saves: 1240, own: true },
-  { id: 'look-peony', name: 'Peony', photo: 'nails-peony', service: 'biab-color', addOns: [], shade: 'peony', by: 'mila', saves: 1875, own: true },
+  { id: 'look-red', name: 'True Red', photo: 'nails-red', service: 'biab-color', addOns: [], shade: 'truered', by: 'hawin', saves: 1240, own: true },
+  { id: 'look-peony', name: 'Peony', photo: 'nails-peony', service: 'biab-color', addOns: [], shade: 'peony', by: 'hawin', saves: 1875, own: true },
   {
     id: 'look-sparkle',
     name: 'Blanche’s Sparkle',
@@ -34,15 +36,15 @@ export const LOOKS: Look[] = [
     service: 'biab-nude',
     addOns: ['sparkle'],
     shade: 'ballet',
-    by: 'zoe',
+    by: 'hawin',
     saves: 2310,
     own: true,
   },
-  { id: 'look-laguna', name: 'Laguna', photo: 'nails-nude', service: 'biab-nude', addOns: [], shade: 'milk', by: 'mila', saves: 1530, own: true },
-  { id: 'look-chrome', name: 'Golden Hour', photo: 'nails-chrome', service: 'biab-color', addOns: ['chrome'], shade: 'latte', by: 'zoe', saves: 1105 },
-  { id: 'look-daisy', name: 'Daisy French', photo: 'nails-french', service: 'biab-nude', addOns: ['french'], shade: 'milk', by: 'zoe', saves: 980 },
-  { id: 'look-hearts', name: 'Love Notes', photo: 'nails-art', service: 'biab-nude', addOns: ['mixed'], shade: 'ballet', by: 'zoe', saves: 860 },
-  { id: 'look-blue', name: 'Blue Lagoon', photo: 'nails-blue', service: 'biab-color', addOns: ['french'], shade: 'cobalt', by: 'zoe', saves: 740 },
+  { id: 'look-laguna', name: 'Laguna', photo: 'nails-nude', service: 'biab-nude', addOns: [], shade: 'milk', by: 'hawin', saves: 1530, own: true },
+  { id: 'look-chrome', name: 'Golden Hour', photo: 'nails-chrome', service: 'biab-color', addOns: ['chrome'], shade: 'latte', saves: 1105 },
+  { id: 'look-daisy', name: 'Daisy French', photo: 'nails-french', service: 'biab-nude', addOns: ['french'], shade: 'milk', saves: 980 },
+  { id: 'look-hearts', name: 'Love Notes', photo: 'nails-art', service: 'biab-nude', addOns: ['mixed'], shade: 'ballet', saves: 860 },
+  { id: 'look-blue', name: 'Blue Lagoon', photo: 'nails-blue', service: 'biab-color', addOns: ['french'], shade: 'cobalt', saves: 740 },
 ];
 
 export const lookById = (id: string) => LOOKS.find((l) => l.id === id);
@@ -79,18 +81,6 @@ export const STORIES: Story[] = [
           'Sollevate con delicatezza dalla radice, per una curva naturale che dura sei-otto settimane.',
         ),
       },
-      {
-        photo: 'lashes-up',
-        title: t('Ook in Uden', 'Also in Uden', 'متوفر أيضًا في أودن', 'Aussi à Uden', 'Auch in Uden', 'Anche a Uden'),
-        body: t(
-          'Boek je lash lift in Nijmegen of bij Pure Clinics Uden.',
-          'Book your lash lift in Nijmegen or at Pure Clinics Uden.',
-          'احجزي رفع الرموش في نايميخن أو في Pure Clinics أودن.',
-          'Réserve ton rehaussement à Nimègue ou chez Pure Clinics Uden.',
-          'Buche deinen Lash Lift in Nijmegen oder bei Pure Clinics Uden.',
-          'Prenota la laminazione a Nimega o da Pure Clinics Uden.',
-        ),
-      },
     ],
     cta: { kind: 'service', id: 'lash-lift' },
   },
@@ -102,12 +92,12 @@ export const STORIES: Story[] = [
         photo: 'nails-red',
         title: same('True Red 🍒'),
         body: t(
-          'Het rood van het seizoen, op een sterke BIAB-basis. Door Mila.',
-          'The red of the season, on a strong BIAB base. By Mila.',
-          'أحمر الموسم على قاعدة BIAB قوية. من ميلا.',
-          'Le rouge de la saison, sur une base BIAB solide. Par Mila.',
-          'Das Rot der Saison auf starker BIAB-Basis. Von Mila.',
-          'Il rosso di stagione, su una base BIAB resistente. Di Mila.',
+          'Het rood van het seizoen, op een sterke BIAB-basis. Door Hawin.',
+          'The red of the season, on a strong BIAB base. By Hawin.',
+          'أحمر الموسم على قاعدة BIAB قوية. من Hawin.',
+          'Le rouge de la saison, sur une base BIAB solide. Par Hawin.',
+          'Das Rot der Saison auf starker BIAB-Basis. Von Hawin.',
+          'Il rosso di stagione, su una base BIAB resistente. Di Hawin.',
         ),
       },
       {

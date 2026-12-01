@@ -59,11 +59,12 @@ const cache = new Map<string, Promise<Map<string, DayPart[]>>>();
 
 /**
  * The days and parts of the day that can be asked for, from tomorrow on for four weeks, as Huidly's /availability gives
- * them: the place is open and somebody who gives the treatment works there. Without an answer: the opening hours.
+ * them: the place is open and somebody who gives the treatment works there (or the one specialist the client chose).
+ * Without an answer: the opening hours.
  */
-export function useAvailability(treatment: string, location: string, days = DAYS_AHEAD) {
+export function useAvailability(treatment: string, location: string, specialist?: string, days = DAYS_AHEAD) {
   const from = useMemo(() => addDays(startOfDay(new Date()), 1), []);
-  const key = `${treatment}|${location}|${isoDay(from)}|${days}`;
+  const key = `${treatment}|${location}|${specialist ?? ''}|${isoDay(from)}|${days}`;
   const [round, setRound] = useState(0);
   const [result, setResult] = useState<{ key: string; open: Map<string, DayPart[]>; error: ApiError | null } | null>(null);
 
@@ -71,7 +72,7 @@ export function useAvailability(treatment: string, location: string, days = DAYS
     let live = true;
     if (!cache.has(key)) {
       const p = api
-        .availability({ treatment, location, from: isoDay(from), to: isoDay(addDays(from, days - 1)) })
+        .availability({ treatment, location, from: isoDay(from), to: isoDay(addDays(from, days - 1)), specialist })
         .then((r) => new Map((r?.days ?? []).map((d) => [d.date, d.parts.filter((x) => DAY_PARTS.includes(x))])));
       cache.set(key, p);
       p.catch(() => cache.delete(key));
@@ -83,7 +84,7 @@ export function useAvailability(treatment: string, location: string, days = DAYS
     return () => {
       live = false;
     };
-  }, [key, treatment, location, from, days, round]);
+  }, [key, treatment, location, specialist, from, days, round]);
 
   const reload = useCallback(() => {
     cache.delete(key);

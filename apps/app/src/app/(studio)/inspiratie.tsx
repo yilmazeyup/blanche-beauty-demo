@@ -80,7 +80,7 @@ export default function InspoScreen() {
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
               <Tag label={text(service.name)} bg="rgba(255,255,255,0.92)" />
               <Tag label={shade.name} bg="rgba(255,255,255,0.92)" icon="polish" />
-              <Tag label={stylistById(look.by).name} bg="rgba(255,255,255,0.92)" icon="user" />
+              {look.by ? <Tag label={stylistById(look.by).name} bg="rgba(255,255,255,0.92)" icon="user" /> : null}
             </View>
           </View>
         </Photo>
@@ -181,7 +181,10 @@ export default function InspoScreen() {
           <Squish
             onPress={() => {
               const look = deck[index];
-              router.replace({ pathname: '/afspraak/[serviceId]', params: { serviceId: look.service, look: look.id, shade: look.shade, stylist: look.by } });
+              router.replace({
+                pathname: '/afspraak/[serviceId]',
+                params: { serviceId: look.service, look: look.id, shade: look.shade, ...(look.by ? { stylist: look.by } : null) },
+              });
             }}
             scaleTo={0.9}
             accessibilityLabel={t('look.book')}

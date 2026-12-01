@@ -2,13 +2,13 @@ import { studioHours } from '@blanche/shared';
 import type { CSSProperties } from 'react';
 
 import { hourOf } from '../data/format';
-import { HAWIN_STATION, phaseOf, type Appt, type Station } from '../data/day';
+import { phaseOf, type Appt, type Station } from '../data/day';
 import { Accent, useI18n } from '../i18n';
 import { Head } from './ui';
 
 /**
- * Today per stylist on one timeline: blocks in the colour of the craft, a line for now, new app bookings marked. While
- * the panel is connected to Huidly, Hawin's row under the demo team holds the studio's real, confirmed requests.
+ * Today per stylist on one timeline, Hawin's row and Kinga's: the requests the studio confirmed in Huidly, in blocks in
+ * the colour of the craft, with a line for now.
  */
 export function Agenda({ appts, day, now, today, stations }: { appts: Appt[]; day: Date; now: Date; today: boolean; stations: Station[] }) {
   const { t, text, clock } = useI18n();
@@ -31,13 +31,13 @@ export function Agenda({ appts, day, now, today, stations }: { appts: Appt[]; da
           </div>
         </div>
         {stations.map(({ stylist, index }, row) => {
-          const real = index === HAWIN_STATION;
           const own = appts.filter((a) => a.station === index);
           return (
-            <div key={stylist.id} className={`agenda-row ${real ? 'is-real' : ''}`}>
-              <span className={`agenda-who craft-${real ? 'real' : stylist.crafts[0]}`}>
+            <div key={stylist.id} className="agenda-row is-real">
+              {/* Honey for a stylist of every craft (Hawin), the craft's own colour otherwise (Kinga: nails). */}
+              <span className={`agenda-who craft-${stylist.crafts.length > 1 ? 'real' : stylist.crafts[0]}`}>
                 {stylist.name}
-                {real ? <small>{t('agenda.huidly')}</small> : null}
+                <small>{t('agenda.huidly')}</small>
               </span>
               <div className="agenda-track">
                 {own.map((a) => {
@@ -65,7 +65,7 @@ export function Agenda({ appts, day, now, today, stations }: { appts: Appt[]; da
                     </div>
                   );
                 })}
-                {real && !own.length ? <span className="agenda-empty">{t('agenda.hawinEmpty')}</span> : null}
+                {!own.length ? <span className="agenda-empty">{t('agenda.hawinEmpty')}</span> : null}
                 {nowAt >= 0 ? (
                   <div className="now-line" style={{ insetInlineStart: `${nowAt}%` }}>
                     {row === 0 ? <span>{clock(now)}</span> : null}

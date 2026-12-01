@@ -11,7 +11,7 @@ import { Refills, Sales } from './components/Panels';
 import { Requests } from './components/Requests';
 import { StudioView } from './components/Studio';
 import { CountUp, Head, Pills, Seats, ToastProvider, Wave } from './components/ui';
-import { HAWIN, HAWIN_STATION, phaseOf, studioViewDay } from './data/day';
+import { phaseOf, STATIONS, studioViewDay } from './data/day';
 import { happenedBy } from './data/live';
 import { useHuidlyTeam } from './huidly/client';
 import { useHuidly } from './huidly/data';
@@ -41,9 +41,6 @@ function Kpi({ label, value, sub, tone, chart, delta }: { label: string; value: 
     </div>
   );
 }
-
-/** Hawin's place in the 3D studio and her row in the agenda: the studio's only real stylist. */
-const STATIONS = [{ stylist: HAWIN, index: HAWIN_STATION }];
 
 /**
  * The studio's own page, straight from Huidly (user, 30 Nov 2026): no demo team, clients or money, and no signing in to

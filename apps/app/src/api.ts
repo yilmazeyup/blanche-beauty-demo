@@ -101,7 +101,7 @@ export const DAY_PARTS: DayPart[] = ['morning', 'afternoon', 'evening'];
 export type Specialist = { id: string; name: string; locationId: string; categories: string[] };
 
 export type Catalog = {
-  business?: { slug: string; name: string; phone?: string; email?: string; instagram?: string; inside?: string };
+  business?: { slug: string; name: string; phone?: string; email?: string; kvk?: string; instagram?: string; inside?: string };
   locations?: {
     id: string;
     city?: string;
@@ -133,6 +133,8 @@ export type Catalog = {
 };
 
 export type GiftCardOffer = { id: string; price: number; value: number; name?: HuidlyText };
+/** An amount of the client's own, in whole euros: ordered as `cadeaubon-<euros>` and worth what it costs. */
+export type GiftRange = { min: number; max: number };
 
 export type AppointmentStatus = 'requested' | 'confirmed' | 'cancelled';
 export type RemoteAppointment = {
@@ -261,13 +263,15 @@ export const api = {
   deleteMe: () => call<{ ok: true }>('DELETE', 'me'),
   // What the studio offers (no sign-in needed).
   catalog: () => call<Catalog>('GET', 'catalog'),
-  availability: (p: { treatment: string; location: string; from: string; to: string }) =>
+  // `specialist`: only the days that one works (Hawin or Kinga), when the client chose who.
+  availability: (p: { treatment: string; location: string; from: string; to: string; specialist?: string }) =>
     call<{ days: { date: string; parts: DayPart[] }[] }>('GET', `availability?${query(p)}`),
-  giftCards: () => call<{ giftCards: GiftCardOffer[] }>('GET', 'gift-cards'),
+  // `custom`: the range for an amount of the client's own, where the studio sells those (Blanche: € 10 to € 150).
+  giftCards: () => call<{ giftCards: GiftCardOffer[]; custom?: GiftRange | null }>('GET', 'gift-cards'),
   // Appointments: requests the studio confirms with an exact time.
   appointments: () => call<{ appointments: RemoteAppointment[] }>('GET', 'appointments'),
   // `channel` tells the studio the request came from the app (Huidly stores it; the website sends nothing, which is "site").
-  requestAppointment: (a: { treatment: string; location: string; date: string; part: DayPart; note?: string }) =>
+  requestAppointment: (a: { treatment: string; location: string; date: string; part: DayPart; specialist?: string; note?: string }) =>
     call<{ appointment: RemoteAppointment }>('POST', 'appointments', { ...a, channel: 'app' }),
   cancelAppointment: (id: string) => call<{ appointment: RemoteAppointment }>('POST', `appointments/${encodeURIComponent(id)}/cancel`, {}),
   // Orders: gift cards, picked up and paid at the studio, or posted after a payment request.

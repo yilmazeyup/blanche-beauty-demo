@@ -1,3 +1,4 @@
+import { placeOf } from '@blanche/shared';
 import { useMemo, useState } from 'react';
 
 import { HuidlyError, useHuidlyTeam } from '../huidly/client';
@@ -5,10 +6,12 @@ import {
   answerRequest,
   minutesFor,
   partSpan,
+  placeFor,
   readNote,
   reloadHuidly,
   slotsFor,
   specialistFor,
+  teamFor,
   useHuidly,
   type Answer,
   type Catalog,
@@ -33,8 +36,9 @@ const ERRORS: Record<string, MessageKey> = {
 /**
  * Aanvragen: the requests for an appointment from Blanche's website and app, as they come in at Huidly. Blanche's data
  * is not in Huidly's own program, so the studio answers them here: confirm with the exact start time within the part of
- * the day the client asked for (with Hawin, `hawin-uden` in Uden), or cancel; both with an optional message, and Huidly
- * mails the client. Open requests come first; one answered here stays in view with its new status.
+ * the day the client asked for, with Hawin or Kinga (the client's choice, or whom the team picks), or cancel; both with
+ * an optional message, and Huidly mails the client. Open requests come first; one answered here stays in view with its
+ * new status.
  */
 export function Requests() {
   const { t } = useI18n();
@@ -94,7 +98,8 @@ function RequestCard({ r, all, catalog, onAnswered }: { r: LiveRequest; all: Liv
 
   const treatment = catalog?.treatments.find((x) => x.id === r.treatment);
   const name = say(r.treatmentName ?? treatment?.name, r.treatment);
-  const place = catalog?.locations.find((l) => l.id === r.location)?.city ?? r.location;
+  // The city of the place, or nothing for a place the studio no longer has (an old request may name one).
+  const place = catalog?.locations.find((l) => l.id === r.location)?.city ?? placeOf(r.location)?.city ?? '';
   const specialist = specialistFor(r, catalog);
   const note = readNote(r.note, catalog);
   const span = partSpan(catalog, r.part);
@@ -163,12 +168,14 @@ function RequestCard({ r, all, catalog, onAnswered }: { r: LiveRequest; all: Liv
           ) : (
             <span>
               <Icon name="calendar" size={14} /> {t('req.asked', { day: dateShort(dayDate(r.date)), part: t(`part.${r.part}`) })} · {span.from}–{span.to}
+              {r.specialist && r.status === 'requested' ? ` · ${t('req.with', { name: specialist.name })}` : ''}
             </span>
           )}
-          <span>
-            <Icon name="door" size={14} /> {place}
-            {treatment ? ` · ${t('req.from', { price: eurExact(treatment.priceFrom) })}` : ''}
-          </span>
+          {place || treatment ? (
+            <span>
+              <Icon name="door" size={14} /> {[place, treatment ? t('req.from', { price: eurExact(treatment.priceFrom) }) : ''].filter(Boolean).join(' · ')}
+            </span>
+          ) : null}
         </div>
       </div>
 
@@ -225,7 +232,7 @@ function RequestCard({ r, all, catalog, onAnswered }: { r: LiveRequest; all: Liv
           </button>
         </div>
       ) : mode === 'confirm' ? (
-        <ConfirmForm r={r} all={all} catalog={catalog} specialist={specialist.name} place={place} busy={busy} onSend={send} onBack={() => setMode('view')} />
+        <ConfirmForm r={r} all={all} catalog={catalog} busy={busy} onSend={send} onBack={() => setMode('view')} />
       ) : mode === 'cancel' ? (
         <CancelForm busy={busy} onSend={send} onBack={() => setMode('view')} />
       ) : r.status === 'requested' || (r.status === 'confirmed' && upcoming) ? (
@@ -249,12 +256,15 @@ function RequestCard({ r, all, catalog, onAnswered }: { r: LiveRequest; all: Liv
   );
 }
 
+/**
+ * Confirming: who does it (where more than one could: the client's choice first, else Hawin), the start time among her
+ * free quarters within the part of the day asked for, the length and a message. A request for a place the studio no
+ * longer has is confirmed at the studio's place.
+ */
 function ConfirmForm({
   r,
   all,
   catalog,
-  specialist,
-  place,
   busy,
   onSend,
   onBack,
@@ -262,8 +272,6 @@ function ConfirmForm({
   r: LiveRequest;
   all: LiveRequest[];
   catalog: Catalog | null;
-  specialist: string;
-  place: string;
   busy: boolean;
   onSend: (body: Answer) => void;
   onBack: () => void;
@@ -273,7 +281,13 @@ function ConfirmForm({
   const extra = readNote(r.note, catalog).extras.reduce((sum, x) => sum + (x.known?.minutes ?? 0), 0);
   const [minutes, setMinutes] = useState(own);
   const length = Number.isFinite(minutes) && minutes >= 5 ? Math.min(480, Math.round(minutes)) : own;
-  const slots = slotsFor(r, catalog, length, all);
+  const location = placeFor(r, catalog);
+  const place = catalog?.locations.find((l) => l.id === location)?.city ?? placeOf(location)?.city ?? '';
+  const team = teamFor(r, catalog);
+  const suggested = specialistFor(r, catalog);
+  const [who, setWho] = useState(() => (team.some((s) => s.id === suggested.id) ? suggested.id : (team[0]?.id ?? suggested.id)));
+  const specialist = team.find((s) => s.id === who) ?? suggested;
+  const slots = slotsFor(r, catalog, length, all, specialist.id);
   const free = slots.filter((s) => !s.taken && !s.past);
   const [time, setTime] = useState(() => free[0]?.time ?? '');
   const chosen = free.some((s) => s.time === time) ? time : (free[0]?.time ?? '');
@@ -288,13 +302,25 @@ function ConfirmForm({
         onSend({
           action: 'confirm',
           start: studioIso(r.date, chosen),
-          location: r.location,
-          specialist: specialistFor(r, catalog).id,
+          location,
+          specialist: specialist.id,
           minutes: length,
           ...(message.trim() ? { message: message.trim() } : {}),
         });
       }}
     >
+      {team.length > 1 ? (
+        <label className="req-wide">
+          <span>{t('req.who')}</span>
+          <select value={specialist.id} onChange={(e) => setWho(e.target.value)}>
+            {team.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : null}
       <label>
         <span>{t('req.time')}</span>
         <select value={chosen} onChange={(e) => setTime(e.target.value)} disabled={!free.length}>
@@ -317,7 +343,7 @@ function ConfirmForm({
         ) : null}
       </label>
       <p className="req-who">
-        <Icon name="user" size={15} /> {t('req.with', { name: specialist })} · {place}
+        <Icon name="user" size={15} /> {[t('req.with', { name: specialist.name }), place].filter(Boolean).join(' · ')}
       </p>
       <label className="req-wide">
         <span>{t('req.messageLabel')}</span>

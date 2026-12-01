@@ -13,17 +13,17 @@ import { Screen } from '@/components/Screen';
 import { SignIn } from '@/components/SignIn';
 import { Tag } from '@/components/Sticker';
 import { Txt } from '@/components/Txt';
-import { isServiceId, locationBlanche, MEMBER, serviceById, STUDIO, type Service, type StudioLocationId } from '@/data';
+import { isServiceId, MEMBER, placeOf, serviceById, STUDIO, type Service } from '@/data';
 import { useI18n } from '@/i18n';
 import { huidlyTreatment, serviceOf } from '@/requests';
 import { firstName } from '@/state/account';
-import { specialistById, specialistsAt } from '@/state/huidly';
+import { whoGives } from '@/state/huidly';
 import { useMine } from '@/state/remote';
 import { pointsFor } from '@/studio';
 import { categoryColors, useTheme } from '@/theme';
 
-/** `service`, `location`, `date`, `part` and `price` come along from the booking screen, right after sending. */
-type Params = { id: string; service?: string; location?: string; date?: string; part?: string; price?: string };
+/** `service`, `location`, `date`, `part`, `price` and the chosen `specialist` come along from the booking screen, right after sending. */
+type Params = { id: string; service?: string; location?: string; date?: string; part?: string; price?: string; specialist?: string };
 
 /** The same id always draws the same check-in pattern. */
 const seedOf = (id: string) => {
@@ -55,6 +55,7 @@ export default function ConfirmationScreen() {
           status: 'requested',
           treatment: huidlyTreatment(asked),
           location: params.location ?? 'nijmegen',
+          specialist: params.specialist ?? null,
           date: params.date,
           part: params.part as DayPart,
         }
@@ -110,9 +111,9 @@ export default function ConfirmationScreen() {
   );
 }
 
-/** Who does it: the specialist Huidly put on it, or the one who works there for this craft. */
+/** Who does it: the specialist Huidly put on it, or the only one who gives this craft there. */
 function useWho(a: RemoteAppointment, service: Service | undefined) {
-  return specialistById(a.specialist)?.name ?? (service ? specialistsAt(a.location, service.category)[0]?.name : undefined);
+  return whoGives(a, service?.category)?.name;
 }
 
 function Card({ service, title, children, foot }: { service: Service | undefined; title: string; children: ReactNode; foot: ReactNode }) {
@@ -180,7 +181,8 @@ function Requested({ appointment: a, service, params }: { appointment: RemoteApp
   const { t, text, huidlyText, euro, dayLong } = useI18n();
   const colors = categoryColors(service?.category ?? 'nails');
   const who = useWho(a, service);
-  const place = locationBlanche(a.location as StudioLocationId);
+  // An old request may name a place the studio no longer has: then no place rather than the wrong one.
+  const place = placeOf(a.location);
   const price = priceOf(service, params);
   return (
     <Screen gap={24} enter={false}>
@@ -240,7 +242,7 @@ function Requested({ appointment: a, service, params }: { appointment: RemoteApp
               </View>
             ) : null}
           </View>
-          <Tag label={`${place.city} · ${place.address}`} icon="pin" bg="#FFFFFF" />
+          {place ? <Tag label={`${place.city} · ${place.address}`} icon="pin" bg="#FFFFFF" /> : null}
           {a.note ? (
             <Txt variant="small" color={theme.c.inkSoft}>
               {a.note}
@@ -272,7 +274,7 @@ function Confirmed({ appointment: a, service, params, name }: { appointment: Rem
   const { t, text, huidlyText, euro, dayLong } = useI18n();
   const colors = categoryColors(service?.category ?? 'nails');
   const who = useWho(a, service);
-  const place = locationBlanche(a.location as StudioLocationId);
+  const place = placeOf(a.location);
   const day = a.start ? studioDay(a.start) : dayOf(a.date);
   const price = priceOf(service, params);
   return (
@@ -332,7 +334,7 @@ function Confirmed({ appointment: a, service, params, name }: { appointment: Rem
             ) : null}
           </View>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-            <Tag label={`${place.city} · ${place.address}`} icon="pin" bg="#FFFFFF" />
+            {place ? <Tag label={`${place.city} · ${place.address}`} icon="pin" bg="#FFFFFF" /> : null}
             {a.minutes ? <Tag label={t('common.minutes', { n: a.minutes })} icon="clock" bg="#FFFFFF" /> : null}
           </View>
           {a.note ? (
@@ -403,7 +405,7 @@ function Cancelled({ appointment: a, service }: { appointment: RemoteAppointment
         <View style={{ flex: 1, gap: 3 }}>
           <Txt variant="heading">{service ? text(service.name) : huidlyText(a.treatmentName, a.treatment)}</Txt>
           <Txt variant="small" color={theme.c.muted}>
-            {`${dayLong(a.start ? studioDay(a.start) : dayOf(a.date))} · ${locationBlanche(a.location as StudioLocationId).city}`}
+            {[dayLong(a.start ? studioDay(a.start) : dayOf(a.date)), placeOf(a.location)?.city].filter(Boolean).join(' · ')}
           </Txt>
         </View>
       </View>

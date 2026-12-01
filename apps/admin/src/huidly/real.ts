@@ -8,17 +8,18 @@ import { realAppt, serviceOf } from './day';
 import { studioFace } from './time';
 
 // The panel's day, week and refills from Huidly alone (user, 30 Nov 2026: "veriler her zaman Huidly'den gelmeli"). There
-// is no demo team, no made-up client and no made-up money any more. Hawin's appointments are the requests the studio
-// confirmed; the live feed shows the requests and gift card orders that came in. Huidly holds what was booked through
-// the website and the app, not walk-ins or phone bookings, so the panel calls this "booked via site and app", not turnover.
+// is no demo team, no made-up client and no made-up money any more. Hawin's and Kinga's appointments are the requests
+// the studio confirmed; the live feed shows the requests and gift card orders that came in. Huidly holds what was booked
+// through the website and the app, not walk-ins or phone bookings, so the panel calls this "booked via site and app", not
+// turnover.
 
-/** The studio the 3D model and the agenda show; Hawin's lash lifts in Uden are not in this room. */
+/** The studio the 3D model and the agenda show. */
 const ROOM = 'nijmegen';
 
 const confirmed = (r: LiveRequest) => r.status === 'confirmed' && Boolean(r.start);
 const liveOrders = (orders: LiveOrder[]) => orders.filter((o) => o.status !== 'cancelled');
 
-/** A day of the studio: Hawin's confirmed appointments there, and today's requests and gift card orders as events. */
+/** A day of the studio: the confirmed appointments there, and today's requests and gift card orders as events. */
 export function realDay(day: Date, today: Date, requests: LiveRequest[], orders: LiveOrder[], c: Catalog | null): LiveDay {
   const appts = requests
     .filter((r) => confirmed(r) && r.location === ROOM && sameDay(studioFace(r.start as string), day))
@@ -35,7 +36,7 @@ export function realDay(day: Date, today: Date, requests: LiveRequest[], orders:
   return { day, appts, orders: [], due: realDue(today, requests, c), events: [...asked, ...gifts].sort((a, b) => a.at.getTime() - b.at.getTime()) };
 }
 
-/** Every confirmed appointment, in both places, as the panel's appointments. */
+/** Every confirmed appointment as the panel's appointments. */
 export const realAppts = (requests: LiveRequest[], c: Catalog | null): Appt[] => requests.filter(confirmed).map((r) => realAppt(r, c));
 
 /** What was booked through the site and the app on a day: the appointments' prices and the gift cards sold that day. */

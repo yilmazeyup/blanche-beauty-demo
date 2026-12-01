@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { Linking, View } from 'react-native';
 
 import { api, asApiError, dayOf, STATUS_KEY, studioDay, type ApiError, type Me, type RemoteAppointment, type RemoteOrder } from '@/api';
 import { Button, IconButton } from '@/components/Button';
@@ -20,7 +20,7 @@ import { useI18n } from '@/i18n';
 import { useLayout } from '@/layout';
 import { cancellable, earlier, serviceOf, upcoming } from '@/requests';
 import { useAccount } from '@/state/account';
-import { specialistById, specialistsAt, useGiftCards } from '@/state/huidly';
+import { useGiftCards, whoGives } from '@/state/huidly';
 import { putAppointment, putOrder } from '@/state/mine';
 import { useMine } from '@/state/remote';
 import { useStudio } from '@/studio';
@@ -115,10 +115,7 @@ function SignInCard() {
   );
 }
 
-const whoOf = (a: RemoteAppointment) => {
-  const service = serviceOf(a.treatment);
-  return specialistById(a.specialist)?.name ?? (service ? specialistsAt(a.location, service.category)[0]?.name : undefined);
-};
+const whoOf = (a: RemoteAppointment) => whoGives(a, serviceOf(a.treatment)?.category)?.name;
 
 /** Requests and appointments still ahead, as tickets, each with its status and a cancel button. */
 function Upcoming({ mine }: { mine: Mine }) {
@@ -169,7 +166,6 @@ function Upcoming({ mine }: { mine: Mine }) {
               <Squish onPress={() => router.push({ pathname: '/bevestiging/[id]', params: { id: a.id } })} scaleTo={0.97} accessibilityLabel={name}>
                 <Ticket appointment={a} label={a.status === 'confirmed' ? t(STATUS_KEY.confirmed) : undefined} />
               </Squish>
-              {a.location === 'uden' ? <Tag label={`${locationBlanche('uden').city} · ${locationBlanche('uden').address}`} icon="pin" /> : null}
               {a.message ? (
                 <View style={{ flexDirection: 'row', gap: 10, padding: 12, borderRadius: 18, backgroundColor: theme.c.chalk }}>
                   <Icon name="chat" size={18} />
@@ -519,36 +515,43 @@ function Vouchers() {
   );
 }
 
+/** The studio's contact details (address, e-mail, Instagram) with its KvK number, and the language. */
 function ContactCard() {
   const theme = useTheme();
   const { t } = useI18n();
   const home = locationBlanche('nijmegen' as StudioLocationId);
   const items: { icon: IconName; label: string; sub: string; go: () => void }[] = [
     { icon: 'pin', label: t('contact.title'), sub: `${home.address}, ${home.city}`, go: () => router.push('/contact') },
+    { icon: 'mail', label: t('contact.mail'), sub: STUDIO.email, go: () => Linking.openURL(`mailto:${STUDIO.email}`).catch(() => router.push('/contact')) },
     { icon: 'instagram', label: 'Instagram', sub: `@${STUDIO.instagram}`, go: () => router.push('/contact') },
     { icon: 'globe', label: t('settings.language'), sub: t('settings.languageSub'), go: () => router.push('/instellingen') },
   ];
   return (
-    <View style={{ borderRadius: 26, backgroundColor: theme.c.chalk, padding: 6 }}>
-      {items.map((item, i) => (
-        <Squish
-          key={item.label}
-          onPress={item.go}
-          scaleTo={0.98}
-          style={{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14, borderTopWidth: i ? 1 : 0, borderTopColor: theme.c.line }}
-        >
-          <View style={{ width: 42, height: 42, borderRadius: 14, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}>
-            <Icon name={item.icon} size={20} />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Txt variant="bodyStrong">{item.label}</Txt>
-            <Txt variant="small" color={theme.c.muted}>
-              {item.sub}
-            </Txt>
-          </View>
-          <Icon name="chevron" size={18} color={theme.c.muted} />
-        </Squish>
-      ))}
+    <View style={{ gap: 8 }}>
+      <View style={{ borderRadius: 26, backgroundColor: theme.c.chalk, padding: 6 }}>
+        {items.map((item, i) => (
+          <Squish
+            key={item.label}
+            onPress={item.go}
+            scaleTo={0.98}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14, borderTopWidth: i ? 1 : 0, borderTopColor: theme.c.line }}
+          >
+            <View style={{ width: 42, height: 42, borderRadius: 14, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}>
+              <Icon name={item.icon} size={20} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Txt variant="bodyStrong">{item.label}</Txt>
+              <Txt variant="small" color={theme.c.muted}>
+                {item.sub}
+              </Txt>
+            </View>
+            <Icon name="chevron" size={18} color={theme.c.muted} />
+          </Squish>
+        ))}
+      </View>
+      <Txt variant="caption" color={theme.c.muted} align="center">
+        {`${STUDIO.name} · ${t('contact.kvk', { n: STUDIO.kvk })}`}
+      </Txt>
     </View>
   );
 }

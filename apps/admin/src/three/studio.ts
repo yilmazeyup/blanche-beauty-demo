@@ -6,7 +6,7 @@ import { CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 import { floatTag, Tokens } from './fx';
 import { damp, el, type Stage, type Tip, type Vec } from './stage';
 import { rng } from '../data/random';
-import { lookFor, Person, peopleKit, type PeopleKit } from './people';
+import { lookFor, Person, peopleKit, type Hair, type PeopleKit } from './people';
 
 export type StationState = 'busy' | 'free' | 'done' | 'off';
 
@@ -22,27 +22,46 @@ export type StationView = {
 
 export type Waiting = { id: string; name: string };
 
-/** `stylists` holds three names for the demo team, or four with Hawin's place while the panel is connected to Huidly. */
-export type StudioLabels = { stylists: string[]; crafts: string[]; desk: string; wall: string; sofa: string; hint: string; real?: string };
+/** A stylist's place: a nail table, the lash & brow bed, or both (Hawin's: she does nails, lashes and brows). */
+export type PlaceKind = 'table' | 'bed' | 'duo';
+
+/** One stylist at her place: her id (for her figure), her name on the sign, what she does, and her kind of place. */
+export type StudioStylist = { id: string; name: string; crafts: string; kind: PlaceKind };
+
+/** The team (Hawin and Kinga) in the order of the panel's stations, and the room's signs; `real` marks the stylists' signs as Huidly's. */
+export type StudioLabels = { stylists: StudioStylist[]; desk: string; wall: string; sofa: string; hint: string; real?: string };
 
 /** Where the camera looks from when it shows the whole studio. */
 export const OVERVIEW = { camera: [6.4, 8.4, 10.6] as Vec, target: [-0.2, 0.5, 0.1] as Vec };
 
-const CRAFT = [SHADES.cherry, SHADES.cherry, SHADES.lilac, SHADES.honey];
+type Craft = { ink: string; soft: string };
 
-/** How each stylist looks: the demo team, then Hawin. */
-const STAFF = [
-  { skin: '#D9A988', hair: '#24191A', style: 'bun' },
-  { skin: '#F3DCCB', hair: '#A06A45', style: 'pony' },
-  { skin: '#8E6044', hair: '#3E2A22', style: 'long' },
-  { skin: '#E6BC9A', hair: '#1C1416', style: 'long' },
-] as const;
+/** The colour of each kind of place: cherry at a nail table, lilac at the lash & brow bed, honey at a place with both. */
+const CRAFT: Record<PlaceKind, Craft> = { table: SHADES.cherry, bed: SHADES.lilac, duo: SHADES.honey };
+
+/** Each stylist's figure, by her id: a toy figure in the studio's dark uniform, not a likeness. */
+const STAFF: Record<string, { skin: string; hair: string; style: Hair }> = {
+  hawin: { skin: '#E6BC9A', hair: '#1C1416', style: 'long' },
+  kinga: { skin: '#F3DCCB', hair: '#A06A45', style: 'pony' },
+};
+const STAFF_OTHER: { skin: string; hair: string; style: Hair } = { skin: '#D9A988', hair: '#24191A', style: 'bun' };
+
+/** Where each kind of place stands, taken in this order: the place with both at the front, nail tables and the bed at the back. */
+const SPOTS: Record<PlaceKind, { x: number; z: number }[]> = {
+  duo: [{ x: -0.1, z: 2.1 }],
+  table: [
+    { x: -1.2, z: -1.6 },
+    { x: -4.6, z: -1.6 },
+  ],
+  bed: [{ x: 3.4, z: -1.5 }],
+};
 
 /** Where the stylist and the client sit (or lie) at one piece of furniture, in the station's own space. */
 type Seat = { stylist: { x: number; z: number; rot: number }; client: { x: number; z: number; rot: number }; bed: boolean; x: number };
 
 type Station = {
   index: number;
+  craft: Craft;
   root: THREE.Group;
   pad: THREE.MeshStandardMaterial;
   padTarget: THREE.Color;
@@ -112,9 +131,10 @@ function scriptSign(text: string, color: string): THREE.Mesh {
 }
 
 /**
- * Blanche's studio as a small, bright model: two nail tables, the lash & brow bed, the colour wall, the desk and the
- * waiting sofa. Each stylist sits at her station while she works; clients sit down, lie on the bed or wait on the
- * sofa as the day goes; payments fly to the desk as coins and shop orders hop off the colour wall.
+ * Blanche's studio as a small, bright model: Hawin's place with a nail table and the lash & brow bed, Kinga's nail table,
+ * the colour wall, the desk and the waiting sofa. Each stylist sits at her station while she works; clients sit down, lie
+ * on the bed or wait on the sofa as the day goes; payments fly to the desk as coins and shop orders hop off the colour
+ * wall.
  */
 export class StudioScene {
   private readonly root = new THREE.Group();
@@ -241,19 +261,15 @@ export class StudioScene {
   }
 
   private buildStations(labels: StudioLabels) {
-    // The demo team's places: two nail tables and the lash & brow bed. Hawin's place, only while the panel is connected
-    // to Huidly, is at the front of the studio and has both a nail table and a bed: she does nails, lashes and brows.
-    const places: { x: number; z: number; kind: 'table' | 'bed' | 'duo' }[] = [
-      { x: -4.6, z: -1.6, kind: 'table' },
-      { x: -1.2, z: -1.6, kind: 'table' },
-      { x: 3.4, z: -1.5, kind: 'bed' },
-      { x: -0.1, z: 2.1, kind: 'duo' },
-    ];
-    places.slice(0, labels.stylists.length).forEach((place, index) => {
+    // Each stylist at her kind of place: Hawin's, at the front of the studio, has both a nail table and a bed (she does
+    // nails, lashes and brows); Kinga works at a nail table at the back, in front of the colour wall.
+    const used: Record<PlaceKind, number> = { table: 0, bed: 0, duo: 0 };
+    labels.stylists.forEach((who, index) => {
+      const place = { kind: who.kind, ...(SPOTS[who.kind][used[who.kind]++] ?? { x: -4.6 + 3.4 * index, z: -1.6 }) };
       const root = new THREE.Group();
       root.position.set(place.x, 0, place.z);
       this.root.add(root);
-      const craft = CRAFT[index];
+      const craft = CRAFT[place.kind];
       const pad = mat('#FFFFFF', 0.9);
       const [width, depth] = place.kind === 'bed' ? [3.4, 2.4] : place.kind === 'duo' ? [4.6, 2.7] : [2.4, 2.7];
       const rug = box(width, 0.03, depth, pad, 0.4);
@@ -262,22 +278,22 @@ export class StudioScene {
       rug.castShadow = false;
       root.add(rug);
 
-      const stylist = new Person(this.kit, { ...STAFF[index], top: '#1F1B22', bottom: '#1F1B22' }, craft.ink);
+      const stylist = new Person(this.kit, { ...(STAFF[who.id] ?? STAFF_OTHER), top: '#1F1B22', bottom: '#1F1B22' }, craft.ink);
       const client = new Person(this.kit, lookFor(`seed-${index}`));
       client.opacity = 0;
       root.add(stylist.group, client.group);
 
-      const table = place.kind === 'bed' ? null : this.buildTable(root, index, place.kind === 'duo' ? -1.2 : 0);
-      const bed = place.kind === 'table' ? null : this.buildBed(root, index, place.kind === 'duo' ? 1.0 : 0);
+      const table = place.kind === 'bed' ? null : this.buildTable(root, index, craft, place.kind === 'duo' ? -1.2 : 0);
+      const bed = place.kind === 'table' ? null : this.buildBed(root, craft, place.kind === 'duo' ? 1.0 : 0);
       const first = (table ?? bed) as Seat;
 
       const tag = el('station-tag');
       tag.style.setProperty('--craft', craft.ink);
       tag.style.setProperty('--soft', craft.soft);
-      const real = place.kind === 'duo' && labels.real ? `<em class="src">${labels.real}</em>` : '';
-      tag.innerHTML = `<b>${labels.stylists[index]}</b>${real}<span class="status"></span><span class="who"></span>`;
-      tag.title = labels.crafts[index] ?? '';
-      if (place.kind === 'duo') tag.classList.add('is-real');
+      const real = labels.real ? `<em class="src">${labels.real}</em>` : '';
+      tag.innerHTML = `<b>${who.name}</b>${real}<span class="status"></span><span class="who"></span>`;
+      tag.title = who.crafts;
+      if (labels.real) tag.classList.add('is-real');
       // While someone is in the chair, the sign opens her card too (and Enter does, for keyboard users).
       const open = () => {
         const shown = this.stations[index]?.shown;
@@ -292,6 +308,7 @@ export class StudioScene {
       root.add(label);
       const station: Station = {
         index,
+        craft,
         root,
         pad,
         padTarget: new THREE.Color('#FFFFFF'),
@@ -318,8 +335,7 @@ export class StudioScene {
   }
 
   /** A nail table with its lamp, UV light, polish and two stools, `x` along the station; the seats at it. */
-  private buildTable(root: THREE.Group, index: number, x: number): Seat {
-    const craft = CRAFT[index];
+  private buildTable(root: THREE.Group, index: number, craft: Craft, x: number): Seat {
     const table = box(1.4, 0.07, 0.78, mat('#FFFFFF', 0.35), 0.03);
     table.position.set(x, 0.74, 0);
     const leg = box(1.2, 0.7, 0.6, mat(craft.soft, 0.6), 0.1);
@@ -351,8 +367,7 @@ export class StudioScene {
   }
 
   /** The lash & brow bed with its stool and ring light, `x` along the station; the client lies, the stylist sits at her head. */
-  private buildBed(root: THREE.Group, index: number, x: number): Seat {
-    const craft = CRAFT[index];
+  private buildBed(root: THREE.Group, craft: Craft, x: number): Seat {
     const base = box(2.0, 0.5, 0.62, mat('#FFFFFF', 0.4), 0.08);
     base.position.set(x, 0.25, 0);
     const cushion = box(2.15, 0.16, 0.78, mat(craft.soft, 0.55), 0.08);
@@ -437,7 +452,7 @@ export class StudioScene {
         s.tag.dataset.state = view.state;
         s.tag.tabIndex = view.client ? 0 : -1;
         s.tag.setAttribute('role', view.client ? 'button' : 'note');
-        s.padTarget.set(view.state === 'busy' ? CRAFT[i].soft : view.state === 'off' ? '#EEEAF0' : '#FFFFFF');
+        s.padTarget.set(view.state === 'busy' ? s.craft.soft : view.state === 'off' ? '#EEEAF0' : '#FFFFFF');
       }
     });
     this.sofa.forEach((seat, i) => {
@@ -450,7 +465,7 @@ export class StudioScene {
     const s = this.stations[station];
     if (!s) return;
     this.tokens.fire(s.spot.clone(), this.desk.clone(), {
-      color: CRAFT[station].ink,
+      color: s.craft.ink,
       duration: fast ? 0.7 : 1.3,
       height: 1.8,
       onLand: () => floatTag(this.root, this.desk.clone().add(new THREE.Vector3(0, 0.5, 0)), 'float-tag money', text, fast ? 1.2 : 2),
@@ -508,7 +523,7 @@ export class StudioScene {
       s.pad.color.lerp(s.padTarget, 1 - Math.exp(-6 * delta));
       if (s.flash > 0) {
         s.flash = Math.max(0, s.flash - delta);
-        s.pad.emissive.set(CRAFT[s.index].ink);
+        s.pad.emissive.set(s.craft.ink);
         s.pad.emissiveIntensity = Math.sin((s.flash / 1.6) * Math.PI) * 0.45;
       } else s.pad.emissiveIntensity = 0;
 

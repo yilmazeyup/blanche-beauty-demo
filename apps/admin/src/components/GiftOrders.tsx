@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useHuidlyTeam } from '../huidly/client';
 import { moveOrder, useHuidly, type LiveOrder, type OrderStatus } from '../huidly/data';
 import { studioFace } from '../huidly/time';
-import { useI18n, type MessageKey } from '../i18n';
+import { useI18n, type I18n, type MessageKey } from '../i18n';
 import { SignInForm } from './Connect';
 import { useToast } from './ui';
 
@@ -17,12 +17,19 @@ const statusKey = (o: LiveOrder, s: OrderStatus): MessageKey => (s === 'done' ? 
 const MAILED: OrderStatus[] = ['ready', 'shipped', 'cancelled'];
 
 /**
+ * A gift card line's name in the panel's language, as Huidly names it: "Cadeaubon € 35", also for an amount the client
+ * picked herself (`cadeaubon-35`). Made from its price when Huidly sent no name, never the bare id.
+ */
+export const giftName = (g: LiveOrder['giftCards'][number], { say, t, eurExact }: I18n) => say(g.name, t('gift.card', { amount: eurExact(g.price) }));
+
+/**
  * The real gift card orders from Blanche's website and app, as they come in at Huidly, in the shop panel next to the
  * demo shop. The team moves each one along (ready to pick up or shipped, then done; or cancelled), and Huidly mails the
  * client at the steps that matter to her.
  */
 export function GiftOrders() {
-  const { t, say, eurExact, dateShort, clock } = useI18n();
+  const i18n = useI18n();
+  const { t, say, eurExact, dateShort, clock } = i18n;
   const hy = useHuidly();
   const toast = useToast();
   const [busy, setBusy] = useState<string | null>(null);
@@ -80,7 +87,10 @@ export function GiftOrders() {
                     <span dir="ltr">{o.number}</span> · {o.client.name || o.client.email || '·'}
                   </b>
                   <span>
-                    {[...o.giftCards.map((g) => `${g.qty}× ${say(g.name, g.id)}${g.to ? ` · ${t('gift.for', { name: g.to })}` : ''}`), ...(o.items ?? []).map((i) => `${i.qty}× ${say(i.name, i.product)}`)].join(', ')}
+                    {[
+                      ...o.giftCards.map((g) => `${g.qty}× ${giftName(g, i18n)}${g.to ? ` · ${t('gift.for', { name: g.to })}` : ''}`),
+                      ...(o.items ?? []).map((i) => `${i.qty}× ${say(i.name, i.product)}`),
+                    ].join(', ')}
                   </span>
                   {o.giftCards.some((g) => g.message) ? (
                     <q className="gift-message" dir="auto">

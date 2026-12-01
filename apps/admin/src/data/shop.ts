@@ -16,7 +16,7 @@ export type Order = {
   pickup: boolean;
 };
 
-const CITIES = ['Nijmegen', 'Nijmegen', 'Nijmegen', 'Uden', 'Wijchen', 'Beuningen', 'Arnhem', 'Malden', 'Elst', 'Lent'];
+const CITIES = ['Nijmegen', 'Nijmegen', 'Nijmegen', 'Groesbeek', 'Wijchen', 'Beuningen', 'Arnhem', 'Malden', 'Elst', 'Lent'];
 
 /** Cuticle oil and the € 50 gift card sell most. */
 const WEIGHT: Record<string, number> = { 'cuticle-oil': 5, 'gift-50': 3, 'lash-serum': 3, 'gift-25': 2, 'hand-cream': 2, 'brow-gel': 2, 'gift-75': 1, 'gift-100': 1 };

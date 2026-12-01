@@ -1,10 +1,10 @@
 import type { L10n } from './locales';
 import type { ServiceId } from './catalog';
 
-// Where Blanche Beauty works and how to reach it, from blanchebeauty.nl and pureclinics.nl (October 2026). The studio is
-// inside Pure Clinics in Nijmegen; Korean lash lifts are also booked at Pure Clinics Uden, on demo days here.
+// Where Blanche Beauty works and how to reach it, from blanchebeauty.nl and pureclinics.nl (October 2026) and the studio's
+// own answers (2 December 2026): one place, inside Pure Clinics in Nijmegen.
 
-export type StudioLocationId = 'nijmegen' | 'uden';
+export type StudioLocationId = 'nijmegen';
 
 type WeekHours = Record<number, { open: number; close: number } | null>;
 
@@ -27,14 +27,6 @@ export const LOCATIONS_BLANCHE: StudioLocation[] = [
       6: { open: 9, close: 17 },
     },
   },
-  {
-    id: 'uden',
-    city: 'Uden',
-    address: 'Kastanjeweg 1',
-    postcode: '5401 GW',
-    // Demo: lash lifts in Uden on Fridays, when Pure Clinics Uden is open.
-    hours: { 0: null, 1: null, 2: null, 3: null, 4: null, 5: { open: 9, close: 17 }, 6: null },
-  },
 ];
 
 export const STUDIO = {
@@ -43,6 +35,10 @@ export const STUDIO = {
   inside: 'Pure Clinics',
   phone: '06 39 04 95 60',
   phoneLink: '+31639049560',
+  /** The studio's own address for clients (2 December 2026). */
+  email: 'klantenserviceblanche@gmail.com',
+  /** Chamber of Commerce (KvK) number. */
+  kvk: '42230051',
   instagram: 'blanchebeauty.nl',
   website: 'www.blanchebeauty.nl',
   /** The rating on the studio's Salonized page. */
@@ -54,6 +50,12 @@ export const STUDIO = {
 export function locationBlanche(id: StudioLocationId): StudioLocation {
   return LOCATIONS_BLANCHE.find((l) => l.id === id) ?? LOCATIONS_BLANCHE[0];
 }
+
+/**
+ * The place an appointment from Huidly names, or undefined for a place the studio no longer has (an old request may
+ * still name one): screens then show no place rather than the wrong one.
+ */
+export const placeOf = (id: string | null | undefined): StudioLocation | undefined => LOCATIONS_BLANCHE.find((l) => l.id === id);
 
 export function studioHours(day: Date, location: StudioLocationId = 'nijmegen'): { open: number; close: number } | null {
   return locationBlanche(location).hours[day.getDay()] ?? null;

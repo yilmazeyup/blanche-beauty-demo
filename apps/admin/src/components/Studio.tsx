@@ -1,12 +1,12 @@
-import { SHADES, studioHours } from '@blanche/shared';
+import { SHADES, studioHours, type CategoryId } from '@blanche/shared';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { hourOf } from '../data/format';
 import { Stage, type Tip } from '../three/stage';
-import { HAWIN_STATION, phaseOf, type Appt, type Station } from '../data/day';
+import { phaseOf, stationOf, type Appt, type Station } from '../data/day';
 import { inStudio, type LiveEvent } from '../data/live';
 import { Accent, useI18n, type I18n } from '../i18n';
-import { OVERVIEW, StudioScene, type StationView, type Waiting } from '../three/studio';
+import { OVERVIEW, StudioScene, type PlaceKind, type StationView, type Waiting } from '../three/studio';
 import { ClientCard, RealClientCard } from './ClientCard';
 import { Head } from './ui';
 
@@ -15,14 +15,17 @@ type Props = { appts: Appt[]; day: Date; now: Date; today: boolean; events: Live
 /** Keeps a Latin name in one piece inside Arabic text. */
 const isolate = (name: string) => `⁨${name}⁩`;
 
+/** A stylist's kind of place: a nail table for nails, the bed for lashes and brows, both for all three (Hawin). */
+const kindOf = (crafts: CategoryId[]): PlaceKind => (crafts.includes('nails') ? (crafts.length > 1 ? 'duo' : 'table') : 'bed');
+
 function stationViews(appts: Appt[], day: Date, now: Date, today: boolean, i18n: I18n, stations: Station[]): StationView[] {
   const { t, text } = i18n;
   const hours = studioHours(day);
   const open = today && hours !== null && hourOf(now) >= hours.open && hourOf(now) < hours.close;
   return stations.map(({ index }) => {
     const list = appts.filter((a) => a.station === index).sort((a, b) => a.start.getTime() - b.start.getTime());
-    // Hawin's place shows only her real appointments from Huidly; without any that day she is not drawn in.
-    if (!list.length) return { state: 'off', status: index === HAWIN_STATION ? t('studio.hawinNone') : hours ? t('studio.off') : t('studio.closed'), staffed: false, client: null };
+    // Each place shows only its stylist's real appointments from Huidly; without any that day she is not drawn in.
+    if (!list.length) return { state: 'off', status: t('studio.hawinNone'), staffed: false, client: null };
     const current = today ? list.find((a) => phaseOf(a, now) === 'now') : undefined;
     const next = today ? list.find((a) => a.start.getTime() > now.getTime()) : list[0];
     // Lashes and brows on the bed, nails at the table (only Hawin's place has both).
@@ -86,8 +89,10 @@ export function StudioView({ appts, day, now, today, events, fast, stations }: P
     const studio = new StudioScene(
       stage,
       {
-        stylists: stations.map((s) => s.stylist.name),
-        crafts: [t('studio.nails'), t('studio.nails'), t('studio.lashes'), t('studio.all')],
+        stylists: stations.map(({ stylist }) => {
+          const kind = kindOf(stylist.crafts);
+          return { id: stylist.id, name: stylist.name, kind, crafts: t(kind === 'duo' ? 'studio.all' : kind === 'table' ? 'studio.nails' : 'studio.lashes') };
+        }),
         real: t('studio.real'),
         desk: t('studio.desk'),
         wall: t('studio.wall'),
@@ -125,7 +130,8 @@ export function StudioView({ appts, day, now, today, events, fast, stations }: P
       else if (e.kind === 'booking') scene.current.booked(e.appt.station, t('agenda.new'));
       else if (e.kind === 'order') scene.current.order(`+ ${eur(e.order.total)}`);
       else if (e.kind === 'tag' && e.appt) scene.current.tagged(e.appt.station);
-      else if (e.kind === 'request' && e.request.status === 'requested' && now.getTime() - e.at.getTime() < 10 * 60000) scene.current.booked(HAWIN_STATION, t('ev.requestFloat'));
+      else if (e.kind === 'request' && e.request.status === 'requested' && now.getTime() - e.at.getTime() < 10 * 60000)
+        scene.current.booked(stationOf(e.request.specialist).index, t('ev.requestFloat'));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [events]);

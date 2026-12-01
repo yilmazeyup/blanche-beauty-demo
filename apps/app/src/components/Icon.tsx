@@ -22,6 +22,7 @@ export type IconName =
   | 'clock'
   | 'pin'
   | 'phone'
+  | 'mail'
   | 'chat'
   | 'heart'
   | 'heartFill'
@@ -116,6 +117,12 @@ function shapes(color: string): Record<IconName, ReactNode> {
       </>
     ),
     phone: <Path d="M7.6 3.8 9.9 4.4l1.2 3.9-1.8 1.4a10.5 10.5 0 0 0 5 5l1.4-1.8 3.9 1.2.6 2.3a2 2 0 0 1-2 2.4C10.9 18.6 5.4 13.1 5.2 5.8a2 2 0 0 1 2.4-2Z" />,
+    mail: (
+      <>
+        <Rect x={3.5} y={5.5} width={17} height={13} rx={3} />
+        <Path d="m4.8 7.8 7.2 5.4 7.2-5.4" />
+      </>
+    ),
     chat: <Path d="M5 5.5h14a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5h-7.2L7.5 20.6V17.5H5A1.5 1.5 0 0 1 3.5 16V7A1.5 1.5 0 0 1 5 5.5Z" />,
     heart: <Path d="M12 19.6s-7.5-4.4-7.5-10a4.2 4.2 0 0 1 7.5-2.6 4.2 4.2 0 0 1 7.5 2.6c0 5.6-7.5 10-7.5 10Z" />,
     heartFill: <Path d="M12 19.6s-7.5-4.4-7.5-10a4.2 4.2 0 0 1 7.5-2.6 4.2 4.2 0 0 1 7.5 2.6c0 5.6-7.5 10-7.5 10Z" fill={color} />,

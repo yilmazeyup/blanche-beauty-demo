@@ -15,6 +15,7 @@ import { Txt } from '@/components/Txt';
 import {
   addOnById,
   AFTERCARE,
+  CATEGORIES,
   categoryById,
   isServiceId,
   locationBlanche,
@@ -47,14 +48,22 @@ function Detail({ service }: { service: Service }) {
   const category = categoryById(service.category);
   const [extras, setExtras] = useState<AddOnId[]>([]);
   const extra = extras.reduce((sum, id) => sum + addOnById(id).price, 0);
-  // Who gives it where, as Huidly knows it: Hawin in Nijmegen, and in Uden for the lash lifts.
+  // Who gives it where, as Huidly knows it: Hawin (nails, lashes and brows) and Kinga (nails), in Nijmegen. Shown by
+  // name and what they do; there are no portraits.
   const team = placesFor(service).flatMap((place) => specialistsAt(place, service.category).map((s) => ({ ...s, place: locationBlanche(place) })));
+  const craftsOf = (categories: string[]) =>
+    CATEGORIES.filter((c) => categories.includes(c.id))
+      .map((c) => text(c.name))
+      .join(' · ');
   const looks = service.id === 'biab-nude' || service.id === 'biab-color' ? LOOKS : [];
   const products = PRODUCTS.filter((p) => p.after?.includes(service.category)).slice(0, 3);
   const hero = wide ? 460 : Math.round(Math.min(Math.max(height * 0.56, 400), 520));
 
-  const book = (location?: string) =>
-    router.push({ pathname: '/afspraak/[serviceId]', params: { serviceId: service.id, addOns: extras.join(','), ...(location ? { location } : null) } });
+  const book = (location?: string, specialist?: string) =>
+    router.push({
+      pathname: '/afspraak/[serviceId]',
+      params: { serviceId: service.id, addOns: extras.join(','), ...(location ? { location } : null), ...(specialist ? { specialist } : null) },
+    });
 
   const footer = (
     <Footer>
@@ -142,26 +151,25 @@ function Detail({ service }: { service: Service }) {
           <Section title={t('service.team')} sub={t('service.teamSubReal')}>
             <View style={{ gap: 10 }}>
               {team.map((s) => (
-                <Squish key={s.id} onPress={() => book(s.place.id)} scaleTo={0.97} accessibilityLabel={`${s.name} · ${s.place.city}`}>
+                <Squish key={`${s.id}-${s.place.id}`} onPress={() => book(s.place.id, s.id)} scaleTo={0.97} accessibilityLabel={`${s.name} · ${s.place.city}`}>
                   <View
                     style={{
                       flexDirection: 'row',
                       alignItems: 'center',
                       gap: 14,
-                      padding: 10,
-                      paddingEnd: 16,
+                      paddingVertical: 14,
+                      paddingHorizontal: 18,
                       borderRadius: 24,
                       backgroundColor: '#FFFFFF',
                       boxShadow: theme.shadow.card,
                     }}
                   >
-                    <Photo photo={category.photo} style={{ width: 54, height: 54, borderRadius: 18 }} />
                     <View style={{ flex: 1, gap: 2 }}>
                       <Txt variant="title" style={{ fontSize: 26, lineHeight: 28 }}>
                         {s.name}
                       </Txt>
                       <Txt variant="small" color={theme.c.muted} numberOfLines={1}>
-                        {`${s.place.city} · ${s.place.address}`}
+                        {team.some((x) => x.place.id !== s.place.id) ? `${craftsOf(s.categories)} · ${s.place.city}` : craftsOf(s.categories)}
                       </Txt>
                     </View>
                     <Icon name="chevron" size={18} color={theme.c.muted} />

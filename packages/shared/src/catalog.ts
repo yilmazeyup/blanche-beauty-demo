@@ -258,7 +258,6 @@ export const SERVICES: Service[] = [
     popular: true,
     fresh: true,
     lasts: W8,
-    at: ['nijmegen', 'uden'],
   },
   {
     id: 'lash-lift-tint',
@@ -283,7 +282,6 @@ export const SERVICES: Service[] = [
     price: 65,
     photo: 'lashes-up',
     lasts: W8,
-    at: ['nijmegen', 'uden'],
   },
   {
     id: 'lash-tint',

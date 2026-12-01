@@ -2,10 +2,10 @@ import type { ReactNode } from 'react';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { dayOf, PART_KEY, STATUS_KEY, studioDay, studioTime, type RemoteAppointment } from '@/api';
-import { locationBlanche, type StudioLocationId } from '@/data';
+import { placeOf } from '@/data';
 import { useI18n } from '@/i18n';
 import { serviceOf } from '@/requests';
-import { specialistById, specialistsAt } from '@/state/huidly';
+import { whoGives } from '@/state/huidly';
 import { categoryColors, useTheme } from '@/theme';
 
 import { Icon } from './Icon';
@@ -26,9 +26,10 @@ export function Ticket({ appointment: a, style, right, compact, label }: Props) 
   const colors = categoryColors(service?.category ?? 'nails');
   const confirmed = a.status === 'confirmed' && !!a.start;
   const day = confirmed ? studioDay(a.start!) : dayOf(a.date);
-  const who = specialistById(a.specialist)?.name ?? (service ? specialistsAt(a.location, service.category)[0]?.name : undefined);
-  const city = locationBlanche(a.location as StudioLocationId).city;
-  const when = confirmed ? [relativeDay(day), studioTime(a.start!), who].filter(Boolean).join(' · ') : [relativeDay(day), city].join(' · ');
+  const who = whoGives(a, service?.category)?.name;
+  // An old request may name a place the studio no longer has: then no place rather than the wrong one.
+  const city = placeOf(a.location)?.city;
+  const when = (confirmed ? [relativeDay(day), studioTime(a.start!), who] : [relativeDay(day), city]).filter(Boolean).join(' · ');
   return (
     <View style={[{ flexDirection: 'row', borderRadius: 24, backgroundColor: colors.soft, overflow: 'hidden' }, style]}>
       <View style={{ flex: 1, padding: compact ? 12 : 14, gap: 12, flexDirection: 'row', alignItems: 'center' }}>

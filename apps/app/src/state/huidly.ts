@@ -1,11 +1,11 @@
-import { ADD_ONS, CATEGORIES, LOCALES, LOCATIONS_BLANCHE, SERVICES, STUDIO, type AddOnId, type L10n, type StudioLocationId } from '@blanche/shared';
+import { ADD_ONS, CATEGORIES, LOCALES, LOCATIONS_BLANCHE, SERVICES, STUDIO, STYLISTS, type AddOnId, type L10n, type StudioLocationId } from '@blanche/shared';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { AppState } from 'react-native';
 
-import { api, type Catalog, type DayPart, type GiftCardOffer, type Specialist } from '../api';
+import { api, type Catalog, type DayPart, type GiftCardOffer, type GiftRange, type Specialist } from '../api';
 
 // Huidly is where Blanche's menu lives: the treatments with their prices, durations and names, the nail art extras, the
-// two places with their addresses and opening hours, who works where, and the delivery fee. The app ships with its own
+// studio's place with its address and opening hours, who works there, and the delivery fee. The app ships with its own
 // copy (packages/shared, the data Huidly's catalogue was made from) so it has something to start from; at every start,
 // while the splash screen still shows, it asks Huidly (GET catalog, no sign-in needed) and writes the answer onto that
 // same copy by id, which is what every screen reads. Ids Huidly does not know are left alone, and Huidly's ids the app
@@ -17,8 +17,9 @@ type Hours = (typeof LOCATIONS_BLANCHE)[number]['hours'];
 export const huidly = {
   /** When Huidly last answered, or null while the app shows its built-in copy. */
   at: null as Date | null,
-  /** Who works where: Hawin in Nijmegen, and `hawin-uden` for the lash lifts in Uden. */
-  specialists: [] as Specialist[],
+  /** Who works where, with Huidly's ids: Hawin (nails, lashes and brows) and Kinga (nails), both in Nijmegen. Until
+   * Huidly answers, the app's own copy of the team. */
+  specialists: STYLISTS.map((s): Specialist => ({ id: s.id, name: s.name, locationId: 'nijmegen', categories: [...s.crafts] })),
   dayParts: [] as { id: DayPart; from: string; to: string }[],
   delivery: null as { fee: number; days: number; countries: string[] } | null,
   /** Bumped at every answer, so screens that show the data draw again. */
@@ -70,6 +71,8 @@ export function applyCatalog(c: Catalog) {
       const digits = phone.replace(/\D/g, '');
       STUDIO.phoneLink = digits.startsWith('0') ? `+31${digits.slice(1)}` : digits.startsWith('31') ? `+${digits}` : STUDIO.phoneLink;
     }
+    if (c.business.email?.trim()) STUDIO.email = c.business.email.trim();
+    if (c.business.kvk?.trim()) STUDIO.kvk = c.business.kvk.trim();
     if (c.business.instagram) STUDIO.instagram = c.business.instagram;
     if (c.business.inside) STUDIO.inside = c.business.inside;
   }
@@ -149,6 +152,17 @@ export const specialistsAt = (location: string, category: string) =>
 /** A specialist by Huidly's id, e.g. on a confirmed appointment. */
 export const specialistById = (id: string | null | undefined) => (id ? huidly.specialists.find((s) => s.id === id) : undefined);
 
+/**
+ * Who gives an appointment: the specialist Huidly put on it, or else the only one who gives that craft at that place.
+ * Nobody while more than one could (a nail request the studio has not answered), or for a place the studio no longer has.
+ */
+export function whoGives(a: { specialist?: string | null; location: string }, category: string | undefined): Specialist | undefined {
+  const named = specialistById(a.specialist);
+  if (named) return named;
+  const team = category ? specialistsAt(a.location, category) : [];
+  return team.length === 1 ? team[0] : undefined;
+}
+
 let last = 0;
 let running: Promise<boolean> | null = null;
 
@@ -182,38 +196,53 @@ export function keepFromHuidly() {
   });
 }
 
-// Gift cards are worth what they cost: € 25, € 50, € 75 and € 100. Huidly's list wins once it answered.
+// Gift cards are worth what they cost: € 25, € 50, € 75 and € 100, or an amount of the client's own in whole euros
+// (€ 10 to € 150, Hawin, 2 December 2026), ordered as `cadeaubon-<euros>`. Huidly's list and range win once it answered.
 const FALLBACK_CARDS: GiftCardOffer[] = [25, 50, 75, 100].map((n) => ({ id: `cadeaubon-${n}`, price: n, value: n }));
-let cards: GiftCardOffer[] | null = null;
-let loadingCards: Promise<GiftCardOffer[]> | null = null;
+const FALLBACK_RANGE: GiftRange = { min: 10, max: 150 };
 
-function loadGiftCards(): Promise<GiftCardOffer[]> {
-  if (cards) return Promise.resolve(cards);
-  if (!loadingCards) {
-    loadingCards = api
+export type GiftOffer = { cards: GiftCardOffer[]; range: GiftRange };
+const FALLBACK_OFFER: GiftOffer = { cards: FALLBACK_CARDS, range: FALLBACK_RANGE };
+let offer: GiftOffer | null = null;
+let loadingOffer: Promise<GiftOffer> | null = null;
+
+/** Huidly's `custom` when it is a usable range of whole euros; otherwise the studio's own € 10 to € 150. */
+const rangeOf = (custom: GiftRange | null | undefined): GiftRange =>
+  custom && Number.isInteger(custom.min) && Number.isInteger(custom.max) && custom.min >= 1 && custom.min <= custom.max
+    ? { min: custom.min, max: custom.max }
+    : FALLBACK_RANGE;
+
+function loadGiftOffer(): Promise<GiftOffer> {
+  if (offer) return Promise.resolve(offer);
+  if (!loadingOffer) {
+    loadingOffer = api
       .giftCards()
       .then((r) => {
         const list = (r?.giftCards ?? []).filter((g) => g && finite(g.price));
-        cards = list.length ? list : FALLBACK_CARDS;
-        return cards;
+        offer = { cards: list.length ? list : FALLBACK_CARDS, range: rangeOf(r?.custom) };
+        return offer;
       })
-      .catch(() => FALLBACK_CARDS)
+      .catch(() => FALLBACK_OFFER)
       .finally(() => {
-        loadingCards = null;
+        loadingOffer = null;
       });
   }
-  return loadingCards;
+  return loadingOffer;
 }
 
-/** The gift cards the studio sells, from Huidly (the built-in four until it answered). */
-export function useGiftCards(): GiftCardOffer[] {
-  const [list, setList] = useState<GiftCardOffer[]>(cards ?? FALLBACK_CARDS);
+/** The gift cards the studio sells and the range for an amount of the client's own, from Huidly (the built-in ones
+ * until it answered). */
+export function useGiftOffer(): GiftOffer {
+  const [value, setValue] = useState<GiftOffer>(offer ?? FALLBACK_OFFER);
   useEffect(() => {
     let live = true;
-    loadGiftCards().then((l) => live && setList(l));
+    loadGiftOffer().then((o) => live && setValue(o));
     return () => {
       live = false;
     };
   }, []);
-  return list;
+  return value;
 }
+
+/** The gift cards the studio sells, from Huidly (the built-in four until it answered). */
+export const useGiftCards = (): GiftCardOffer[] => useGiftOffer().cards;

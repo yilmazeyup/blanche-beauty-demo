@@ -189,14 +189,33 @@ export async function moveOrder(id: string, status: OrderStatus): Promise<LiveOr
 
 // ── Reading a request ─────────────────────────────────────────────────────
 
-/** Hawin gives every treatment in Nijmegen; in Uden she is `hawin-uden` (lash lifts). */
+/**
+ * Who gives a request: the specialist on it (the client's choice, or the one the studio confirmed it with), else the
+ * first who gives its craft at its place (Hawin, who does nails, lashes and brows), else Hawin. An old request may name
+ * a place or a specialist the studio no longer has; it is Hawin's then too.
+ */
 export function specialistFor(r: LiveRequest, c: Catalog | null): { id: string; name: string } {
   const treatment = c?.treatments.find((x) => x.id === r.treatment);
   const found =
     c?.specialists.find((s) => s.id === r.specialist) ??
     c?.specialists.find((s) => s.locationId === r.location && (!treatment || s.categories.includes(treatment.category))) ??
     c?.specialists.find((s) => s.locationId === r.location);
-  return found ? { id: found.id, name: found.name } : { id: r.location === 'uden' ? 'hawin-uden' : 'hawin', name: 'Hawin' };
+  return found ? { id: found.id, name: found.name } : { id: 'hawin', name: 'Hawin' };
+}
+
+/** Where a request is confirmed: its own place, or the studio's place when it names one the studio no longer has. */
+export function placeFor(r: LiveRequest, c: Catalog | null): string {
+  if (!c?.locations.length || c.locations.some((l) => l.id === r.location)) return r.location;
+  return c.locations[0].id;
+}
+
+/** Who can give a request at the place it is confirmed: everyone there who does its craft (Kinga does nails only). */
+export function teamFor(r: LiveRequest, c: Catalog | null): { id: string; name: string }[] {
+  const treatment = c?.treatments.find((x) => x.id === r.treatment);
+  const place = placeFor(r, c);
+  return (c?.specialists ?? [])
+    .filter((s) => s.locationId === place && (!treatment || s.categories.includes(treatment.category)))
+    .map((s) => ({ id: s.id, name: s.name }));
 }
 
 /** The treatment's own length, from Huidly's catalogue. */
@@ -222,16 +241,25 @@ export type Slot = { time: string; taken: boolean; past: boolean };
 
 /**
  * The start times to offer for a request, every quarter of an hour within its part of the day: the place must be open
- * then and the treatment must end by closing time. `taken` when Hawin already has a confirmed appointment then; `past`
- * when the moment has gone by (Huidly does not take a start in the past).
+ * then and the treatment must end by closing time. `taken` when the specialist it is for (Hawin or Kinga) already has a
+ * confirmed appointment then; `past` when the moment has gone by (Huidly does not take a start in the past).
  */
-export function slotsFor(r: LiveRequest, c: Catalog | null, minutes: number, all: LiveRequest[], now = Date.now()): Slot[] {
+export function slotsFor(r: LiveRequest, c: Catalog | null, minutes: number, all: LiveRequest[], specialist = specialistFor(r, c).id, now = Date.now()): Slot[] {
   const span = partSpan(c, r.part);
-  const hours = hoursOn(c, r.location, r.date) ?? { open: minutesOf(span.from), close: minutesOf(span.to) };
+  const place = placeFor(r, c);
+  const hours = hoursOn(c, place, r.date) ?? { open: minutesOf(span.from), close: minutesOf(span.to) };
   const from = Math.max(minutesOf(span.from), hours.open);
   const to = Math.min(minutesOf(span.to), hours.close);
   const busy = all
-    .filter((x) => x.id !== r.id && x.status === 'confirmed' && x.start && x.location === r.location && x.start.slice(0, 10) === r.date)
+    .filter(
+      (x) =>
+        x.id !== r.id &&
+        x.status === 'confirmed' &&
+        x.start &&
+        x.location === place &&
+        x.start.slice(0, 10) === r.date &&
+        specialistFor(x, c).id === specialist,
+    )
     .map((x) => {
       const start = studioFace(x.start as string);
       const begin = start.getHours() * 60 + start.getMinutes();

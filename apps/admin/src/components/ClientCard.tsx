@@ -130,9 +130,9 @@ export function ClientCard({ appt, onClose }: { appt: Appt; onClose: () => void 
 }
 
 /**
- * A real client in Hawin's chair, from a request confirmed in Huidly: who she is and how to reach her, today's treatment
- * with what she asked for (extras, colour, look, moment, her own words) and what the studio wrote back. No history or
- * Club points: those are not in Huidly yet, and the demo's made-up ones are never shown for a real person.
+ * A real client in Hawin's or Kinga's chair, from a request confirmed in Huidly: who she is and how to reach her, today's
+ * treatment with what she asked for (extras, colour, look, moment, her own words) and what the studio wrote back. No
+ * history or Club points: those are not in Huidly yet, and the demo's made-up ones are never shown for a real person.
  */
 export function RealClientCard({ appt, request: r, onClose }: { appt: Appt; request: LiveRequest; onClose: () => void }) {
   const { t, say, eurExact, dateShort, clock } = useI18n();

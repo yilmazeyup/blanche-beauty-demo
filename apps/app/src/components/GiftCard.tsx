@@ -8,11 +8,14 @@ import { Txt } from './Txt';
 
 const FACES = [SHADES.cherry.ink, '#141114', SHADES.lilac.ink, '#F2C9C8'];
 
-/** A gift card drawn as a card: the script logo on a block of colour and the amount in the serif. */
-export function GiftCard({ amount, style, small }: { amount: number; style?: StyleProp<ViewStyle>; small?: boolean }) {
+/**
+ * A gift card drawn as a card: the script logo on a block of colour and the amount in the serif. `null` while an amount
+ * of the client's own is still being typed.
+ */
+export function GiftCard({ amount, style, small }: { amount: number | null; style?: StyleProp<ViewStyle>; small?: boolean }) {
   const theme = useTheme();
   const { euro } = useI18n();
-  const index = [25, 50, 75, 100].indexOf(amount);
+  const index = amount === null ? -1 : [25, 50, 75, 100].indexOf(amount);
   const bg = FACES[Math.max(0, index) % FACES.length];
   const light = bg === '#F2C9C8';
   const ink = light ? theme.c.ink : '#FFFFFF';
@@ -46,7 +49,7 @@ export function GiftCard({ amount, style, small }: { amount: number; style?: Sty
         Blanche
       </Text>
       <Txt variant="display" color={ink} style={{ fontSize: small ? 26 : 44, lineHeight: small ? 26 : 44 }}>
-        {euro(amount)}
+        {amount === null ? '€ …' : euro(amount)}
       </Txt>
     </View>
   );

@@ -58,7 +58,11 @@ export default function StoriesScreen() {
     else if (cta.kind === 'service') router.replace({ pathname: '/behandeling/[id]', params: { id: cta.id } });
     else {
       const look = lookById(cta.id);
-      if (look) router.replace({ pathname: '/afspraak/[serviceId]', params: { serviceId: look.service, look: look.id, shade: look.shade, stylist: look.by } });
+      if (look)
+        router.replace({
+          pathname: '/afspraak/[serviceId]',
+          params: { serviceId: look.service, look: look.id, shade: look.shade, ...(look.by ? { stylist: look.by } : null) },
+        });
     }
   };
 

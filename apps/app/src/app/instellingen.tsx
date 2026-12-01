@@ -1,4 +1,4 @@
-import { LOCALE_NAMES, LOCALES } from '@blanche/shared';
+import { LOCALE_NAMES, LOCALES, STUDIO } from '@blanche/shared';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
@@ -128,6 +128,9 @@ export default function Settings() {
         <Wordmark size={40} />
         <Txt variant="caption" color={theme.c.muted}>
           {t('settings.by')}
+        </Txt>
+        <Txt variant="caption" color={theme.c.muted} align="center">
+          {`${STUDIO.name} · ${t('contact.kvk', { n: STUDIO.kvk })} · ${STUDIO.email}`}
         </Txt>
       </View>
     </Screen>

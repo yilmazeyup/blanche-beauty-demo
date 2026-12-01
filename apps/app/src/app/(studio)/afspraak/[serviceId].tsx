@@ -42,7 +42,8 @@ import { DAYS_AHEAD, useAvailability } from '@/state/remote';
 import { useStudio } from '@/studio';
 import { categoryColors, useTheme } from '@/theme';
 
-// `stylist`, `slot` and `replace` came with the old slot picker; links that still carry them simply ignore them now.
+// `specialist` comes from a name on the treatment page, `stylist` with a look (who made it); either chooses who does it
+// when she does this craft here. `slot` and `replace` came with the old slot picker; links that carry them ignore them.
 type Params = {
   serviceId: string;
   addOns?: string;
@@ -50,6 +51,8 @@ type Params = {
   shade?: string;
   deal?: string;
   location?: string;
+  specialist?: string;
+  stylist?: string;
 };
 
 export default function BookingScreen() {
@@ -59,10 +62,11 @@ export default function BookingScreen() {
 }
 
 /**
- * Afspraak aanvragen: the treatment with its extras, colour, look or deal; the place (Uden only for lash lifts); a day
- * and a part of the day from Huidly's availability; your moment (quiet or a chat); a note; and who you are. The request
- * goes to Huidly, where the studio confirms the exact time; the app never promises a slot. What the studio needs to
- * know beyond the treatment travels in the request's note, in Dutch.
+ * Afspraak aanvragen: the treatment with its extras, colour, look or deal; the place (only when there is more than one);
+ * who does it (Hawin or Kinga for nails, or no preference); a day and a part of the day from Huidly's availability;
+ * quiet or a chat ("Stil of kletsen?"); a note; and who you are. The request goes to Huidly, where the studio confirms
+ * the exact time; the app never promises a slot. What the studio needs to know beyond the treatment and the chosen
+ * specialist travels in the request's note, in Dutch.
  */
 function Booking({ service, params }: { service: Service; params: Params }) {
   const theme = useTheme();
@@ -93,11 +97,18 @@ function Booking({ service, params }: { service: Service; params: Params }) {
   const price = deal ? deal.price : service.price + extras.reduce((sum, id) => sum + addOnById(id).price, 0);
   const priceFrom = !deal && extras.some((id) => addOnById(id).from);
 
-  // Who does it there, as Huidly knows it: Hawin in Nijmegen, and in Uden for the lash lifts.
-  const who = specialistsAt(location, service.category)[0];
+  // Who gives this craft there, as Huidly knows it: Hawin does nails, lashes and brows, Kinga nails. Where more than one
+  // can, the client may choose, or leave it to the studio; a name tapped on the treatment page or a look's maker comes
+  // already chosen.
+  const team = specialistsAt(location, service.category);
+  const [chosen, setChosen] = useState<string | null>(null);
+  const wish = chosen ?? params.specialist ?? params.stylist ?? '';
+  const who = team.length === 1 ? team[0] : team.find((s) => s.id === wish);
+  /** Sent to Huidly only when the client picked one of several; otherwise the studio decides. */
+  const specialist = team.length > 1 ? who?.id : undefined;
 
   const treatment = huidlyTreatment(service);
-  const availability = useAvailability(treatment, location);
+  const availability = useAvailability(treatment, location, specialist);
   const days = useMemo(() => Array.from({ length: DAYS_AHEAD }, (_, i) => addDays(availability.from, i)), [availability.from]);
   const partsOn = (day: string | null): DayPart[] => (day && availability.open?.get(day)) || [];
 
@@ -116,7 +127,7 @@ function Booking({ service, params }: { service: Service; params: Params }) {
       return first;
     });
   }, [availability.open, days]);
-  // A day picked for her that lies off to the side (Uden is open on Fridays only) is brought into view.
+  // A day picked for her that lies off to the side (the first open day can be a few days ahead) is brought into view.
   useEffect(() => {
     if (!picked.current || !day) return;
     picked.current = false;
@@ -152,13 +163,13 @@ function Booking({ service, params }: { service: Service; params: Params }) {
     setBusy(true);
     setError(null);
     try {
-      const r = await api.requestAppointment({ treatment, location, date: day, part, ...(note ? { note } : {}) });
+      const r = await api.requestAppointment({ treatment, location, date: day, part, ...(specialist ? { specialist } : {}), ...(note ? { note } : {}) });
       if (r?.appointment) putAppointment(me.id, r.appointment);
       void loadMine(me.id, true);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       router.replace({
         pathname: '/bevestiging/[id]',
-        params: { id: r?.appointment?.id ?? 'new', service: service.id, location, date: day, part, price: String(price) },
+        params: { id: r?.appointment?.id ?? 'new', service: service.id, location, date: day, part, price: String(price), ...(specialist ? { specialist } : {}) },
       });
     } catch (e) {
       const err = asApiError(e);
@@ -280,7 +291,18 @@ function Booking({ service, params }: { service: Service; params: Params }) {
         </View>
       ) : null}
 
-      {who ? (
+      {team.length > 1 ? (
+        <View style={{ gap: 12 }}>
+          {label(t('book.who'), t('service.teamSub'))}
+          <Pills
+            label={t('book.who')}
+            value={who?.id ?? ''}
+            onChange={setChosen}
+            wrap
+            options={[...team.map((s) => ({ value: s.id, label: s.name })), { value: '', label: t('book.whoAny') }]}
+          />
+        </View>
+      ) : who ? (
         <View style={{ gap: 12 }}>
           {label(t('book.who'))}
           <View
@@ -288,14 +310,13 @@ function Booking({ service, params }: { service: Service; params: Params }) {
               flexDirection: 'row',
               alignItems: 'center',
               gap: 14,
-              padding: 10,
-              paddingEnd: 16,
+              paddingVertical: 14,
+              paddingHorizontal: 18,
               borderRadius: 24,
               backgroundColor: '#FFFFFF',
               boxShadow: theme.shadow.card,
             }}
           >
-            <Photo photo={categoryById(service.category).photo} style={{ width: 54, height: 54, borderRadius: 18 }} />
             <View style={{ flex: 1, gap: 2 }}>
               <Txt variant="title" style={{ fontSize: 26, lineHeight: 28 }}>
                 {who.name}
