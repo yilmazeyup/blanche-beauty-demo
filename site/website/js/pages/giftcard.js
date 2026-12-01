@@ -1,5 +1,6 @@
-// Cadeaubon: pick an amount, for whom and a message; pick it up in the studio (pay there) or have it sent (the studio
-// sends a payment request first). The order goes to Huidly, where the studio's own admin sees it.
+// Cadeaubon: pick an amount (one of the studio's or one of your own), for whom and a message; pick it up in the studio
+// (pay there) or have it sent (the studio sends a payment request first). The order goes to Huidly, where the studio's
+// own admin sees it.
 import { account } from '../account.js';
 import { api } from '../api.js';
 import { $, L, S, data, esc, link, money, onUpdate, params } from '../core.js';
@@ -8,8 +9,20 @@ import { errorText, signIn } from '../signin.js';
 
 const fallback = [25, 50, 75, 100].map((n) => ({ id: `cadeaubon-${n}`, price: n, value: n }));
 let cards = fallback;
-const order = { card: null, qty: 1, to: '', message: '', method: 'pickup' };
-const card = () => cards.find((c) => c.id === order.card) ?? cards[1] ?? cards[0];
+/** An amount of the client's own, in whole euros (Huidly's gift-cards says the range; Hawin, 2 Dec 2026). */
+let custom = { min: 10, max: 150 };
+const order = { card: null, own: '', qty: 1, to: '', message: '', method: 'pickup' };
+const ownAmount = () => {
+  const n = Number(order.own);
+  return order.own !== '' && Number.isInteger(n) && n >= custom.min && n <= custom.max ? n : null;
+};
+/** The chosen card; for an amount of her own, null until it is a whole amount within the range. */
+const card = () => {
+  if (order.card !== 'own') return cards.find((c) => c.id === order.card) ?? cards[1] ?? cards[0];
+  const n = ownAmount();
+  return n ? { id: `cadeaubon-${n}`, price: n, value: n } : null;
+};
+const range = () => S('giftOwnRange', { min: money(custom.min), max: money(custom.max) });
 const fee = () => (order.method === 'post' ? (data.catalog.delivery?.fee ?? 0) : 0);
 const nameOf = (c) => (c.name ? L(c.name) : S('giftName', { a: money(c.price) }));
 
@@ -23,6 +36,8 @@ function page() {
     <div class="booking gift-flow">
       <div class="booking-steps">
         <section class="step"><h2><span>1</span>${S('giftAmount')}</h2><div class="choices row wrap" id="g-cards"></div>
+          <label class="field own-amount" id="g-own" hidden><span>${S('giftOwnLabel')} <small>${range()}</small></span>
+            <span class="euro-field"><span aria-hidden="true">€</span><input id="g-own-input" inputmode="numeric" autocomplete="off" maxlength="4" value="${esc(order.own)}" /></span></label>
           <label class="field qty"><span>${S('giftQty')}</span><select id="g-qty">${[1, 2, 3, 4, 5].map((n) => `<option${n === order.qty ? ' selected' : ''}>${n}</option>`).join('')}</select></label></section>
         <section class="step"><h2><span>2</span>${S('giftFor')}</h2>
           <label class="field"><span>${S('giftTo')} <small>${S('optional')}</small></span><input id="g-to" maxlength="60" value="${esc(order.to)}" /></label>
@@ -42,9 +57,12 @@ function page() {
 }
 
 function drawCards() {
-  $('#g-cards').innerHTML = cards
-    .map((c) => `<label class="choice amount-choice"><input type="radio" name="card" value="${c.id}"${c.id === card().id ? ' checked' : ''} /><span><b>${money(c.price)}</b></span></label>`)
-    .join('');
+  const chosen = order.card === 'own' ? 'own' : card()?.id;
+  $('#g-cards').innerHTML = [
+    ...cards.map((c) => `<label class="choice amount-choice"><input type="radio" name="card" value="${c.id}"${c.id === chosen ? ' checked' : ''} /><span><b>${money(c.price)}</b></span></label>`),
+    custom ? `<label class="choice amount-choice"><input type="radio" name="card" value="own"${chosen === 'own' ? ' checked' : ''} /><span><b>${S('giftOwn')}</b></span></label>` : '',
+  ].join('');
+  $('#g-own').hidden = chosen !== 'own';
 }
 
 function drawWhere() {
@@ -68,18 +86,19 @@ const addressOk = () => order.method !== 'post' || ['name', 'street', 'postcode'
 
 function drawSummary() {
   const c = card();
-  const total = c.price * order.qty + fee();
-  const ready = account.current() && addressOk();
+  const total = c ? c.price * order.qty + fee() : null;
+  const ready = c && account.current() && addressOk();
   $('#g-summary').innerHTML = `
-    <div class="gift-card small" aria-hidden="true">${brand('on-dark')}<span class="gift-amount">${money(c.value ?? c.price)}</span>${order.to ? `<span class="gift-to">${S('giftForName', { n: esc(order.to) })}</span>` : ''}</div>
+    <div class="gift-card small" aria-hidden="true">${brand('on-dark')}<span class="gift-amount">${c ? money(c.value ?? c.price) : '€ …'}</span>${order.to ? `<span class="gift-to">${S('giftForName', { n: esc(order.to) })}</span>` : ''}</div>
     <div class="summary-body">
       <p class="eyebrow">${S('yourOrder')}</p>
-      <h2 class="card-title">${order.qty} × ${esc(nameOf(c))}</h2>
+      <h2 class="card-title">${c ? `${order.qty} × ${esc(nameOf(c))}` : S('giftOwn')}</h2>
+      ${c ? '' : `<p class="fine">${range()}</p>`}
       ${order.message ? `<p class="fine">“${esc(order.message)}”</p>` : ''}
       <dl class="facts-list">
         <div><dt>${S('giftHow')}</dt><dd>${order.method === 'post' ? S('sendHome') : S('pickupStudio')}</dd></div>
         ${fee() ? `<div><dt>${S('shipping')}</dt><dd>${money(fee())}</dd></div>` : ''}
-        <div><dt>${S('total')}</dt><dd><b>${money(total)}</b></dd></div>
+        <div><dt>${S('total')}</dt><dd><b>${total == null ? '—' : money(total)}</b></dd></div>
       </dl>
       <p class="form-error" id="g-error" role="alert" hidden></p>
       <button class="btn btn-cherry" type="button" data-submit ${ready ? '' : 'disabled'}>${S('placeOrder')}</button>
@@ -119,10 +138,21 @@ async function submit(btn) {
 export function start() {
   const main = $('#main');
   const asked = Number(params.get('bedrag'));
-  order.card = fallback.find((c) => c.price === asked)?.id ?? null;
+  const pick = () => {
+    order.card = cards.find((c) => c.price === asked)?.id ?? null;
+    if (!order.card && Number.isInteger(asked) && asked >= custom.min && asked <= custom.max) {
+      order.card = 'own';
+      order.own = String(asked);
+    }
+  };
+  pick();
   main.addEventListener('change', (e) => {
     const { name, value, id } = e.target;
-    if (name === 'card') order.card = value;
+    if (name === 'card') {
+      order.card = value;
+      $('#g-own').hidden = value !== 'own';
+      if (value === 'own') $('#g-own-input').focus();
+    }
     if (id === 'g-qty') order.qty = Number(value);
     if (name === 'where') {
       order.method = value;
@@ -131,6 +161,12 @@ export function start() {
     drawSummary();
   });
   main.addEventListener('input', (e) => {
+    if (e.target.id === 'g-own-input') {
+      // Whole euros only: whatever else is typed falls away.
+      e.target.value = e.target.value.replace(/\D/g, '').slice(0, 4);
+      order.own = e.target.value;
+      drawSummary();
+    }
     if (e.target.id === 'g-to') order.to = e.target.value.trim();
     if (e.target.id === 'g-message') order.message = e.target.value.trim();
     if (e.target.closest('#g-address') || e.target.id === 'g-to' || e.target.id === 'g-message') drawSummary();
@@ -154,10 +190,12 @@ export function start() {
   });
   api
     .giftCards()
-    .then(({ giftCards }) => {
+    .then(({ giftCards, custom: own }) => {
       if (!giftCards?.length) return;
       cards = giftCards;
-      if (!cards.some((c) => c.id === order.card)) order.card = cards.find((c) => c.price === asked)?.id ?? null;
+      custom = own === undefined ? custom : own;
+      if (order.card !== 'own' && !cards.some((c) => c.id === order.card)) pick();
+      if (order.card === 'own' && !custom) order.card = null;
       if ($('#g-cards')) {
         drawCards();
         drawSummary();

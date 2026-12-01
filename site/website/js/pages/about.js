@@ -1,5 +1,5 @@
-// De studio: who Blanche is and where to find it: inside Pure Clinics in Nijmegen, with Korean lash lifts also in Uden;
-// the studio's own work, the hours and how to reach it.
+// De studio: who Blanche is (Hawin and Kinga) and where to find it, inside Pure Clinics in Nijmegen; the studio's own
+// work, the hours and how to reach it.
 import { $, S, data, esc, img, link, onUpdate, reveal } from '../core.js';
 import { arrow, placeCard } from '../shell.js';
 
@@ -17,6 +17,7 @@ export function start() {
           <h1 class="display">${S('aboutTitle')}</h1>
           <p class="lede">${S('aboutText')}</p>
           <p>${S('aboutText2')}</p>
+          <p>${S('aboutTeam')}</p>
           <div class="actions">
             <a class="btn btn-cherry" href="${link('afspraak/')}">${S('bookNow')}</a>
             <a class="btn btn-line" href="https://www.instagram.com/${esc(s.instagram)}/" rel="noopener">@${esc(s.instagram)} ${arrow}</a>

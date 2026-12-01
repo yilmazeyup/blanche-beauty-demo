@@ -3,7 +3,8 @@
   "slug": "blanche",
   "name": "Blanche Beauty",
   "phone": "06 39 04 95 60",
-  "email": "pureclinicssocials@gmail.com",
+  "email": "klantenserviceblanche@gmail.com",
+  "kvk": "42230051",
   "instagram": "blanchebeauty.nl",
   "inside": "Pure Clinics"
  },
@@ -37,25 +38,6 @@
      "open": "09:00",
      "close": "17:00"
     }
-   }
-  },
-  {
-   "id": "uden",
-   "city": "Uden",
-   "address": "Kastanjeweg 1, 5401 GW",
-   "phone": "06 39 04 95 60",
-   "inside": "Pure Clinics",
-   "hours": {
-    "0": null,
-    "1": null,
-    "2": null,
-    "3": null,
-    "4": null,
-    "5": {
-     "open": "09:00",
-     "close": "17:00"
-    },
-    "6": null
    }
   }
  ],
@@ -392,8 +374,7 @@
    "priceFrom": 60,
    "insurable": false,
    "locations": [
-    "nijmegen",
-    "uden"
+    "nijmegen"
    ],
    "lasts": {
     "nl": "6 à 8 weken",
@@ -435,8 +416,7 @@
    "priceFrom": 65,
    "insurable": false,
    "locations": [
-    "nijmegen",
-    "uden"
+    "nijmegen"
    ],
    "lasts": {
     "nl": "6 à 8 weken",
@@ -713,14 +693,18 @@
    ]
   },
   {
-   "id": "hawin-uden",
-   "name": "Hawin",
-   "locationId": "uden",
+   "id": "kinga",
+   "name": "Kinga",
+   "locationId": "nijmegen",
    "categories": [
-    "lashes"
+    "nails"
    ],
    "days": [
-    5
+    0,
+    2,
+    3,
+    4,
+    6
    ]
   }
  ],

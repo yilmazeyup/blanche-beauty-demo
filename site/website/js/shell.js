@@ -1,5 +1,5 @@
-// The frame of every page: the header (menu, languages, Mijn Blanche, the booking button) and the footer with both
-// places and their hours. It draws itself again when the language changes or the live menu arrives.
+// The frame of every page: the header (menu, languages, Mijn Blanche, the booking button) and the footer with the
+// studio's place and hours, its contact details and KvK number. It draws itself again when the language changes or the live menu arrives.
 import { account } from './account.js';
 import { $, LANGS, LANG_NAMES, S, appLink, data, esc, link, onUpdate, reveal, setLang, state, weekdayName } from './core.js';
 
@@ -34,10 +34,10 @@ export const placeCard = (l) => `
   <article class="place" data-reveal>
     <p class="eyebrow">${esc(l.city)}</p>
     <h3>${esc(l.address)}</h3>
-    <p>${S('insidePure')}${l.id === 'uden' ? ` · <b>${S('udenOnly')}</b>` : ''}</p>
+    <p>${S('insidePure')}</p>
     <ul class="hours">${hoursList(l)}</ul>
     <div class="actions">
-      <a class="btn btn-ink btn-sm" href="${link(`afspraak/?locatie=${l.id}${l.id === 'uden' ? '&behandeling=lash-lift' : ''}`)}">${S('bookHere')}</a>
+      <a class="btn btn-ink btn-sm" href="${link(`afspraak/?locatie=${l.id}`)}">${S('bookHere')}</a>
       <a class="link" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${l.address} ${l.city}`)}" rel="noopener">${S('route')} ${arrow}</a>
     </div>
   </article>`;
@@ -83,11 +83,12 @@ function header() {
 
 function footer() {
   const studio = data.content.studio;
+  const business = data.catalog.business ?? {};
   const places = data.catalog.locations
     .map(
       (l) => `<div class="foot-place">
         <p class="eyebrow">${esc(l.city)}</p>
-        <p>${esc(l.address)}<br />${S('insidePure')}${l.id === 'uden' ? `<br /><b>${S('udenOnly')}</b>` : ''}</p>
+        <p>${esc(l.address)}<br />${S('insidePure')}</p>
         <ul class="hours">${hoursList(l)}</ul>
       </div>`,
     )
@@ -104,6 +105,7 @@ function footer() {
         <p class="eyebrow">${S('contact')}</p>
         <a href="tel:${esc(studio.phoneLink)}">${esc(studio.phone)}</a>
         <a href="https://wa.me/${esc(studio.phoneLink.replace(/\D/g, ''))}" rel="noopener">WhatsApp</a>
+        ${business.email ? `<a href="mailto:${esc(business.email)}">${esc(business.email)}</a>` : ''}
         <a href="https://www.instagram.com/${esc(studio.instagram)}/" rel="noopener">Instagram · @${esc(studio.instagram)}</a>
         <a href="${appLink('')}">${S('theApp')}</a>
         <a href="${link('account/')}">${S('myBlanche')}</a>
@@ -111,7 +113,7 @@ function footer() {
     </div>
     <div class="foot-mark" data-reveal aria-hidden="true">Blanche</div>
     <div class="foot-fine">
-      <span>© ${new Date().getFullYear()} Blanche Beauty · Nijmegen</span>
+      <span>© ${new Date().getFullYear()} Blanche Beauty · Nijmegen${business.kvk ? ` · ${S('kvk', { n: esc(business.kvk) })}` : ''}</span>
       <a href="${link('privacy/')}">${S('privacy')}</a>
       <span>${S('poweredBy')}</span>
     </div>`;

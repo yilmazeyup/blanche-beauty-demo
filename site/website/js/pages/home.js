@@ -1,6 +1,6 @@
 // The home page: one craft at a time in the opening (True Red, the Korean lash lift, brow lamination), the menu in
 // three columns with prices, the shade studio on a real hand, looks to save and book, what a visit is like, Blanche Club
-// and the app, gift cards, the studio's Instagram, and both places with their hours.
+// and the app, gift cards, the studio's Instagram, and the studio with its hours.
 import { api } from '../api.js';
 import { $, L, S, appLink, byId, categoryName, data, esc, img, inSentence, link, listOf, money, onUpdate, photoOf, reveal, saved, state, treatments, weekdayName } from '../core.js';
 import { coat, trail } from '../fx.js';
@@ -47,17 +47,18 @@ function hero(was = -1) {
     </section>`;
 }
 
-/** The studio in four numbers, like a price card: open days, the menu, the places, the latest hour. */
+/** The studio in four numbers, like a price card: open days, the menu, the stylists, the latest hour. */
 function facts() {
   const nijmegen = data.catalog.locations.find((l) => l.id === 'nijmegen');
   const open = Object.entries(nijmegen?.hours ?? {}).filter(([, h]) => h);
   const late = open.reduce((m, [, h]) => (h.close > m ? h.close : m), '00:00');
   const lateDays = open.filter(([, h]) => h.close === late).map(([d]) => weekdayName(Number(d)));
+  const team = data.catalog.specialists ?? [];
   return `
     <section class="facts" data-reveal>
       <div><b class="num">${open.length}</b><span>${S('factDays')}</span></div>
       <div><b class="num">${treatments().length}</b><span>${S('factMenu')}</span></div>
-      <div><b class="num">${data.catalog.locations.length}</b><span>${S('factPlaces')}</span></div>
+      <div><b class="num">${team.length}</b><span>${S('factTeam', { names: esc(listOf(team.map((s) => s.name))) })}</span></div>
       <div><b class="num">${late}</b><span>${S('factLate', { d: esc(listOf(lateDays)) })}</span></div>
     </section>`;
 }

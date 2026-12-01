@@ -142,7 +142,7 @@ function drawPlaces() {
     .filter((l) => at.includes(l.id))
     .map(
       (l) =>
-        `<label class="choice"><input type="radio" name="location" value="${l.id}"${l.id === choice.location ? ' checked' : ''} /><span><b>${esc(l.city)}</b><small>${esc(l.address)} · ${S('insidePure')}${l.id === 'uden' ? ` · ${S('udenOnly')}` : ''}</small></span></label>`,
+        `<label class="choice"><input type="radio" name="location" value="${l.id}"${l.id === choice.location ? ' checked' : ''} /><span><b>${esc(l.city)}</b><small>${esc(l.address)} · ${S('insidePure')}</small></span></label>`,
     )
     .join('');
 }

@@ -527,3 +527,9 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--i
   *, *::before, *::after { animation: none !important; transition: none !important; }
   [data-reveal] { opacity: 1; transform: none; }
 }
+
+/* A gift card of the client's own amount: euros only, the sign in front. */
+.own-amount { margin-top: 14px; }
+.euro-field { display: flex; align-items: center; gap: 10px; }
+.euro-field > span { font-weight: 600; }
+.euro-field input { max-width: 9ch; }

@@ -7,7 +7,7 @@ const row = (t) => `
     <a class="menu-row-main" href="${link(`behandeling/?id=${t.id}`)}" data-photo="${photoOf(t)}">
       <h3>${esc(L(t.name))}${t.fresh ? ` <span class="tag">${S('new')}</span>` : ''}${t.popular ? ` <span class="tag tag-soft">${S('popular')}</span>` : ''}</h3>
       <p>${esc(L(t.description))}</p>
-      <p class="meta">${S('minutes', { m: t.minutes })}${t.lasts && L(t.lasts) !== '—' ? ` · ${S('lasts', { d: esc(L(t.lasts)) })}` : ''}${t.locations.includes('uden') ? ` · ${S('alsoUden')}` : ''}</p>
+      <p class="meta">${S('minutes', { m: t.minutes })}${t.lasts && L(t.lasts) !== '—' ? ` · ${S('lasts', { d: esc(L(t.lasts)) })}` : ''}</p>
     </a>
     <div class="menu-row-side"><b class="price">${money(t.priceFrom)}</b><a class="btn btn-ink btn-sm" href="${link(`afspraak/?behandeling=${t.id}`)}">${S('book')}</a></div>
   </article>`;
