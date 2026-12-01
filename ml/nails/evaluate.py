@@ -14,7 +14,12 @@ nail the site would paint is found the site's way (autolabel.guesses). Then the 
 Each hand-drawn nail of a found hand then counts the IoU of the outline drawn over it that fits it best, or 0. The same
 for the nails from the points alone gives the "before".
 
-  python ml/nails/evaluate.py --model runs/round4b/best.pt [--sheet out.jpg] [--gate 0.35 2.6]
+Only 6 of the 32 test photos show a hand MediaPipe finds (28 nails), and where on a nail its points put the crop is
+partly luck: one hard nail more or less moves the mean by 0.02. So each photo is also measured turned a quarter both
+ways (--turns): MediaPipe then answers anew, the crops land elsewhere, and the mean over the 82 measurements depends
+less on luck. The sheet shows the photos as they are.
+
+  python ml/nails/evaluate.py --model runs/round4b/best.pt [--sheet out.jpg] [--gate 0.35 2.6] [--turns 0]
 """
 import argparse
 import hashlib
@@ -145,9 +150,10 @@ def best_iou(region, masks):
     return float(best)
 
 
-def system(model, data=HERE / 'data' / 'vpapenko', test_share=50, sheet=None, gate=SIZE_GATE):
+def system(model, data=HERE / 'data' / 'vpapenko', test_share=50, sheet=None, gate=SIZE_GATE, turns=(0, 1, 3)):
     """The whole chain on the test photos, for the weights in `model` (a best.pt): the mean IoU of each hand-drawn nail
-    of a found hand with the nails drawn from the points, and with what the site draws with NailNet."""
+    of a found hand with the nails drawn from the points, and with what the site draws with NailNet; each photo as it is
+    and turned by the quarter turns in `turns` (counter-clockwise)."""
     from mediapipe.tasks.python import BaseOptions, vision
 
     device = torch.device('mps' if torch.backends.mps.is_available() else 'cpu')
@@ -170,37 +176,12 @@ def system(model, data=HERE / 'data' / 'vpapenko', test_share=50, sheet=None, ga
         mask_file = next((p for p in (data / 'labels').iterdir() if p.stem == file.stem), None)
         if bgr is None or mask_file is None:
             continue
-        truth = cv2.imread(str(mask_file), cv2.IMREAD_GRAYSCALE) > 127
-        count, labels = cv2.connectedComponents(truth.astype(np.uint8))
-        regions = [labels == i for i in range(1, count) if (labels == i).sum() >= 30]
-        rgb = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
-        gs = [g for pts, label, score in hands_in(rgb, landmarker) for g in guesses(pts, label, score, palm=True)]
-        if not gs:
-            continue
-        # the hand-drawn nails of the hands MediaPipe found: those near the middle of some nail's crop
-        near = [r for r in regions if any(np.hypot(*(np.argwhere(r).mean(0)[::-1] - roi_of(g)[0])) < 1.1 * g['length'] for g in gs)]
-        points = [filled(drawn_nail(g), truth.shape) for g in gs]
-        site = site_outlines(rgb, gs, net, device, gate)
-        for kind, _ in site:
-            kinds[kind] += 1
-        painted = [mask for _, mask in site if mask is not None]
-        for region in near:
-            before.append(best_iou(region, points))
-            after.append(best_iou(region, painted))
-        if sheet:
-            view = bgr.copy()
-            for region in near:
-                cnts, _ = cv2.findContours(region.astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
-                cv2.drawContours(view, cnts, -1, (255, 255, 255), 1)
-            for kind, mask in site:
-                if mask is not None:
-                    cnts, _ = cv2.findContours(mask.astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
-                    cv2.drawContours(view, cnts, -1, (60, 220, 60) if kind == 'nailnet' else (0, 200, 255), 2)
-            s = 360 / max(view.shape[:2])
-            view = cv2.resize(view, None, fx=s, fy=s)
-            tile = np.full((360, 360, 3), 30, np.uint8)
-            tile[: view.shape[0], : view.shape[1]] = view
-            tiles.append(tile)
+        for turn in turns:
+            truth = np.ascontiguousarray(np.rot90(cv2.imread(str(mask_file), cv2.IMREAD_GRAYSCALE) > 127, turn))
+            view = np.ascontiguousarray(np.rot90(bgr, turn))
+            tile = measure_photo(view, truth, landmarker, net, device, gate, before, after, kinds, sheet and turn == 0)
+            if tile is not None:
+                tiles.append(tile)
     report = {
         'nails': len(after),
         'drawn_from_points_iou': round(float(np.mean(before)), 4) if before else None,
@@ -214,6 +195,42 @@ def system(model, data=HERE / 'data' / 'vpapenko', test_share=50, sheet=None, ga
     return report
 
 
+def measure_photo(bgr, truth, landmarker, net, device, gate, before, after, kinds, sheet):
+    """One photo: adds each hand-drawn nail's IoU to `before` (nails from the points) and `after` (the site's drawing);
+    returns a sheet tile if asked."""
+    count, labels = cv2.connectedComponents(truth.astype(np.uint8))
+    regions = [labels == i for i in range(1, count) if (labels == i).sum() >= 30]
+    rgb = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
+    gs = [g for pts, label, score in hands_in(rgb, landmarker) for g in guesses(pts, label, score, palm=True)]
+    if not gs:
+        return None
+    # the hand-drawn nails of the hands MediaPipe found: those near the middle of some nail's crop
+    near = [r for r in regions if any(np.hypot(*(np.argwhere(r).mean(0)[::-1] - roi_of(g)[0])) < 1.1 * g['length'] for g in gs)]
+    points = [filled(drawn_nail(g), truth.shape) for g in gs]
+    site = site_outlines(rgb, gs, net, device, gate)
+    for kind, _ in site:
+        kinds[kind] += 1
+    painted = [mask for _, mask in site if mask is not None]
+    for region in near:
+        before.append(best_iou(region, points))
+        after.append(best_iou(region, painted))
+    if not sheet:
+        return None
+    view = bgr.copy()
+    for region in near:
+        cnts, _ = cv2.findContours(region.astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+        cv2.drawContours(view, cnts, -1, (255, 255, 255), 1)
+    for kind, mask in site:
+        if mask is not None:
+            cnts, _ = cv2.findContours(mask.astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+            cv2.drawContours(view, cnts, -1, (60, 220, 60) if kind == 'nailnet' else (0, 200, 255), 2)
+    s = 360 / max(view.shape[:2])
+    view = cv2.resize(view, None, fx=s, fy=s)
+    tile = np.full((360, 360, 3), 30, np.uint8)
+    tile[: view.shape[0], : view.shape[1]] = view
+    return tile
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--model', required=True)
@@ -222,9 +239,11 @@ def main():
     ap.add_argument('--sheet')
     ap.add_argument('--gate', type=float, nargs=2, default=list(SIZE_GATE), metavar=('LOW', 'HIGH'),
                     help="paintMasked's size limits (the site's before 1 Dec 2026: 0.35 2.6)")
+    ap.add_argument('--turns', type=int, nargs='+', default=[0, 1, 3],
+                    help='quarter turns to measure each photo in (0: only as it is)')
     args = ap.parse_args()
     model = Path(args.model) if Path(args.model).is_absolute() else HERE / args.model
-    print(json.dumps(system(model, args.data, args.test_share, args.sheet, tuple(args.gate))))
+    print(json.dumps(system(model, args.data, args.test_share, args.sheet, tuple(args.gate), tuple(args.turns))))
 
 
 if __name__ == '__main__':

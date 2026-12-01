@@ -76,11 +76,13 @@ def load(path):
     return cv2.cvtColor(cv2.imread(str(path)), cv2.COLOR_BGR2RGB)
 
 
-def view(rng, centre, angle, length):
-    """A random crop like the browser's: a little off centre, larger or smaller, turned up to 20° either way, sometimes
-    upside down or mirrored."""
-    side = max(length * rng.uniform(1.5, 2.8), 8)
-    centre = centre + rng.uniform(-0.15, 0.15, 2).astype(np.float32) * side
+def view(rng, centre, angle, length, scale=(1.5, 2.8), shift=0.15):
+    """A random crop like the browser's: `scale` × the nail's length, its middle off the nail's by up to `shift` × the
+    crop along the nail and 0.15 × across, turned up to 20° either way, sometimes upside down or mirrored."""
+    side = max(length * rng.uniform(*scale), 8)
+    along = np.float32([math.cos(angle), math.sin(angle)])
+    across = np.float32([-along[1], along[0]])
+    centre = centre + (along * rng.uniform(-shift, shift) + across * rng.uniform(-0.15, 0.15)) * side
     angle = angle + math.radians(rng.uniform(-20, 20)) + (math.pi if rng.random() < 0.5 else 0)
     return crop_matrix(centre, angle, side, SIZE, mirror=rng.random() < 0.5)
 
@@ -97,8 +99,9 @@ class Train(Dataset):
     """Random crops around each training nail, drawn anew every time; small sets are gone through several times per
     epoch, so an epoch is at least `per_epoch` crops. A `share` of them is a crop around something that is not a nail."""
 
-    def __init__(self, cache, items, per_epoch=4096, negatives=(), share=0.15, length=51.2):
+    def __init__(self, cache, items, per_epoch=4096, negatives=(), share=0.15, length=51.2, scale=(1.5, 2.8), shift=0.15):
         self.cache = Path(cache)
+        self.scale, self.shift = tuple(scale), shift
         self.items = items
         self.repeat = max(1, -(-per_epoch // max(len(items), 1)))
         self.negatives = list(negatives)
@@ -130,7 +133,7 @@ class Train(Dataset):
             m = site_view(rng, item['views'][rng.integers(len(item['views']))])
         else:
             centre, angle, length, _ = nail_frame(poly)
-            m = view(rng, centre, angle, length)
+            m = view(rng, centre, angle, length, self.scale, self.shift)
         rgb, mask = crop(patch, [poly], 0, m)
         if rng.random() < 0.4:
             rgb = repaint(rgb, mask, rng)
@@ -205,6 +208,12 @@ def main():
                     help='draw the training nails of a dataset N times as often (e.g. vpapenko=2)')
     ap.add_argument('--ema', type=float, default=0.0, metavar='DECAY',
                     help='measure and keep a moving average of the weights with this decay per step (e.g. 0.99)')
+    ap.add_argument('--crop-scale', type=float, nargs=2, default=[1.5, 2.8], metavar=('LOW', 'HIGH'),
+                    help="the random crops' side as a multiple of the nail's length (the site's own: 0.9 to 2.0, "
+                         'about 1.4 in the middle)')
+    ap.add_argument('--crop-shift', type=float, default=0.15,
+                    help="how far the random crops' middle moves along the nail, as a share of the crop (the site's: "
+                         'about 0.1 towards the cuticle, give or take 0.11)')
     args = ap.parse_args()
 
     random.seed(7)
@@ -221,7 +230,8 @@ def main():
     split['train'] = [i for i in split['train'] for _ in range(weights.get(i['dataset'], 1))]
     negatives = {k: [i for i in index.get('negatives', []) if i['split'] == k] for k in ('train', 'val')}
     length = index['patch'] / (2 * index['reach'])
-    train = DataLoader(Train(args.cache, split['train'], negatives=negatives['train'], share=args.not_nails, length=length),
+    train = DataLoader(Train(args.cache, split['train'], negatives=negatives['train'], share=args.not_nails, length=length,
+                             scale=args.crop_scale, shift=args.crop_shift),
                        batch_size=args.batch, shuffle=True, drop_last=True, num_workers=args.workers, persistent_workers=args.workers > 0)
     loaders = {k: DataLoader(Measure(args.cache, split[k]), batch_size=256, num_workers=2, persistent_workers=True) for k in ('val', 'test') if split[k]}
     for k in ('val', 'test'):
@@ -291,6 +301,8 @@ def main():
             'weights': weights,
             'not_nail_share': args.not_nails,
             'ema': args.ema,
+            'crop_scale': args.crop_scale,
+            'crop_shift': args.crop_shift,
             'not_nails': {k: len(v) for k, v in negatives.items()},
             'datasets': sorted({i['dataset'] for i in index['items']}),
             'widths': list(args.widths),
