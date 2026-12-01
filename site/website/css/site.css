@@ -212,7 +212,8 @@ main { display: block; min-height: 60vh; }
 
 /* ── Home: shade studio ───────────────────────────────────────────────── */
 
-.studio-band { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: clamp(28px, 5vw, 88px); align-items: center; margin-top: clamp(64px, 8vw, 128px); padding-bottom: clamp(64px, 8vw, 112px); background: var(--chalk); }
+.studio-band { margin-top: clamp(64px, 8vw, 128px); padding-bottom: clamp(64px, 8vw, 112px); background: var(--chalk); }
+.studio-pin { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: clamp(28px, 5vw, 88px); align-items: center; }
 /* The whole hand photo, so the nails are never cut off; sized to stay on one screen. */
 .studio-hand { --ks-ratio: 600 / 957; --ks-radius: var(--radius); width: min(100%, 470px); justify-self: center; }
 .studio-hand.big { width: min(100%, 540px); }
@@ -481,7 +482,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--i
   .contact-rows { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 900px) {
-  .hero, .detail, .studio-band, .studio-page, .club-band, .gift-band, .app-band, .care-band, .menu-group, .booking, .flow-done, .account-band { grid-template-columns: minmax(0, 1fr); }
+  .hero, .detail, .studio-pin, .studio-page, .club-band, .gift-band, .app-band, .care-band, .menu-group, .booking, .flow-done, .account-band { grid-template-columns: minmax(0, 1fr); }
   .hero { min-height: 0; }
   .hero-photo { order: -1; aspect-ratio: 4 / 5; max-height: 72vh; border-radius: 0 0 32px 32px; }
   .hero-text { padding-top: 32px; padding-bottom: 8px; }

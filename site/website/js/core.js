@@ -2,6 +2,7 @@
 // shares lives here: the language, the texts, the menu (Huidly's catalogue: a copy in data/catalog.json for the first
 // paint, then the live one), the site's own content (photos, steps, shades, looks) and small helpers.
 import { api } from './api.js';
+import { lines } from './fx.js';
 import { STRINGS } from './i18n.js';
 
 /** The site's root folder, wherever it is served (…/website/). */
@@ -127,8 +128,9 @@ export const hoursOn = (place, date = new Date()) => place?.hours?.[String(date.
 export const weekdayName = (day, style = 'long') =>
   new Intl.DateTimeFormat(LOCALE[state.lang], { weekday: style }).format(new Date(2026, 10, 1 + day)); // 1 Nov 2026 is a Sunday
 
-/** Fades sections in as they come into view (none for people who prefer less motion). */
+/** Fades sections in as they come into view, their titles rising line by line (none for people who prefer less motion). */
 export function reveal(root = document) {
+  lines(root);
   const items = $$('[data-reveal]', root).filter((el) => !el.classList.contains('in'));
   if (!('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) {
     items.forEach((el) => el.classList.add('in'));

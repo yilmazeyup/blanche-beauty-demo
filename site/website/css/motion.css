@@ -128,6 +128,16 @@
 /* Arabic letters reach further down: the swipe goes under them. */
 :root[lang='ar'] .display em::after, :root[lang='ar'] .title em::after { bottom: -0.16em; height: 0.14em; }
 
+/* ── Titles rise line by line out of their own line ─────────────────── */
+
+/* js/fx.js lines() puts each word in a box (.ln) that hides what is below it, and numbers the lines (--ln). The box
+   reaches a little below the line, so descenders and the swipe under the italic word stay whole. */
+.ln { display: inline-block; vertical-align: top; padding-bottom: 0.3em; margin-bottom: -0.3em; clip-path: inset(-0.6em -0.4em 0 -0.4em); }
+.ln > span { --rise: cubic-bezier(0.16, 1, 0.3, 1); display: inline-block; transition: transform 1.15s var(--rise); transition-delay: calc(var(--ln, 0) * 130ms + var(--w, 0) * 40ms + 60ms); }
+[data-reveal]:not(.in) .ln > span { transform: translateY(105%) rotate(3deg); transition: none; }
+.page-head .display .ln > span { animation: ln-rise 1.15s calc(var(--ln, 0) * 130ms + var(--w, 0) * 40ms + 140ms) var(--rise) both; }
+@keyframes ln-rise { from { transform: translateY(105%) rotate(3deg); } }
+
 /* ── The three crafts: chapters that stack as the page scrolls ───────── */
 
 /* On a big screen each craft is a full chapter in its own colour: the photo, the name and the price list. It stays
@@ -214,6 +224,158 @@
   from { background-position: 50% 10%; background-size: 112% auto; }
   to { background-position: 50% 80%; background-size: 96% auto; }
 }
+
+/* ── The shade studio: every stretch of scrolling paints the next colour ── */
+
+/* js/pages/home.js sets data-scrub, --steps (the shades) and --shade / --shade-ink (the colour on the hand). The band
+   grows by one stretch per shade while its contents stay pinned under the header; the band's own white takes a little
+   of each colour. Without room, or with less motion asked for, it stays the plain band with swatches to tap. */
+.studio-now { display: none; }
+@media (prefers-reduced-motion: no-preference) and (min-height: 560px) {
+  .studio-band[data-scrub] {
+    --head: 80px;
+    height: calc(100vh - var(--head) + var(--steps, 8) * 24vh);
+    padding: 0;
+    background-color: color-mix(in oklab, var(--shade, #f6f4f8) 13%, var(--chalk));
+    transition: background-color 0.8s ease;
+  }
+  .studio-band[data-scrub] .studio-pin {
+    position: sticky;
+    top: var(--head);
+    height: calc(100vh - var(--head));
+    box-sizing: border-box;
+    grid-template-rows: minmax(0, 1fr);
+    padding: clamp(18px, 4vh, 48px) var(--gutter);
+  }
+  .studio-band[data-scrub] .studio-hand { height: 100%; width: auto; max-width: 100%; aspect-ratio: 600 / 957; }
+  .studio-band[data-scrub] .ks-tryon { height: 100%; }
+  .studio-band[data-scrub] .studio-now { display: block; margin: clamp(10px, 2.2vh, 24px) 0 0; }
+  /* the big name says it; the line stays for screen readers */
+  .studio-band[data-scrub] .studio-pick { position: absolute; width: 1px; height: 1px; min-height: 0; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .studio-band[data-scrub] .studio-palette { margin-top: clamp(8px, 1.6vh, 18px); }
+  .studio-band[data-scrub] .ks-family { padding-top: 10px; }
+  .studio-band[data-scrub] .ks-swatches { grid-template-columns: repeat(var(--steps, 8), minmax(0, 1fr)); gap: 2px; }
+  .studio-band[data-scrub] .ks-swatch { padding: 8px 2px 6px; }
+  .studio-band[data-scrub] .ks-chip { width: 38px; height: 48px; margin-bottom: 4px; border-radius: 13px; }
+  .studio-band[data-scrub] .ks-swatch-finish { display: none; }
+  .studio-band[data-scrub] .actions { margin-top: clamp(12px, 2.4vh, 26px); }
+}
+@media (max-width: 900px) and (prefers-reduced-motion: no-preference) and (min-height: 560px) {
+  .studio-band[data-scrub] .studio-pin { grid-template-rows: minmax(0, 1fr) auto; gap: 12px; align-items: stretch; padding: 12px var(--gutter) 16px; }
+  .studio-band[data-scrub] .studio-hand { width: 100%; height: 100%; aspect-ratio: auto; }
+  .studio-band[data-scrub] .studio-text .eyebrow, .studio-band[data-scrub] .studio-text .lede, .studio-band[data-scrub] .ks-swatch-name, .studio-band[data-scrub] .actions .btn-line { display: none; }
+  .studio-band[data-scrub] .studio-text .title { font-size: 30px; }
+  .studio-band[data-scrub] .studio-now { margin-top: 6px; }
+  .studio-band[data-scrub] .studio-name { font-size: 44px; }
+  .studio-band[data-scrub] .ks-family { padding: 6px 0 0; }
+  .studio-band[data-scrub] .ks-swatch { padding: 6px 0; }
+  .studio-band[data-scrub] .ks-chip { width: 30px; height: 38px; margin: 0; border-radius: 10px; }
+  .studio-band[data-scrub] .actions { margin-top: 10px; }
+}
+.studio-name {
+  margin: 0;
+  padding: 0.06em 0.16em 0.16em 0;
+  overflow: clip;
+  font: 400 italic clamp(58px, 6.6vw, 116px) / 0.92 var(--serif);
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  color: var(--shade-ink, var(--ink));
+  transition: color 0.6s ease;
+}
+/* each new name rises into its line, leaning a little as it comes */
+.studio-name span { display: inline-block; animation: name-in 0.75s var(--spring) both; transform-origin: 0 100%; }
+@keyframes name-in { from { transform: translateY(108%) rotate(6deg); } }
+.studio-count { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 2px 0 0; font: 700 12px / 1.3 var(--body); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.studio-hint { transition: opacity 0.4s; }
+.studio-hint::before { content: '↓ '; }
+.studio-band.scrubbed .studio-hint { opacity: 0; }
+
+/* ── The Instagram stage: prints dealt one by one along the pointer ──── */
+
+/* js/fx.js trail() deals the studio's photos where the pointer goes (or along a slow figure of eight while nobody
+   points), on top of the handle; it shows again as they fade. */
+.insta-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: clamp(300px, 54vh, 580px);
+  margin-bottom: clamp(20px, 2.6vw, 36px);
+  border-radius: 32px;
+  background: var(--chalk);
+  overflow: hidden;
+  isolation: isolate;
+  text-decoration: none;
+}
+.insta-handle {
+  position: relative;
+  z-index: 0;
+  padding: 0 0.2em;
+  font: 400 clamp(54px, 9.4vw, 160px) / 1.1 var(--script);
+  color: var(--ink);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.trail { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.trail img {
+  position: absolute;
+  width: clamp(120px, 13vw, 210px);
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  border-radius: 16px;
+  translate: -50% -50%;
+  rotate: var(--r, 0deg);
+  box-shadow: 0 22px 34px -22px rgb(20 17 20 / 0.55);
+  animation: deal 1.5s cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
+}
+@keyframes deal {
+  0% { scale: 0.35; opacity: 0; }
+  10% { scale: 1.05; opacity: 1; }
+  20% { scale: 1; }
+  62% { opacity: 1; }
+  100% { scale: 0.82; opacity: 0; translate: -50% -28%; }
+}
+
+/* ── Two strokes of polish with the menu's names along them ─────────── */
+
+/* js/pages/home.js drawRibbons() draws them for the screen's width and slides the names as the page scrolls. */
+.ribbon-band { margin-top: clamp(40px, 5vw, 80px); padding-block: 24px; overflow: hidden; }
+.ribbons { display: block; width: 100%; overflow: visible; }
+.rb-path { fill: none; stroke-width: var(--stroke, 58px); stroke-linecap: round; }
+.rb-cherry { stroke: var(--cherry); }
+.rb-ink { stroke: var(--ink); }
+.rb-text { fill: #fff; font: 700 var(--names, 17px) var(--body); letter-spacing: 0.16em; text-transform: uppercase; }
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .rb-path { stroke-dasharray: calc(var(--len, 3000) * 1px) 99999px; animation: rb-draw linear both; animation-timeline: view(); animation-range: entry 5% cover 42%; }
+    .rb-ink { animation-range: entry 15% cover 50%; }
+    .rb-text { animation: rb-names linear both; animation-timeline: view(); animation-range: entry 25% cover 50%; }
+  }
+}
+@keyframes rb-draw { from { stroke-dashoffset: calc(var(--len, 3000) * 1px); } to { stroke-dashoffset: 0; } }
+@keyframes rb-names { from { opacity: 0; } }
+
+/* ── A treatment's photo comes along with the pointer over a price list ── */
+
+.float-photo {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 35;
+  width: clamp(170px, 14vw, 230px);
+  aspect-ratio: 4 / 5;
+  border-radius: 18px;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+  scale: 0.6;
+  transition: opacity 0.25s ease, scale 0.5s var(--spring);
+  box-shadow: 0 26px 40px -24px rgb(20 17 20 / 0.6);
+  will-change: transform;
+}
+.float-photo.on { opacity: 1; scale: 1; }
+.float-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.float-photo.swap img { animation: float-swap 0.5s var(--spring); }
+@keyframes float-swap { from { scale: 1.15; opacity: 0.35; } }
 
 /* ── Rows of photos: painted on one after the other ──────────────────── */
 
@@ -349,4 +511,6 @@
   .hero.swap .hero-photo img.on { -webkit-mask: none; mask: none; }
   .hero-photo .hero-coat { display: none; }
   .hero-photo::after, .craft-photo::after, .look-photo::after, .detail-photo::after, .more-card::after, .insta a::after, .menu-side::after { display: none; }
+  .insta-stage, .float-photo { display: none; }
+  .ln > span, [data-reveal]:not(.in) .ln > span, .page-head .display .ln > span { transform: none; transition: none; animation: none; }
 }

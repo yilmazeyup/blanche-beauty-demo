@@ -1,10 +1,10 @@
 // Behandelingen & prijzen: the whole menu by craft, as the studio keeps it in Huidly: what each one is, how long it takes
 // and lasts, the price, and the nail art that goes on top.
-import { $, L, S, data, esc, img, link, money, onUpdate, reveal, treatments } from '../core.js';
+import { $, L, S, data, esc, img, link, money, onUpdate, photoOf, reveal, treatments } from '../core.js';
 
 const row = (t) => `
   <article class="menu-row">
-    <a class="menu-row-main" href="${link(`behandeling/?id=${t.id}`)}">
+    <a class="menu-row-main" href="${link(`behandeling/?id=${t.id}`)}" data-photo="${photoOf(t)}">
       <h3>${esc(L(t.name))}${t.fresh ? ` <span class="tag">${S('new')}</span>` : ''}${t.popular ? ` <span class="tag tag-soft">${S('popular')}</span>` : ''}</h3>
       <p>${esc(L(t.description))}</p>
       <p class="meta">${S('minutes', { m: t.minutes })}${t.lasts && L(t.lasts) !== '—' ? ` · ${S('lasts', { d: esc(L(t.lasts)) })}` : ''}${t.locations.includes('uden') ? ` · ${S('alsoUden')}` : ''}</p>
