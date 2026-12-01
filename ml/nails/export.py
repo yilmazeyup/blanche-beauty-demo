@@ -196,6 +196,8 @@ def main():
     ap.add_argument('--force', action='store_true')
     ap.add_argument('--credits-only', action='store_true', help="only rewrite CREDITS.md, for the run's datasets")
     ap.add_argument('--out', default=str(SITE))
+    ap.add_argument('--cache', default=str(HERE / 'cache'),
+                    help='the prepared sets both models are measured on (the folder prepare.py --out wrote)')
     args = ap.parse_args()
     run = Path(args.run) if Path(args.run).is_absolute() else HERE / args.run
     metrics = json.loads((run / 'metrics.json').read_text())
@@ -206,12 +208,12 @@ def main():
         print('wrote', out / 'CREDITS.md')
         return
     current = out / 'nailnet.json'
-    new = measure_now(run / 'best.pt')
+    new = measure_now(run / 'best.pt', args.cache)
     print('new model:', json.dumps(new))
     if current.exists() and not args.force:
         old_manifest = json.loads(current.read_text())
         old_run = HERE / 'runs' / old_manifest.get('run', '-') / 'best.pt'
-        old = measure_now(old_run) if old_run.exists() else old_manifest.get('metrics', {})
+        old = measure_now(old_run, args.cache) if old_run.exists() else old_manifest.get('metrics', {})
         print('site model:', json.dumps(old))
         worse = []
         if (new.get('score') or new.get('val_iou') or 0) <= (old.get('score') or old.get('val_iou') or 0):

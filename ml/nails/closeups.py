@@ -119,11 +119,12 @@ def main():
     ap.add_argument('--skin', type=float, default=0.3, help='share of the ring around a candidate that must look like skin')
     ap.add_argument('--credits', help="collect_openverse.py's credits.json, to skip photos by their title")
     ap.add_argument('--skip-used', help='a data folder: skip photos that one of its datasets already holds')
+    ap.add_argument('--device', choices=('mps', 'cpu'), help='where SAM and NailNet run (default: the GPU when there is one)')
     ap.add_argument('--offset', type=int, default=0)
     ap.add_argument('--limit', type=int, default=0)
     args = ap.parse_args()
 
-    device = torch.device('mps' if torch.backends.mps.is_available() else 'cpu')
+    device = torch.device(args.device or ('mps' if torch.backends.mps.is_available() else 'cpu'))
     sam_dir = HERE / 'tools' / 'sam2.1-hiera-tiny'
     processor = Sam2Processor.from_pretrained(sam_dir)
     sam = Sam2Model.from_pretrained(sam_dir).to(device).eval()

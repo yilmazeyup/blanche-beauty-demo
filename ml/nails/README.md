@@ -14,15 +14,15 @@ own.
 
 ## Where it stands
 
-| | Round 1 (30 Nov 2026), on the site | Round 2 (1 Dec 2026), not used |
-|---|---|---|
-| Nails it trained on | 124 | 434, 26 of them from Blanche's own work photos |
-| "No nail here" examples it trained on | – | 300, 78 of them spots on hands away from the nails |
-| IoU on the test set: 169 hand-drawn nails it never saw, crop by crop | 0.857 | 0.819 |
-| … on the crops the live page itself takes there (27, from MediaPipe's points) | 0.780 | 0.696 |
-| IoU on the validation set (54 nails) | 0.846 | 0.832 |
-| Draws a nail where there is none (61 checked crops: bottle caps, buttons, eyes, windows) | 98 % | 48 % |
-| The whole page, nail outline vs hand-drawn (`evaluate.py`; the points alone: 0.378) | 0.695 | 0.625 |
+| | Round 1 (30 Nov 2026) | Round 2 (1 Dec), not used | Round 3 (1 Dec), on the site |
+|---|---|---|---|
+| Nails it trained on | 124 | 434, 26 of them from Blanche's own work photos | 404, 26 of them Blanche's |
+| "No nail here" examples it trained on | – | 300, 78 of them spots on hands away from the nails | 222, no spots |
+| IoU on the test set: 169 hand-drawn nails it never saw, crop by crop | 0.857 | 0.819 | 0.852 |
+| … on the crops the live page itself takes there (27, from MediaPipe's points) | 0.780 | 0.696 | 0.810 |
+| IoU on the validation set (54 nails) | 0.846 | 0.832 | 0.848 |
+| Draws a nail where there is none (61 checked crops: bottle caps, buttons, eyes, windows) | 98 % | 48 % | 52 % |
+| The whole page, nail outline vs hand-drawn (`evaluate.py`; the points alone: 0.378) | 0.695 | 0.625 | 0.743 |
 
 IoU is the overlap of the model's nail with the hand-drawn one, divided by their union: 1 is a perfect fit. All
 numbers are measured on the same sets, the way the site runs the model: each crop and its mirror image, averaged.
@@ -31,6 +31,10 @@ Without the mirror, round 1 scores 0.846 on the test set.
 Round 2 learnt to say "no nail here", but it fit the nails less well. The spots next to the nails taught it to pass
 over a nail that sits a little off the middle of its crop, and on the live page the crop seldom sits exactly on the
 nail. The bar in `export.py` kept round 1 on the site; the spots are off since (`prepare.py --spots`, default 0).
+
+Round 3 left the spots out and drew half of its training crops the way the live page crops: on those crops it fits the
+nails clearly better, and the whole page goes from 0.695 to 0.743, while on the standard test crops it stays within
+0.005 of round 1. On long nails it also paints the free edge, which round 1 often left bare.
 
 ## The data
 
@@ -85,9 +89,10 @@ python export.py runs/round2
    IoU on the page's own crops and how often the model draws a nail on the held-out "no nail" crops.
 4. `evaluate.py` measures the whole chain the way the site runs it, on the test photos: MediaPipe's points, the crop,
    the model's outline, against the hand-drawn nails.
-5. `export.py` writes `site/website/vendor/nails/` only when the new model is better than the one on the site:
-   a higher validation IoU, and a test IoU at most 0.005 lower. Before writing, it checks that a plain NumPy run of
-   the exported weights gives the same answers as PyTorch.
+5. `export.py` writes `site/website/vendor/nails/` only when the new model is better than the one on the site. It
+   measures both anew on the same sets (`--cache`, the folder `prepare.py` wrote): the new one needs a higher
+   validation score, a test IoU at most 0.005 lower and a whole-page IoU at most 0.01 lower. Before writing, it checks
+   that a plain NumPy run of the exported weights gives the same answers as PyTorch.
 
 ## Keep learning
 
