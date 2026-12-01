@@ -619,10 +619,12 @@ function paintMasked(ctx, nail, look, light, shape, roi) {
   if (!shape) return false;
   const k = LAYER / roi.side; // frame pixels → layer pixels
   const f = LAYER / CROP; // crop pixels → layer pixels
-  // A shape much smaller or larger than the nail drawn from the points is a miss: draw that one instead.
+  // Only a shape of an absurd size is a miss: then the nail is drawn from the points instead. A real nail covers about
+  // twice the area the points expect, a long one three or four times; a tighter limit (2.6 until December 2026) swapped
+  // long nails for a short round one, which fit them worse every time (ml/nails/evaluate.py, which runs these steps).
   const expected = (Math.PI / 4) * nail.natural * nail.width * (CROP / roi.side) ** 2;
   const ratio = shape.area / Math.max(expected, 1);
-  if (ratio < 0.35 || ratio > 2.6) return false;
+  if (ratio < 0.2 || ratio > 6) return false;
 
   const cx = ((shape.left + shape.right) / 2) * f;
   const base = shape.bottom * f;

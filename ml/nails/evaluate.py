@@ -1,19 +1,25 @@
 """Measures how well the colour lands on the real nails, the way the site paints it, before and with NailNet.
 
 For each test photo (the hand-drawn test half of vpapenko, as prepare.py splits it), MediaPipe finds the hands and every
-nail the site would paint is found the site's way (autolabel.guesses).
+nail the site would paint is found the site's way (autolabel.guesses). Then the steps of js/live-nails.js, one by one:
 
-- **Before:** the nail drawn from the finger's points, as a short round nail.
-- **With NailNet:** the model's outline in the crop around it, the site's roiOf(): centred on the nail, turned up,
-  2.2 × its natural length.
+- roiOf: the crop around each nail, centred on it, turned up, 2.2 × its natural length; NailNet looks at it and at its
+  mirror image (model.predict).
+- nailShape: of the regions above 0.5, the one with most pixels in the middle band of the crop, as its convex hull.
+- strays: where two outlines overlap by more than 15 % of the smaller one, the one farther from the middle of its own
+  crop is not drawn (a nail drawn from the points always gives way to one NailNet found).
+- paintMasked: an outline far too small or too large for the finger (SIZE_GATE) is a miss; that nail is drawn from the
+  points, as a short round nail, as it is everywhere before NailNet loads.
 
-Each is compared with the hand-drawn nail it covers most (IoU). Nails with no hand-drawn nail under them count as 0.
+Each hand-drawn nail of a found hand then counts the IoU of the outline drawn over it that fits it best, or 0. The same
+for the nails from the points alone gives the "before".
 
-  python ml/nails/evaluate.py --model runs/2026-12-01/best.pt [--sheet out.jpg]
+  python ml/nails/evaluate.py --model runs/round4b/best.pt [--sheet out.jpg] [--gate 0.35 2.6]
 """
 import argparse
 import hashlib
 import json
+import math
 from pathlib import Path
 
 import cv2
@@ -25,9 +31,13 @@ from common import SIZE, crop_matrix
 from model import NailNet, predict
 
 HERE = Path(__file__).parent
+# js/live-nails.js paintMasked: the outline's area against the nail the points expect (an ellipse of the natural length
+# and the nail's width). Real nails cover about twice that, long ones three or four times.
+SIZE_GATE = (0.2, 6.0)
+BAND = np.abs(np.arange(SIZE) + 0.5 - SIZE / 2) < SIZE / 4  # nailShape's middle band, as columns of the crop
 
 
-def drawn_nail(g, shape_reach=0.08):
+def drawn_nail(g):
     """The site's short round nail from the points, as a polygon: sides from the cuticle, a round free edge."""
     u = g['axis']
     n = np.float32([-u[1], u[0]])
@@ -44,33 +54,100 @@ def drawn_nail(g, shape_reach=0.08):
     return np.float32(pts)
 
 
-def model_mask(rgb, g, net, device):
-    """NailNet's outline for one nail, back in the photo's pixels."""
+def roi_of(g):
+    """roiOf: centre, angle and side of the crop around one nail."""
     natural = g['length']  # the guesses are made with the short reach already
-    centre = g['cuticle'] + g['axis'] * natural / 2
-    angle = float(np.arctan2(g['axis'][1], g['axis'][0]))
-    m = crop_matrix(centre, angle, natural * 2.2)
-    patch = cv2.warpAffine(rgb, m, (SIZE, SIZE), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT)
-    x = torch.from_numpy(patch.astype(np.float32).transpose(2, 0, 1) / 127.5 - 1)[None].to(device)
+    return g['cuticle'] + g['axis'] * natural / 2, float(np.arctan2(g['axis'][1], g['axis'][0])), natural * 2.2
+
+
+def answers(rgb, rois, net, device):
+    """NailNet's probabilities (SIZE × SIZE) for each crop."""
+    if not rois:
+        return []
+    patches = [cv2.warpAffine(rgb, crop_matrix(*roi), (SIZE, SIZE), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT)
+               for roi in rois]
+    x = torch.from_numpy(np.stack(patches).astype(np.float32).transpose(0, 3, 1, 2) / 127.5 - 1).to(device)
     with torch.no_grad():
-        prob = predict(net, x)[0, 0].cpu().numpy()
-    back = cv2.invertAffineTransform(m)
-    h, w = rgb.shape[:2]
-    return cv2.warpAffine(prob, back, (w, h), flags=cv2.INTER_LINEAR, borderValue=0) > 0.5
+        return list(predict(net, x)[:, 0].cpu().numpy())
 
 
-def best_iou(mask, regions):
+def nail_shape(prob):
+    """nailShape: the hull of the region above 0.5 with most pixels in the middle band (at least 8), or None."""
+    count, labels = cv2.connectedComponents((prob > 0.5).astype(np.uint8), connectivity=4)
+    best, best_middle = None, -1
+    for i in range(1, count):
+        region = labels == i
+        middle = int((region & BAND[None, :]).sum())
+        if middle > best_middle:
+            best, best_middle = region, middle
+    if best is None or best_middle < 8:
+        return None
+    ys, xs = np.nonzero(best)
+    corners = np.concatenate([np.stack([xs + dx, ys + dy], 1) for dx in (0, 1) for dy in (0, 1)]).astype(np.float32)
+    hull = cv2.convexHull(corners)[:, 0]
+    return {'hull': hull, 'area': float(cv2.contourArea(hull)),
+            'off': math.hypot((xs.min() + xs.max() + 1) / 2 - SIZE / 2, (ys.min() + ys.max() + 1) / 2 - SIZE / 2)}
+
+
+def in_photo(points, roi):
+    """Crop pixels (the hull's corners, as the site counts them) back to the photo's pixels."""
+    back = cv2.invertAffineTransform(crop_matrix(*roi))
+    return (np.float32(points) - 0.5) @ back[:, :2].T + back[:, 2]
+
+
+def filled(poly, shape):
+    out = np.zeros(shape, np.uint8)
+    cv2.fillPoly(out, [np.round(np.float32(poly) * 16).astype(np.int32)], 1, shift=4)
+    return out > 0
+
+
+def site_outlines(rgb, gs, net, device, gate=SIZE_GATE):
+    """What the site draws for each nail: ('nailnet' | 'points' | 'skipped', mask or None)."""
+    hw = rgb.shape[:2]
+    rois = [roi_of(g) for g in gs]
+    shapes = [nail_shape(p) for p in answers(rgb, rois, net, device)]
+    drawn = []  # strays: NailNet's hull where there is one, else the box of the nail from the points
+    for g, shape, roi in zip(gs, shapes, rois):
+        if shape is not None:
+            drawn.append((filled(in_photo(shape['hull'], roi), hw), shape['off']))
+        else:
+            u, n, h = g['axis'], np.float32([-g['axis'][1], g['axis'][0]]), g['width'] / 2
+            tip = g['cuticle'] + u * g['length']
+            drawn.append((filled([g['cuticle'] + n * h, tip + n * h, tip - n * h, g['cuticle'] - n * h], hw), math.inf))
+    skip = set()
+    for i in range(len(drawn)):
+        for j in range(i + 1, len(drawn)):
+            (a, a_off), (b, b_off) = drawn[i], drawn[j]
+            if a_off == math.inf and b_off == math.inf:
+                continue
+            if np.logical_and(a, b).sum() > 0.15 * min(a.sum(), b.sum()):
+                skip.add(i if a_off > b_off else j)
+    out = []
+    for i, (g, shape, roi) in enumerate(zip(gs, shapes, rois)):
+        if i in skip:
+            out.append(('skipped', None))
+            continue
+        if shape is not None:
+            expected = math.pi / 4 * g['length'] * g['width'] * (SIZE / roi[2]) ** 2
+            if gate[0] <= shape['area'] / max(expected, 1) <= gate[1]:
+                out.append(('nailnet', drawn[i][0]))
+                continue
+        out.append(('points', filled(drawn_nail(g), hw)))
+    return out
+
+
+def best_iou(region, masks):
     best = 0.0
-    for region in regions:
+    for mask in masks:
         inter = np.logical_and(mask, region).sum()
         if inter:
             best = max(best, inter / np.logical_or(mask, region).sum())
     return float(best)
 
 
-def system(model, data=HERE / 'data' / 'vpapenko', test_share=50, sheet=None):
-    """The whole chain on the test photos, for the weights in `model` (a best.pt): the mean IoU of the nails drawn
-    from the points and of NailNet's outlines (the drawn nail where NailNet finds none, as on the site)."""
+def system(model, data=HERE / 'data' / 'vpapenko', test_share=50, sheet=None, gate=SIZE_GATE):
+    """The whole chain on the test photos, for the weights in `model` (a best.pt): the mean IoU of each hand-drawn nail
+    of a found hand with the nails drawn from the points, and with what the site draws with NailNet."""
     from mediapipe.tasks.python import BaseOptions, vision
 
     device = torch.device('mps' if torch.backends.mps.is_available() else 'cpu')
@@ -83,7 +160,8 @@ def system(model, data=HERE / 'data' / 'vpapenko', test_share=50, sheet=None):
         running_mode=vision.RunningMode.IMAGE, num_hands=2, min_hand_detection_confidence=0.4))
 
     data = Path(data)
-    drawn, learned, tiles = [], [], []
+    before, after, tiles = [], [], []
+    kinds = {'nailnet': 0, 'points': 0, 'skipped': 0}
     for file in sorted((data / 'images').iterdir()):
         key = hashlib.sha1(f'{data.name}/{file.relative_to(data)}'.encode()).hexdigest()[:16]
         if int(key, 16) % 100 >= test_share:
@@ -97,28 +175,37 @@ def system(model, data=HERE / 'data' / 'vpapenko', test_share=50, sheet=None):
         regions = [labels == i for i in range(1, count) if (labels == i).sum() >= 30]
         rgb = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
         gs = [g for pts, label, score in hands_in(rgb, landmarker) for g in guesses(pts, label, score, palm=True)]
-        view = bgr.copy() if sheet else None
-        for g in gs:
-            poly = drawn_nail(g)
-            mine = np.zeros(truth.shape, np.uint8)
-            cv2.fillPoly(mine, [poly.astype(np.int32)], 1)
-            drawn.append(best_iou(mine > 0, regions))
-            learned_mask = model_mask(rgb, g, net, device)
-            learned.append(best_iou(learned_mask, regions) if learned_mask.any() else best_iou(mine > 0, regions))
-            if view is not None:
-                cv2.polylines(view, [poly.astype(np.int32)], True, (0, 200, 255), 1)
-                cnts, _ = cv2.findContours(learned_mask.astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
-                cv2.drawContours(view, cnts, -1, (60, 220, 60), 2)
-        if view is not None and gs:
+        if not gs:
+            continue
+        # the hand-drawn nails of the hands MediaPipe found: those near the middle of some nail's crop
+        near = [r for r in regions if any(np.hypot(*(np.argwhere(r).mean(0)[::-1] - roi_of(g)[0])) < 1.1 * g['length'] for g in gs)]
+        points = [filled(drawn_nail(g), truth.shape) for g in gs]
+        site = site_outlines(rgb, gs, net, device, gate)
+        for kind, _ in site:
+            kinds[kind] += 1
+        painted = [mask for _, mask in site if mask is not None]
+        for region in near:
+            before.append(best_iou(region, points))
+            after.append(best_iou(region, painted))
+        if sheet:
+            view = bgr.copy()
+            for region in near:
+                cnts, _ = cv2.findContours(region.astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+                cv2.drawContours(view, cnts, -1, (255, 255, 255), 1)
+            for kind, mask in site:
+                if mask is not None:
+                    cnts, _ = cv2.findContours(mask.astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+                    cv2.drawContours(view, cnts, -1, (60, 220, 60) if kind == 'nailnet' else (0, 200, 255), 2)
             s = 360 / max(view.shape[:2])
             view = cv2.resize(view, None, fx=s, fy=s)
             tile = np.full((360, 360, 3), 30, np.uint8)
             tile[: view.shape[0], : view.shape[1]] = view
             tiles.append(tile)
     report = {
-        'nails': len(drawn),
-        'drawn_from_points_iou': round(float(np.mean(drawn)), 4) if drawn else None,
-        'nailnet_iou': round(float(np.mean(learned)), 4) if learned else None,
+        'nails': len(after),
+        'drawn_from_points_iou': round(float(np.mean(before)), 4) if before else None,
+        'nailnet_iou': round(float(np.mean(after)), 4) if after else None,
+        'outlines': kinds,
     }
     if sheet and tiles:
         while len(tiles) % 4:
@@ -133,9 +220,11 @@ def main():
     ap.add_argument('--data', default=str(HERE / 'data' / 'vpapenko'))
     ap.add_argument('--test-share', type=int, default=50)
     ap.add_argument('--sheet')
+    ap.add_argument('--gate', type=float, nargs=2, default=list(SIZE_GATE), metavar=('LOW', 'HIGH'),
+                    help="paintMasked's size limits (the site's before 1 Dec 2026: 0.35 2.6)")
     args = ap.parse_args()
     model = Path(args.model) if Path(args.model).is_absolute() else HERE / args.model
-    print(json.dumps(system(model, args.data, args.test_share, args.sheet)))
+    print(json.dumps(system(model, args.data, args.test_share, args.sheet, tuple(args.gate))))
 
 
 if __name__ == '__main__':

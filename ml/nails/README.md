@@ -22,24 +22,34 @@ own.
 | … on the crops the live page itself takes there (27, from MediaPipe's points) | 0.780 | 0.696 | 0.810 | 0.803 | 0.807 |
 | IoU on the validation set (78 nails) | 0.863 | 0.863 | 0.873 | 0.884 | 0.883 |
 | Draws a nail where there is none (105 checked crops: bottle caps, buttons, eyes, windows) | 99 % | 69 % | 67 % | 62 % | 61 % |
-| The whole page, nail outline vs hand-drawn (`evaluate.py`; the points alone: 0.378) | 0.695 | 0.625 | 0.743 | 0.734 | 0.738 |
+| The whole page as the site paints it (`evaluate.py`: 28 hand-drawn nails on 6 test photos where MediaPipe finds the hand; the nails from the points alone: 0.402) | 0.731 | 0.681 | 0.763 | 0.755 | 0.762 |
+| … with the size check the site had until 1 Dec (an outline over 2.6 × the expected area counted as a miss) | 0.725 | 0.669 | 0.742 | 0.727 | 0.705 |
 
 IoU is the overlap of the model's nail with the hand-drawn one, divided by their union: 1 is a perfect fit. All
 numbers are measured on the same sets (round 4's), the way the site runs the model: each crop and its mirror image,
 averaged. Without the mirror, round 1 scores 0.846 on the test set.
+
+The whole-page numbers follow the site step by step (`js/live-nails.js`): the crop from MediaPipe's points, NailNet,
+the outline (the region most in the middle of the crop, as its convex hull), the check for outlines that overlap a
+neighbour's, and the check that the outline is of a believable size, else the nail is drawn from the points. Measured
+this way, the size check was the largest fault left: a real nail covers about twice the area the points expect and a
+long one three or four times, so the old limit of 2.6 swapped one nail in five for a short round nail, and that fit
+worse every time, on these photos and on 78 nails of the other photos with a whole hand in view. The better a round
+outlined long nails, the more it lost; round 4b went on the site at 0.705 on this measure. The limit is now 0.2 to 6
+(only absurd sizes), and the same rounds score as in the first row.
 
 Round 2 learnt to say "no nail here", but it fit the nails less well. The spots next to the nails taught it to pass
 over a nail that sits a little off the middle of its crop, and on the live page the crop seldom sits exactly on the
 nail. The bar in `export.py` kept round 1 on the site; the spots are off since (`prepare.py --spots`, default 0).
 
 Round 3 left the spots out and drew half of its training crops the way the live page crops: on those crops it fits the
-nails clearly better, and the whole page goes from 0.695 to 0.743, while on the standard test crops it stays within
+nails clearly better, and the whole page goes from 0.731 to 0.763, while on the standard test crops it stays within
 0.005 of round 1. On long nails it also paints the free edge, which round 1 often left bare.
 
 Round 4 added a second batch of Openverse close-ups (322 nails after review) and left out a photo of a child's hands
 that had slipped into rounds 1 to 3. Round 4b is the same data, trained longer on a moving average of the weights
 (`train.py --ema 0.99`). Both fit the validation nails better than round 3 and draw fewer nails where there are none;
-on the page's own crops and on the whole page they are level with it, one or two of the 30 nails either way. Round 4b
+on the page's own crops and on the whole page they are level with it, one or two of the 28 nails either way. Round 4b
 passed the bar against round 3 and went on the site. On the hardest photos, a thumb seen from the side and a fist
 seen from the palm, every round still struggles.
 
@@ -98,7 +108,8 @@ python export.py runs/round5
    the first random weights left in that average ruins the model's answers, so the average follows the weights closely
    at first.
 4. `evaluate.py` measures the whole chain the way the site runs it, on the test photos: MediaPipe's points, the crop,
-   the model's outline, against the hand-drawn nails.
+   the model's outline and the site's checks on it, against the hand-drawn nails. When `js/live-nails.js` changes
+   how it turns the model's answer into a nail, `evaluate.py` changes with it.
 5. `export.py` writes `site/website/vendor/nails/` only when the new model is better than the one on the site. It
    measures both anew on the same sets (`--cache`, the folder `prepare.py` wrote): the new one needs a higher
    validation score, a test IoU at most 0.005 lower and a whole-page IoU at most 0.01 lower. Before writing, it checks
