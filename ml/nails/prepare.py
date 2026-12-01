@@ -9,7 +9,8 @@ Each folder in data/ is one dataset, in any layout common.read_dataset reads.
 - Each nail becomes a 256 × 256 patch around it, wide enough for every crop the training draws (train.py), with its
   outline in patch coordinates.
 - "No nail here" examples go to negatives/: the outlines in wrong.txt (what the automatic labelling took for a nail:
-  a bottle cap, a button, an eye). With --spots, also spots on the training photos of the --background datasets,
+  a bottle cap, a button, an eye), except those right next to a nail of the same photo, whose crop would hold that
+  nail near its middle and teach the model to pass over it. With --spots, also spots on the training photos of the --background datasets,
   whose nails are all drawn (finger skin, cuticles, the gaps between fingers); off by default, as they made round 2
   pass over nails a little off the middle of the crop.
 - The live page's own crops: where MediaPipe finds the hand on a photo, each finger gets the crop the site would take
@@ -37,6 +38,7 @@ REACH = 2.5  # the patch spans REACH × the nail's length on each side of its ce
 VAL_SHARE = 8  # percent
 NOT_NAIL_VAL_SHARE = 25  # percent of the photos on which nothing outlined is a nail
 NEAR = 3  # hashes this many bits apart or closer are the same picture
+CLOSE = 1.2  # a wrong outline whose centre is within CLOSE × the larger length of a nail's centre is not used
 
 
 class Seen:
@@ -153,7 +155,8 @@ def main():
     with_views = 0
     items, negatives, stats = [], [], {}
     for ds in sorted(p for p in data.iterdir() if p.is_dir()):
-        s = stats.setdefault(ds.name, {'images': 0, 'duplicates': 0, 'without_nails': 0, 'nails': 0, 'excluded': 0, 'wrong': 0, 'background': 0})
+        s = stats.setdefault(ds.name, {'images': 0, 'duplicates': 0, 'without_nails': 0, 'nails': 0, 'excluded': 0, 'wrong': 0,
+                                       'wrong_by_a_nail': 0, 'background': 0})
         exclude, wrong = read_list(ds / 'exclude.txt'), read_list(ds / 'wrong.txt')
         for file, polys in read_dataset(ds):
             if listed(exclude, file):
@@ -206,7 +209,12 @@ def main():
                         cv2.imwrite(str(out / 'measure' / f'{name}_rt_m.png'), rt_mask * 255)
                 items.append(item)
                 s['nails'] += 1
+            frames = [nail_frame(p) for p in polys]
             for n, poly in enumerate(bad):
+                c, _, length, _ = nail_frame(poly)
+                if any(np.hypot(*(f[0] - c)) < CLOSE * max(length, f[2]) for f in frames):
+                    s['wrong_by_a_nail'] += 1
+                    continue
                 patch, m = patch_of(image, poly)
                 name = f'{key}_w{n}'
                 cv2.imwrite(str(out / 'negatives' / f'{name}.jpg'), patch, [cv2.IMWRITE_JPEG_QUALITY, 93])
@@ -220,7 +228,8 @@ def main():
                     cv2.imwrite(str(out / 'negatives' / f'{name}.jpg'), patch_at(image, centre, length)[0], [cv2.IMWRITE_JPEG_QUALITY, 93])
                     negatives.append({'id': name, 'dataset': ds.name, 'split': 'train', 'poly': None})
                     s['background'] += 1
-        print(f"{ds.name}: {s['images']} images, {s['nails']} nails, {s['wrong']} wrong outlines, {s['background']} background spots "
+        print(f"{ds.name}: {s['images']} images, {s['nails']} nails, {s['wrong']} wrong outlines "
+              f"({s['wrong_by_a_nail']} more next to a nail, not used), {s['background']} background spots "
               f"({s['excluded']} excluded, {s['duplicates']} duplicates and {s['without_nails']} without nails left out)")
 
     counts = {k: sum(1 for i in items if i['split'] == k) for k in ('train', 'val', 'test')}
