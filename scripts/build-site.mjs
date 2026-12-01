@@ -24,12 +24,13 @@ for (const photo of ['nails-red', 'lashes-lift', 'brows-map']) {
   fs.copyFileSync(`apps/app/assets/photos/${photo}.jpg`, `_site/photos/${photo}.jpg`);
 }
 
-// The demo uses fictional data, so the app stays out of search results; white from the very first moment.
+// The demo uses fictional data, so the app stays out of search results; crème from the very first moment (the
+// classic look of 2 Dec 2026).
 const page = '_site/app/index.html';
 const html = fs
   .readFileSync(page, 'utf8')
   .replace('<head>', '<head><meta name="robots" content="noindex, nofollow" />')
-  .replace('</head>', '<style>html,body{background:#FFFFFF}</style></head>');
+  .replace('</head>', '<style>html,body{background:#F6F0E7}</style></head>');
 fs.writeFileSync(page, html);
 fs.copyFileSync(page, '_site/404.html');
 fs.writeFileSync('_site/.nojekyll', '');
