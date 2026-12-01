@@ -4,7 +4,7 @@ import { $, S, data, esc, onUpdate, state } from '../core.js';
 
 const NL = (b) => `
   <h2>Wie zijn wij</h2>
-  <p>${esc(b.name)}, ${esc(b.address)}, ${esc(b.city)}. Telefoon ${esc(b.phone)}, e-mail <a href="mailto:${esc(b.email)}">${esc(b.email)}</a>. KvK-nummer: nog in te vullen.</p>
+  <p>${esc(b.name)}, ${esc(b.address)}, ${esc(b.city)}. Telefoon ${esc(b.phone)}, e-mail <a href="mailto:${esc(b.email)}">${esc(b.email)}</a>.${b.kvk ? ` KvK-nummer ${esc(b.kvk)}.` : ''}</p>
   <h2>Wat we bewaren</h2>
   <p>Als je een account maakt, een afspraak aanvraagt of een cadeaubon bestelt: je naam, e-mailadres en (als je het geeft) je telefoonnummer, je aanvragen en afspraken met de notitie die je meestuurt, en je bestellingen met het afleveradres. Meer vragen we niet.</p>
   <h2>Waarom</h2>
@@ -22,7 +22,7 @@ const NL = (b) => `
 
 const EN = (b) => `
   <h2>Who we are</h2>
-  <p>${esc(b.name)}, ${esc(b.address)}, ${esc(b.city)}. Phone ${esc(b.phone)}, e-mail <a href="mailto:${esc(b.email)}">${esc(b.email)}</a>.</p>
+  <p>${esc(b.name)}, ${esc(b.address)}, ${esc(b.city)}. Phone ${esc(b.phone)}, e-mail <a href="mailto:${esc(b.email)}">${esc(b.email)}</a>.${b.kvk ? ` Chamber of Commerce (KvK) number ${esc(b.kvk)}.` : ''}</p>
   <h2>What we keep</h2>
   <p>When you make an account, ask for an appointment or order a gift card: your name, e-mail address and (if you give it) phone number, your requests and appointments with the note you add, and your orders with the delivery address. Nothing more.</p>
   <h2>Why</h2>

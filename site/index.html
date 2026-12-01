@@ -5,16 +5,20 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <!-- A demo with fictional data: keep it out of search results. -->
     <meta name="robots" content="noindex, nofollow" />
-    <meta name="theme-color" content="#FFFFFF" />
+    <meta name="theme-color" content="#F6F0E7" />
     <title>Blanche Beauty · demo</title>
     <link rel="icon" href="app/favicon.ico" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700&family=Instrument+Serif:ital@0;1&family=Pinyon+Script&family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Amiri:wght@400;700&display=swap"
-    />
     <style>
+      /* The website's own fonts, served from this site (no font requests to anyone else). */
+      @font-face { font-family: 'Noto Serif Display'; src: url('website/fonts/NotoSerifDisplay-Regular.woff') format('woff'); font-weight: 400; font-display: swap; }
+      @font-face { font-family: 'Noto Serif Display'; src: url('website/fonts/NotoSerifDisplay-Italic.woff') format('woff'); font-weight: 400; font-style: italic; font-display: swap; }
+      @font-face { font-family: 'Instrument Sans'; src: url('website/fonts/InstrumentSans-400.woff2') format('woff2'); font-weight: 400; font-display: swap; }
+      @font-face { font-family: 'Instrument Sans'; src: url('website/fonts/InstrumentSans-500.woff2') format('woff2'); font-weight: 500; font-display: swap; }
+      @font-face { font-family: 'Instrument Sans'; src: url('website/fonts/InstrumentSans-600.woff2') format('woff2'); font-weight: 600 700; font-display: swap; }
+      @font-face { font-family: 'Pinyon Script'; src: url('website/fonts/PinyonScript_400Regular.ttf') format('truetype'); font-weight: 400; font-display: swap; }
+      @font-face { font-family: 'IBM Plex Sans Arabic'; src: url('website/fonts/IBMPlexSansArabic_400Regular.ttf') format('truetype'); font-weight: 400; font-display: swap; unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFF; }
+      @font-face { font-family: 'IBM Plex Sans Arabic'; src: url('website/fonts/IBMPlexSansArabic_600SemiBold.ttf') format('truetype'); font-weight: 500 700; font-display: swap; unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFF; }
+      @font-face { font-family: 'Amiri'; src: url('website/fonts/Amiri_400Regular.ttf') format('truetype'); font-weight: 400; font-display: swap; unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFF; }
       /* Blanche Beauty's colours: white, the logo's black, and one colour per craft (cherry nails, lilac lashes,
          honey brows), with the app's sticker edges. */
       :root {
@@ -524,6 +528,60 @@
           transition: none;
         }
       }
+
+      /* ── Classic, since 2 Dec 2026 (Hawin: beige, dark bordeaux and dark brown, simple and clear): the website's
+         palette and type, square corners, hairlines, no stickers, tilts or shadows, the full width of the screen. */
+      :root {
+        --paper: #f6f0e7;
+        --chalk: #ede3d4;
+        --ink: #2e201a;
+        --ink-soft: #4a342a;
+        --muted: #6e5646;
+        --cherry: #5a1a2a;
+        --cherry-soft: #ede3d4;
+        --lilac: #2e201a;
+        --lilac-soft: #ede3d4;
+        --honey: #6e5646;
+        --honey-soft: #ede3d4;
+        --mint: #4c5a3c;
+        --mint-soft: #e4e2d0;
+        --hair: #d9cbbb;
+        --serif: 'Noto Serif Display', Georgia, serif;
+        --body: 'Instrument Sans', 'Helvetica Neue', Arial, sans-serif;
+        --sticker: none;
+        --spring: cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      :root[lang='ar'] {
+        --body: 'IBM Plex Sans Arabic', 'Instrument Sans', system-ui, sans-serif;
+        --serif: 'Amiri', 'Noto Serif Display', serif;
+      }
+      .wrap { max-width: none; padding-inline: clamp(20px, 4vw, 64px); }
+      .brand .script { font-size: 40px; }
+      .brand .beauty { font: 500 10px/1 var(--body); letter-spacing: 6px; margin-top: 2px; }
+      h1 { letter-spacing: -0.012em; line-height: 1.04; }
+      h1 em { color: inherit; }
+      h2 { font-size: clamp(30px, 2.6vw, 40px); }
+      .lang, .help-link, .help-link .play, .shot, .shot figcaption, .part, .try, .button, .preview, .window, .fact, .tag { border-radius: 2px !important; box-shadow: none !important; }
+      .lang { box-shadow: inset 0 0 0 1px var(--hair) !important; background: transparent; }
+      .tag { background: var(--chalk); color: var(--muted); letter-spacing: 0.16em; }
+      .help-link { background: var(--paper); box-shadow: inset 0 0 0 1px var(--ink) !important; }
+      .help-link:hover { transform: none; background: var(--chalk); }
+      .help-link .play { background: var(--ink); }
+      .shot, .shot-nails, .shot-lashes, .shot-brows { transform: none !important; }
+      .shot figcaption { background: var(--paper) !important; box-shadow: inset 0 0 0 1px var(--hair) !important; font-family: var(--body) !important; letter-spacing: 0.14em; }
+      .part { background: var(--chalk) !important; }
+      .step { color: var(--muted) !important; font-style: italic; }
+      .try, .preview { background: rgba(246, 240, 231, 0.7); }
+      .button { background: var(--cherry) !important; color: var(--paper); box-shadow: none !important; text-transform: uppercase; letter-spacing: 0.14em; font-size: 13px; font-weight: 600; }
+      .part-admin .button, .part-site .button { background: var(--ink) !important; }
+      .button:hover, .button:active { transform: none; filter: brightness(1.15); }
+      :root[lang='ar'] .button, :root[lang='ar'] .tag, :root[lang='ar'] .shot figcaption { letter-spacing: 0; text-transform: none; }
+      .phone { background: var(--ink); }
+      .window { box-shadow: inset 0 0 0 1px var(--hair), 0 0 0 1px var(--hair) !important; }
+      .window .bar i, .window .bar i + i, .window .bar i + i + i { background: #c9b59c; }
+      .fact-real { background: var(--chalk); }
+      .fact-fake { background: transparent; box-shadow: inset 0 0 0 1px var(--hair) !important; }
+      .fact-real strong, .fact-fake strong { color: var(--ink); }
     </style>
   </head>
   <body>

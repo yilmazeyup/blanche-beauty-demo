@@ -14,6 +14,7 @@ const PAGES = {
   account: () => import('./pages/account.js'),
   about: () => import('./pages/about.js'),
   privacy: () => import('./pages/privacy.js'),
+  partners: () => import('./pages/partners.js'),
 };
 
 shell();

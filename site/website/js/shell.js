@@ -3,15 +3,15 @@
 import { account } from './account.js';
 import { $, LANGS, LANG_NAMES, S, appLink, data, esc, link, onUpdate, reveal, setLang, state, weekdayName } from './core.js';
 
+// Four plain labels and the booking button (research, 2 Dec 2026: at most four, plus "Boek nu").
 const NAV = [
   ['behandelingen/', 'navTreatments'],
   ['kleurstudio/', 'navShades'],
-  ['#inspiratie', 'navInspo'],
   ['cadeaubon/', 'navGift'],
   ['studio/', 'navStudio'],
 ];
 const href = (path) => (path.startsWith('#') ? `${link('')}${path}` : link(path));
-const TITLES = { treatments: 'navTreatments', booking: 'bookEyebrow', shades: 'navShades', live: 'liveEyebrow', giftcard: 'navGift', account: 'myBlanche', about: 'navStudio', privacy: 'privacy' };
+const TITLES = { treatments: 'navTreatments', booking: 'bookEyebrow', shades: 'navShades', live: 'liveEyebrow', giftcard: 'navGift', account: 'myBlanche', about: 'navStudio', privacy: 'privacy', partners: 'partnersEyebrow' };
 
 const globe = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg>`;
 const person = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1.2-4 4.2-6 8-6s6.8 2 8 6"/></svg>`;
@@ -37,7 +37,7 @@ export const placeCard = (l) => `
     <p>${S('insidePure')}</p>
     <ul class="hours">${hoursList(l)}</ul>
     <div class="actions">
-      <a class="btn btn-ink btn-sm" href="${link(`afspraak/?locatie=${l.id}`)}">${S('bookHere')}</a>
+      <a class="btn btn-cherry btn-sm" href="${link(`afspraak/?locatie=${l.id}`)}">${S('bookHere')}</a>
       <a class="link" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${l.address} ${l.city}`)}" rel="noopener">${S('route')} ${arrow}</a>
     </div>
   </article>`;
@@ -56,7 +56,7 @@ function header() {
     <div class="top-side">
       <label class="lang">${globe}<select id="lang" aria-label="${esc(S('language'))}">${langs}</select></label>
       <a class="top-me" href="${link('account/')}">${person}<span>${me?.name ? esc(me.name.split(' ')[0]) : S('myBlanche')}</span></a>
-      <a class="btn btn-cherry btn-sm top-book" href="${link('afspraak/')}">${S('book')}</a>
+      <a class="btn btn-cherry btn-sm top-book" href="${link('afspraak/')}">${S('bookShort')}</a>
       <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu"><span></span><span></span><span class="sr">${S('menu')}</span></button>
     </div>`;
   $('#menu').innerHTML = `
@@ -93,12 +93,13 @@ function footer() {
       </div>`,
     )
     .join('');
+  const first = data.catalog.locations[0];
   $('#foot').innerHTML = `
     <div class="foot-grid">
       <div class="foot-brand">
         <a href="${link('')}">${brand('on-dark')}</a>
         <p>${S('footTagline')}</p>
-        <a class="btn btn-cherry" href="${link('afspraak/')}">${S('bookNow')}</a>
+        <a class="btn" href="${link('afspraak/')}">${S('bookNow')}</a>
       </div>
       ${places}
       <div class="foot-links">
@@ -107,16 +108,53 @@ function footer() {
         <a href="https://wa.me/${esc(studio.phoneLink.replace(/\D/g, ''))}" rel="noopener">WhatsApp</a>
         ${business.email ? `<a href="mailto:${esc(business.email)}">${esc(business.email)}</a>` : ''}
         <a href="https://www.instagram.com/${esc(studio.instagram)}/" rel="noopener">Instagram · @${esc(studio.instagram)}</a>
+      </div>
+      <div class="foot-links">
+        <p class="eyebrow">${S('footMore')}</p>
+        <a href="${link('behandelingen/')}">${S('navTreatments')}</a>
+        <a href="${link('cadeaubon/')}">${S('navGift')}</a>
+        <a href="${link('samenwerken/')}">${S('partnersEyebrow')}</a>
         <a href="${appLink('')}">${S('theApp')}</a>
         <a href="${link('account/')}">${S('myBlanche')}</a>
+        <a href="${link('privacy/')}">${S('privacy')}</a>
       </div>
     </div>
-    <div class="foot-mark" data-reveal aria-hidden="true">Blanche</div>
     <div class="foot-fine">
-      <span>© ${new Date().getFullYear()} Blanche Beauty · Nijmegen${business.kvk ? ` · ${S('kvk', { n: esc(business.kvk) })}` : ''}</span>
-      <a href="${link('privacy/')}">${S('privacy')}</a>
+      <span>© ${new Date().getFullYear()} Blanche Beauty · ${esc(first?.address ?? '')} ${esc(first?.city ?? '')}</span>
+      ${business.kvk ? `<span>${S('kvk', { n: esc(business.kvk) })}</span>` : ''}
+      <span>${S('vatShort')}</span>
       <span>${S('poweredBy')}</span>
     </div>`;
+}
+
+/**
+ * On a phone, booking stays at hand: one bar at the bottom with WhatsApp and "Boek nu", shown once the page's own
+ * booking button (the opening's, where there is one) has scrolled away. Not on the booking page itself.
+ */
+function bookBar() {
+  if (document.body.dataset.page === 'booking') return;
+  const studio = data.content.studio;
+  const bar = document.createElement('div');
+  bar.className = 'book-bar';
+  bar.innerHTML = `
+    <a class="wa" href="https://wa.me/${esc(studio.phoneLink.replace(/\D/g, ''))}" rel="noopener" aria-label="WhatsApp"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 20l1.3-3.8A8 8 0 1 1 8 19z"/><path d="M9 8.5c0 3 2.5 5.5 5.5 5.5l1-1.3-1.8-.9-.8.8a4 4 0 0 1-2.2-2.2l.8-.8-.9-1.8z"/></svg></a>
+    <a class="btn btn-cherry" href="${link('afspraak/')}">${S('bookShort')}</a>`;
+  document.body.append(bar);
+  const anchor = () => document.querySelector('[data-hero-book]');
+  const place = () => {
+    const a = anchor();
+    const past = a ? a.getBoundingClientRect().bottom < 0 : scrollY > 360;
+    // While someone types, the bar steps aside so it never covers a field.
+    const typing = document.activeElement?.matches?.('input, textarea, select');
+    bar.classList.toggle('on', past && !typing);
+  };
+  addEventListener('scroll', place, { passive: true });
+  addEventListener('focusin', place);
+  addEventListener('focusout', () => setTimeout(place, 50));
+  onUpdate(() => {
+    bar.querySelector('.btn').textContent = S('bookShort');
+    place();
+  });
 }
 
 export function shell() {
@@ -139,4 +177,5 @@ export function shell() {
     if (key) document.title = `${S(key)} · Blanche Beauty`;
   });
   account.onChange(header);
+  bookBar();
 }

@@ -14,9 +14,9 @@
   "brow-lash-combo": "brows-serum"
  },
  "categoryPhotos": {
-  "nails": "nails-red",
+  "nails": "nails-nude",
   "lashes": "lashes-lift",
-  "brows": "brows-lami"
+  "brows": "brows-map"
  },
  "categories": [
   {
@@ -477,5 +477,12 @@
   "website": "www.blanchebeauty.nl",
   "rating": 5,
   "cancelHours": 48
+ },
+ "reviews": {
+  "score": 5,
+  "count": 82,
+  "source": "Salonized",
+  "url": "https://www.blanchebeauty.nl/reviews",
+  "checked": "2026-12-02"
  }
 }

@@ -44,6 +44,7 @@ export function start() {
         <h1 class="display">${S('menuTitle')}</h1>
         <p class="lede">${S('menuText')}</p>
         <nav class="tabs" aria-label="${esc(S('navTreatments'))}">${data.catalog.categories.map((c) => `<a href="#${c.id}">${esc(L(c.name))}</a>`).join('')}</nav>
+        <p class="vat">${S('vatIncl')}</p>
       </section>
       ${data.catalog.categories.map(group).join('')}`;
     reveal(main);
