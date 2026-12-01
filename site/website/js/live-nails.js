@@ -760,13 +760,17 @@ export function liveNails(stage, { onStatus = () => {}, points = false, model: u
     return modelLoading;
   }
 
-  /** Runs NailNet on a crop around every nail; its answer is kept per nail and used until a newer one comes. */
-  async function findOutlines(source, nails, keep = 0.6) {
+  /**
+   * Runs NailNet on a crop around every nail; its answer is kept per nail and used until a newer one comes. The camera
+   * looks at each crop once and blends the answer with the last one (`keep`), which steadies it the way the mirror
+   * image does for a photo; a photo is looked at as it is and mirrored, for the best outline (`mirror`).
+   */
+  async function findOutlines(source, nails, { keep = 0.6, mirror = false } = {}) {
     if (!nailModel || busy || !nails.length) return;
     busy = true;
     try {
       const rois = nails.map(roiOf);
-      const probs = await nailModel.run(rois.map((roi, i) => cropInto((crops[i] ??= canvasOf(CROP)), source, roi)));
+      const probs = await nailModel.run(rois.map((roi, i) => cropInto((crops[i] ??= canvasOf(CROP)), source, roi)), { mirror });
       const now = performance.now();
       probs.forEach((p, i) => {
         const prev = masks.get(nails[i].key);
@@ -985,7 +989,7 @@ export function liveNails(stage, { onStatus = () => {}, points = false, model: u
     masks.clear();
     const nails = draw(0, false);
     if (nailModel && nails?.length) {
-      await findOutlines(picture, nails, 0);
+      await findOutlines(picture, nails, { keep: 0, mirror: true });
       draw(0, false);
     }
   }

@@ -6,6 +6,7 @@
  *
  *   const model = await loadNailModel();         // null if this browser cannot run it
  *   const masks = await model.run([canvas, …]);  // per crop a Float32Array of SIZE × SIZE probabilities
+ *   model.run(crops, { mirror: false })           // each crop once, for half the work (the camera)
  *
  * A crop is a SIZE × SIZE canvas around one nail, turned so the nail points up; the crop is twice as long as the
  * nail, as in training (ml/nails/common.py, standard_crop).
@@ -79,15 +80,19 @@ export function loadNailModel() {
         return step(y, 'head');
       };
 
-      /** Probabilities (0–1) of SIZE × SIZE per crop; the crops are canvases (or anything tf.browser.fromPixels reads). */
-      async function run(crops) {
+      /**
+       * Probabilities (0–1) of SIZE × SIZE per crop; the crops are canvases (or anything tf.browser.fromPixels reads).
+       * With mirror (the default), each crop and its mirror image are run and the two answers averaged: about a point
+       * of IoU better than the crop alone, for twice the work (ml/nails/model.py predict does the same).
+       */
+      async function run(crops, { mirror = true } = {}) {
         if (!crops.length) return [];
         const out = tf.tidy(() => {
           // tfjs-core alone has no chained methods (x.div): only the tf.* functions.
           const pixels = tf.cast(tf.stack(crops.map((c) => tf.browser.fromPixels(c, 3))), 'float32');
           const batch = tf.sub(tf.div(pixels, 127.5), 1);
-          // Each crop and its mirror image in one batch; the two answers, the mirrored one flipped back, are averaged
-          // (about a point of IoU better than the crop alone; ml/nails/model.py predict does the same).
+          if (!mirror) return tf.sigmoid(forward(batch));
+          // Each crop and its mirror image in one batch; the mirrored answer is flipped back and the two averaged.
           const both = tf.sigmoid(forward(tf.concat([batch, tf.reverse(batch, 2)], 0)));
           const [plain, mirrored] = tf.split(both, 2, 0);
           return tf.div(tf.add(plain, tf.reverse(mirrored, 2)), 2);
@@ -103,8 +108,10 @@ export function loadNailModel() {
         return tf.tidy(() => forward(tf.tensor(input, [1, SIZE, SIZE, 3])).dataSync());
       }
 
-      // Warm up once, so the first real frame does not wait for the GPU programs to compile.
-      await run([document.createElement('canvas')].map((c) => ((c.width = c.height = SIZE), c)));
+      // Warm up both ways once, so the first real frame does not wait for the GPU programs to compile.
+      const blank = Object.assign(document.createElement('canvas'), { width: SIZE, height: SIZE });
+      await run([blank]);
+      await run([blank], { mirror: false });
       return { size: SIZE, run, logitsOf, manifest };
     })().catch((error) => {
       console.warn('NailNet is not available; the nails are drawn without it.', error);

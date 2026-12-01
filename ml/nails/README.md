@@ -2,10 +2,11 @@
 
 On the live page, MediaPipe finds the visitor's hand. Each finger's last bone says roughly where its nail is, and a
 96 × 96 crop around that spot goes to NailNet. The crop is turned so the nail points up and spans about twice the
-nail's length. NailNet looks at the crop twice, as it is and mirrored, and the two answers are averaged into that nail's
-own outline; the page paints the chosen colour, finish and nail art inside it (`site/website/js/live-nails.js`).
+nail's length. NailNet answers with that nail's own outline, and the page paints the chosen colour, finish and nail art
+inside it (`site/website/js/live-nails.js`). On a photo it looks at the crop twice, as it is and mirrored, and averages
+the two answers; on the camera it looks once and blends each answer with the last one, for half the work.
 
-The model is a small U-Net: about 100 k weights, run by TensorFlow.js on the phone's GPU, all on the device
+The model is a small U-Net: about 150 k weights, run by TensorFlow.js on the phone's GPU, all on the device
 (`js/nail-model.js`). When it is not loaded yet, or it finds no nail in the crop, or its outline is far from the size
 the finger's points expect, that nail is drawn from the finger's points as before.
 
@@ -14,16 +15,16 @@ own.
 
 ## Where it stands
 
-| | Round 1 (30 Nov 2026) | Round 2 (1 Dec), not used | Round 3 (1 Dec) | Round 4 (1 Dec), not used | Round 4b (1 Dec), on the site |
-|---|---|---|---|---|---|
-| Nails it trained on | 124 | 434, 26 of them from Blanche's own work photos | 404, 26 of them Blanche's | 699 | 699 |
-| "No nail here" examples it trained on | – | 300, 78 of them spots on hands away from the nails | 222, no spots | 255 | 255 |
-| IoU on the test set: 169 hand-drawn nails it never saw, crop by crop | 0.857 | 0.819 | 0.852 | 0.853 | 0.854 |
-| … on the crops the live page itself takes there (27, from MediaPipe's points) | 0.780 | 0.696 | 0.810 | 0.803 | 0.807 |
-| IoU on the validation set (78 nails) | 0.863 | 0.863 | 0.873 | 0.884 | 0.883 |
-| Draws a nail where there is none (105 checked crops: bottle caps, buttons, eyes, windows) | 99 % | 69 % | 67 % | 62 % | 61 % |
-| The whole page as the site paints it (`evaluate.py`: 28 hand-drawn nails on 6 test photos where MediaPipe finds the hand; the nails from the points alone: 0.402) | 0.731 | 0.681 | 0.763 | 0.755 | 0.762 |
-| … with the size check the site had until 1 Dec (an outline over 2.6 × the expected area counted as a miss) | 0.725 | 0.669 | 0.742 | 0.727 | 0.705 |
+| | Round 1 (30 Nov 2026) | Round 2 (1 Dec), not used | Round 3 (1 Dec) | Round 4 (1 Dec), not used | Round 4b (1 Dec) | Round 5w (1 Dec), on the site |
+|---|---|---|---|---|---|---|
+| Nails it trained on | 124 | 434, 26 of them from Blanche's own work photos | 404, 26 of them Blanche's | 699 | 699 | 699 |
+| "No nail here" examples it trained on | – | 300, 78 of them spots on hands away from the nails | 222, no spots | 255 | 255 | 255 |
+| IoU on the test set: 169 hand-drawn nails it never saw, crop by crop | 0.857 | 0.819 | 0.852 | 0.853 | 0.854 | 0.873 |
+| … on the crops the live page itself takes there (27, from MediaPipe's points) | 0.780 | 0.696 | 0.810 | 0.803 | 0.807 | 0.821 |
+| IoU on the validation set (78 nails) | 0.863 | 0.863 | 0.873 | 0.884 | 0.883 | 0.887 |
+| Draws a nail where there is none (105 checked crops: bottle caps, buttons, eyes, windows) | 99 % | 69 % | 67 % | 62 % | 61 % | 57 % |
+| The whole page as the site paints a photo (`evaluate.py`: the 28 hand-drawn nails of the 6 test photos where MediaPipe finds the hand, each photo also turned a quarter both ways, 82 in all; the nails from the points alone: 0.397) | 0.752 | 0.690 | 0.788 | 0.771 | 0.778 | 0.786 |
+| … with the size check the site had until 1 Dec (an outline over 2.6 × the expected area counted as a miss) | 0.744 | 0.683 | 0.757 | 0.731 | 0.716 | 0.730 |
 
 IoU is the overlap of the model's nail with the hand-drawn one, divided by their union: 1 is a perfect fit. All
 numbers are measured on the same sets (round 4's), the way the site runs the model: each crop and its mirror image,
@@ -35,8 +36,13 @@ neighbour's, and the check that the outline is of a believable size, else the na
 this way, the size check was the largest fault left: a real nail covers about twice the area the points expect and a
 long one three or four times, so the old limit of 2.6 swapped one nail in five for a short round nail, and that fit
 worse every time, on these photos and on 78 nails of the other photos with a whole hand in view. The better a round
-outlined long nails, the more it lost; round 4b went on the site at 0.705 on this measure. The limit is now 0.2 to 6
-(only absurd sizes), and the same rounds score as in the first row.
+outlined long nails, the more it lost; round 4b went on the site at 0.716 on this measure. The limit is now 0.2 to 6
+(only absurd sizes), and the same rounds score as in the row above it.
+
+Only 6 of the 32 test photos show a hand MediaPipe finds, and where its points put a crop is partly luck: one hard nail
+moves the mean of 28 by 0.02. So each photo is measured as it is and turned a quarter both ways; MediaPipe answers
+anew, the crops land elsewhere, and the mean of the 82 measurements depends less on luck (`--turns 0` measures the
+photos only as they are).
 
 Round 2 learnt to say "no nail here", but it fit the nails less well. The spots next to the nails taught it to pass
 over a nail that sits a little off the middle of its crop, and on the live page the crop seldom sits exactly on the
@@ -52,6 +58,20 @@ that had slipped into rounds 1 to 3. Round 4b is the same data, trained longer o
 on the page's own crops and on the whole page they are level with it, one or two of the 28 nails either way. Round 4b
 passed the bar against round 3 and went on the site. On the hardest photos, a thumb seen from the side and a fist
 seen from the palm, every round still struggles.
+
+Round 5w is round 4b's data on a wider network (`--widths 24 48 80 112 160`: 150 k weights and 88 M multiply-adds per
+crop, against 100 k and 50 M). Round 4b fit its own training crops at 0.898, hardly better than the validation crops,
+so it was short of room rather than of examples. Round 5w is clearly better on the hand-drawn test crops and the
+page's own crops and draws fewer nails where there are none; on the whole page it is level with rounds 3 and 4b. It
+passed the bar and went on the site. So that the phone does no more work than before, the camera looks at each crop
+once (0.867 on the test crops, still above round 4b with its mirror image) and only photos are also looked at
+mirrored. In Chrome on a Mac, five nails take 15 to 19 ms on the camera, where round 4b took 20 to 25 ms, and a photo
+30 ms.
+
+Round 5ws tried the wide network with training crops cut the way the page cuts them (`train.py --crop-scale 1.0 2.4
+--crop-shift 0.25`): the page's crop is about 1.4 × the nail and sits towards the cuticle, where the random training
+crops had been 1.5 to 2.8 ×. It stopped at epoch 70 of 90, behind round 5w at the same epoch on every set, the page's
+own crops too, so the old crops stay the default.
 
 ## The data
 
@@ -81,13 +101,13 @@ Then, from `ml/nails/`:
 ```bash
 python collect_openverse.py                                   # photos and credits.json
 python autolabel.py --images data/openverse/images --out data/openverse-auto
-python closeups.py --images data/openverse/images --credits data/openverse/credits.json --skip-used data --model runs/round4b/best.pt --out data/openverse-closeup-3 --limit 500
+python closeups.py --images data/openverse/images --credits data/openverse/credits.json --skip-used data --model runs/round5w/best.pt --out data/openverse-closeup-3 --limit 500
 python review.py data/openverse-closeup                       # review-1.jpg …: one tile per photo
 python review.py data/openverse-closeup --outlines            # outlines-1.jpg …: one tile per outline
 python prepare.py
-python train.py --epochs 90 --ema 0.99 --weight vpapenko=2 --name round5
-python evaluate.py --model runs/round5/best.pt
-python export.py runs/round5
+python train.py --epochs 90 --ema 0.99 --weight vpapenko=2 --name round6
+python evaluate.py --model runs/round6/best.pt
+python export.py runs/round6
 ```
 
 1. `review.py` makes numbered contact sheets. The verdicts go in two lists in the dataset's folder, one entry per

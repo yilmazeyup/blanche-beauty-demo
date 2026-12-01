@@ -2,8 +2,9 @@
 
 Built from operations TensorFlow.js runs on a phone's GPU: 3 × 3 convolutions (the first plain, the rest depthwise,
 each followed by a 1 × 1 one), batch norm (folded into the convolutions on export), ReLU, ×2 bilinear upsampling and
-concatenation. About 0.1 M weights and 45 M multiply-adds per crop. The browser runs the same graph from the exported
-weights (export.py, js/nail-model.js).
+concatenation. About 0.15 M weights and 88 M multiply-adds per crop (rounds 1 to 4b were narrower: WIDTHS
+(16, 32, 64, 96, 128), 0.1 M and 50 M). The browser runs the same graph from the exported weights (export.py,
+js/nail-model.js).
 
 Input: RGB in [-1, 1] (x / 127.5 - 1), N × 3 × SIZE × SIZE. Output: logits, N × 1 × SIZE × SIZE.
 """
@@ -11,7 +12,7 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-WIDTHS = (16, 32, 64, 96, 128)
+WIDTHS = (24, 48, 80, 112, 160)  # round 5w on
 
 
 class ConvBN(nn.Sequential):
