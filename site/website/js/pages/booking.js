@@ -75,7 +75,12 @@ function byHours(from) {
   return out;
 }
 
+/** One studio (Nijmegen only since 2 Dec 2026): no place to choose, so the steps skip it and count on. */
+const onePlace = () => data.catalog.locations.length === 1;
+
 function page() {
+  let n = 0;
+  const step = () => ++n;
   return `
     <section class="page-head compact">
       <p class="eyebrow">${S('bookEyebrow')}</p>
@@ -85,24 +90,24 @@ function page() {
     <div class="booking">
       <div class="booking-steps">
         <section class="step">
-          <h2><span>1</span>${S('stepTreatment')}</h2>
+          <h2><span>${step()}</span>${S('stepTreatment')}</h2>
           <label class="field"><span class="sr">${S('stepTreatment')}</span><select id="b-treat"></select></label>
           <div id="b-extras"></div>
           <div id="b-shade"></div>
         </section>
-        <section class="step"><h2><span>2</span>${S('stepPlace')}</h2><div class="choices" id="b-places"></div></section>
+        ${onePlace() ? '' : `<section class="step"><h2><span>${step()}</span>${S('stepPlace')}</h2><div class="choices" id="b-places"></div></section>`}
         <section class="step">
-          <h2><span>3</span>${S('stepDay')}</h2>
+          <h2><span>${step()}</span>${S('stepDay')}</h2>
           <div class="days" id="b-days"></div>
           <div class="choices row" id="b-parts"></div>
         </section>
         <section class="step">
-          <h2><span>4</span>${S('stepMoment')}</h2>
+          <h2><span>${step()}</span>${S('stepMoment')}</h2>
           <p class="fine">${S('momentExplain')}</p>
           <div class="choices row" id="b-moment"></div>
           <label class="field"><span>${S('noteLabel')} <small>${S('optional')}</small></span><textarea id="b-note" rows="3" maxlength="300"></textarea></label>
         </section>
-        <section class="step"><h2><span>5</span>${S('stepYou')}</h2><div id="b-you"></div></section>
+        <section class="step"><h2><span>${step()}</span>${S('stepYou')}</h2><div id="b-you"></div></section>
       </div>
       <aside class="booking-summary" id="b-summary" aria-live="polite"></aside>
     </div>`;
@@ -137,8 +142,10 @@ function drawTreatment() {
 }
 
 function drawPlaces() {
+  const box = $('#b-places');
+  if (!box) return;
   const at = t().locations;
-  $('#b-places').innerHTML = data.catalog.locations
+  box.innerHTML = data.catalog.locations
     .filter((l) => at.includes(l.id))
     .map(
       (l) =>
