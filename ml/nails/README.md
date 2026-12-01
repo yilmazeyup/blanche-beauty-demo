@@ -14,19 +14,19 @@ own.
 
 ## Where it stands
 
-| | Round 1 (30 Nov 2026) | Round 2 (1 Dec), not used | Round 3 (1 Dec), on the site |
-|---|---|---|---|
-| Nails it trained on | 124 | 434, 26 of them from Blanche's own work photos | 404, 26 of them Blanche's |
-| "No nail here" examples it trained on | – | 300, 78 of them spots on hands away from the nails | 222, no spots |
-| IoU on the test set: 169 hand-drawn nails it never saw, crop by crop | 0.857 | 0.819 | 0.852 |
-| … on the crops the live page itself takes there (27, from MediaPipe's points) | 0.780 | 0.696 | 0.810 |
-| IoU on the validation set (54 nails) | 0.846 | 0.832 | 0.848 |
-| Draws a nail where there is none (61 checked crops: bottle caps, buttons, eyes, windows) | 98 % | 48 % | 52 % |
-| The whole page, nail outline vs hand-drawn (`evaluate.py`; the points alone: 0.378) | 0.695 | 0.625 | 0.743 |
+| | Round 1 (30 Nov 2026) | Round 2 (1 Dec), not used | Round 3 (1 Dec) | Round 4 (1 Dec), not used | Round 4b (1 Dec), on the site |
+|---|---|---|---|---|---|
+| Nails it trained on | 124 | 434, 26 of them from Blanche's own work photos | 404, 26 of them Blanche's | 699 | 699 |
+| "No nail here" examples it trained on | – | 300, 78 of them spots on hands away from the nails | 222, no spots | 255 | 255 |
+| IoU on the test set: 169 hand-drawn nails it never saw, crop by crop | 0.857 | 0.819 | 0.852 | 0.853 | 0.854 |
+| … on the crops the live page itself takes there (27, from MediaPipe's points) | 0.780 | 0.696 | 0.810 | 0.803 | 0.807 |
+| IoU on the validation set (78 nails) | 0.863 | 0.863 | 0.873 | 0.884 | 0.883 |
+| Draws a nail where there is none (105 checked crops: bottle caps, buttons, eyes, windows) | 99 % | 69 % | 67 % | 62 % | 61 % |
+| The whole page, nail outline vs hand-drawn (`evaluate.py`; the points alone: 0.378) | 0.695 | 0.625 | 0.743 | 0.734 | 0.738 |
 
 IoU is the overlap of the model's nail with the hand-drawn one, divided by their union: 1 is a perfect fit. All
-numbers are measured on the same sets, the way the site runs the model: each crop and its mirror image, averaged.
-Without the mirror, round 1 scores 0.846 on the test set.
+numbers are measured on the same sets (round 4's), the way the site runs the model: each crop and its mirror image,
+averaged. Without the mirror, round 1 scores 0.846 on the test set.
 
 Round 2 learnt to say "no nail here", but it fit the nails less well. The spots next to the nails taught it to pass
 over a nail that sits a little off the middle of its crop, and on the live page the crop seldom sits exactly on the
@@ -36,6 +36,13 @@ Round 3 left the spots out and drew half of its training crops the way the live 
 nails clearly better, and the whole page goes from 0.695 to 0.743, while on the standard test crops it stays within
 0.005 of round 1. On long nails it also paints the free edge, which round 1 often left bare.
 
+Round 4 added a second batch of Openverse close-ups (322 nails after review) and left out a photo of a child's hands
+that had slipped into rounds 1 to 3. Round 4b is the same data, trained longer on a moving average of the weights
+(`train.py --ema 0.99`). Both fit the validation nails better than round 3 and draw fewer nails where there are none;
+on the page's own crops and on the whole page they are level with it, one or two of the 30 nails either way. Round 4b
+passed the bar against round 3 and went on the site. On the hardest photos, a thumb seen from the side and a fist
+seen from the palm, every round still struggles.
+
 ## The data
 
 | Folder (`ml/nails/data/`, not in git) | What | Licence |
@@ -43,7 +50,7 @@ nails clearly better, and the whole page goes from 0.695 to 0.743, while on the 
 | `vpapenko/` | [nails-segmentation-dataset](https://github.com/vpapenko/nails-segmentation-dataset): 52 photos with hand-drawn nail masks. Half of the photos (by a hash of the name) are the **test set**, 16 % validate, the rest trains. | CC0 |
 | `openverse/` | 2,150 photos of manicured nails from [Openverse](https://openverse.org), fetched by `collect_openverse.py`, with `credits.json` (title, author, licence, source page). | CC0, Public Domain Mark, CC BY |
 | `openverse-auto/`, `openverse2-auto/` | Outlines on the Openverse photos that show whole hands, drawn by `autolabel.py`: MediaPipe finds the hand, SAM 2.1 tiny draws each nail from a box and a point, and rules leave out what does not look like a nail. | |
-| `openverse-closeup/` | Outlines on Openverse close-ups, where no whole hand is in view, drawn by `closeups.py`: SAM proposes every object, NailNet confirms the nails. | |
+| `openverse-closeup/`, `openverse-closeup-2/` | Outlines on Openverse close-ups, where no whole hand is in view, drawn by `closeups.py`, one folder per batch: SAM proposes every object, NailNet confirms the nails. | |
 | `stock/`, `stock-auto/`, `stock-closeup/` | The site's own nail photos from Unsplash and Pexels (sources in `apps/app/assets/photos/CREDITS.md`) and their outlines. | Unsplash, Pexels |
 | `blanche/`, `blanche-closeup/` | Blanche's own work photos, as they come (see "Keep learning"), and their outlines. | Blanche's |
 
@@ -64,13 +71,13 @@ Then, from `ml/nails/`:
 ```bash
 python collect_openverse.py                                   # photos and credits.json
 python autolabel.py --images data/openverse/images --out data/openverse-auto
-python closeups.py --images data/openverse/images --credits data/openverse/credits.json --skip-used data --model runs/round1/best.pt --out data/openverse-closeup --limit 300
+python closeups.py --images data/openverse/images --credits data/openverse/credits.json --skip-used data --model runs/round4b/best.pt --out data/openverse-closeup-3 --limit 500
 python review.py data/openverse-closeup                       # review-1.jpg …: one tile per photo
 python review.py data/openverse-closeup --outlines            # outlines-1.jpg …: one tile per outline
 python prepare.py
-python train.py --epochs 80 --name round2
-python evaluate.py --model runs/round2/best.pt
-python export.py runs/round2
+python train.py --epochs 90 --ema 0.99 --weight vpapenko=2 --name round5
+python evaluate.py --model runs/round5/best.pt
+python export.py runs/round5
 ```
 
 1. `review.py` makes numbered contact sheets. The verdicts go in two lists in the dataset's folder, one entry per
@@ -86,7 +93,10 @@ python export.py runs/round2
 3. `train.py` draws fresh crops every step: half of them the page's own crop where there is one, the rest off centre,
    scaled, turned, mirrored; other light, and the nail repainted in a random colour. A share (`--not-nails`) is around
    something that is not a nail, with an empty mask. It keeps the weights with the best validation IoU and reports the
-   IoU on the page's own crops and how often the model draws a nail on the held-out "no nail" crops.
+   IoU on the page's own crops and how often the model draws a nail on the held-out "no nail" crops. With `--ema`,
+   it measures and keeps a moving average of the weights instead, which moves less from epoch to epoch. Even 5 % of
+   the first random weights left in that average ruins the model's answers, so the average follows the weights closely
+   at first.
 4. `evaluate.py` measures the whole chain the way the site runs it, on the test photos: MediaPipe's points, the crop,
    the model's outline, against the hand-drawn nails.
 5. `export.py` writes `site/website/vendor/nails/` only when the new model is better than the one on the site. It

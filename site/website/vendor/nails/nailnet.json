@@ -433,34 +433,35 @@
  ],
  "weights": 99601,
  "metrics": {
-  "epoch": 48,
-  "val_iou": 0.8479,
-  "val_median": 0.8882,
-  "test_iou": 0.8519,
-  "test_median": 0.8805,
-  "test_site_iou": 0.8095,
-  "score": 0.8479,
-  "val_false": 0.5246,
-  "system_iou": 0.7434,
+  "epoch": 73,
+  "val_iou": 0.8832,
+  "val_median": 0.9224,
+  "test_iou": 0.8535,
+  "test_median": 0.8953,
+  "test_site_iou": 0.8074,
+  "score": 0.8832,
+  "val_false": 0.6095,
+  "system_iou": 0.738,
   "system_points_iou": 0.3784,
   "system_nails": 30
  },
  "nails": {
-  "train": 404,
-  "val": 54,
+  "train": 699,
+  "val": 78,
   "test": 169
  },
  "datasets": [
   "blanche-closeup",
   "openverse-auto",
   "openverse-closeup",
+  "openverse-closeup-2",
   "openverse2-auto",
   "stock-auto",
   "stock-closeup",
   "vpapenko"
  ],
  "trained": "2026-12-01",
- "run": "round3",
+ "run": "round4b",
  "check": {
   "seed_input_first": [
    0.06808699667453766,
@@ -472,12 +473,12 @@
   ],
   "logits_corner": [
    [
-    -11.583000183105469,
-    -13.15310001373291
+    -10.962499618530273,
+    -12.934300422668457
    ],
    [
-    -13.896599769592285,
-    -14.161399841308594
+    -12.895400047302246,
+    -13.283699989318848
    ]
   ]
  }

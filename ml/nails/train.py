@@ -13,8 +13,14 @@ After every epoch it measures the mean IoU of the nail masks on the fixed crops 
 at 0.5), the same on the site's own crops where there are some (val_site, test_site), and how often it still draws a
 nail on the validation crops around things that are not nails (val_false). It keeps the epoch with the best
 validation IoU, the mean of both kinds of crop when there are site crops: runs/<name>/best.pt and metrics.json.
+Masks are measured the way the site runs the model: each crop and its mirror image, averaged.
+
+With --ema (e.g. 0.99) it also keeps a moving average of the weights, step by step, and measures and keeps that one: it
+moves less from epoch to epoch than the weights of a single step, so the epoch picked on a small validation set
+depends less on luck.
 """
 import argparse
+import copy
 import json
 import math
 import random
@@ -193,9 +199,12 @@ def main():
     ap.add_argument('--workers', type=int, default=6)
     ap.add_argument('--widths', type=int, nargs=5, default=list(WIDTHS))
     ap.add_argument('--limit', type=int, default=0, help='train on this many nails only (a quick check)')
-    ap.add_argument('--not-nails', type=float, default=0.15, help='share of the training crops around things that are not nails')
+    ap.add_argument('--not-nails', type=float, default=0.08,
+                    help='share of the training crops around things that are not nails (rounds 3 and 4: 0.08)')
     ap.add_argument('--weight', nargs='*', default=[], metavar='DATASET=N',
                     help='draw the training nails of a dataset N times as often (e.g. vpapenko=2)')
+    ap.add_argument('--ema', type=float, default=0.0, metavar='DECAY',
+                    help='measure and keep a moving average of the weights with this decay per step (e.g. 0.99)')
     args = ap.parse_args()
 
     random.seed(7)
@@ -221,6 +230,13 @@ def main():
             loaders[f'{k}_site'] = DataLoader(site, batch_size=256, num_workers=2, persistent_workers=True)
     empty = DataLoader(Measure(args.cache, negatives['val']), batch_size=256, num_workers=2, persistent_workers=True) if negatives['val'] else None
     model = NailNet(args.widths).to(device)
+    ema = None
+    if args.ema:
+        ema = copy.deepcopy(model)
+        for p in ema.parameters():
+            p.requires_grad_(False)
+    judged = ema if ema is not None else model  # the weights that are measured and kept
+    step = 0
     steps = max(1, len(train)) * args.epochs
     opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=1e-4)
     sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=args.lr, total_steps=steps, pct_start=0.15)
@@ -242,27 +258,39 @@ def main():
             loss.backward()
             opt.step()
             sched.step()
+            if ema is not None:
+                # warmed up: early on the average follows the weights closely, because even 5 % of the first random
+                # weights left in it ruins the model's answers
+                decay = min(args.ema, (1 + step) / (10 + step))
+                step += 1
+                with torch.no_grad():
+                    for e, m in zip(ema.state_dict().values(), model.state_dict().values()):
+                        if e.dtype.is_floating_point:
+                            e.lerp_(m, 1 - decay)
+                        else:
+                            e.copy_(m)
             total += loss.item() * len(x)
             n += len(x)
-        scores = {k: measure(model, loader, device) for k, loader in loaders.items()}
+        scores = {k: measure(judged, loader, device) for k, loader in loaders.items()}
         row = {'epoch': epoch, 'loss': total / max(n, 1), 'seconds': round(time.time() - t0, 1)}
         for k, (mean, median) in scores.items():
             row[f'{k}_iou'], row[f'{k}_median'] = round(mean, 4), round(median, 4)
         # the epoch to keep: the mean of the validation IoU on both kinds of crop, when there are site crops
         row['score'] = round((row['val_iou'] + row['val_site_iou']) / 2, 4) if 'val_site_iou' in row else row.get('val_iou', 0)
         if empty is not None:
-            row['val_false'] = round(false_rate(model, empty, device), 4)
+            row['val_false'] = round(false_rate(judged, empty, device), 4)
         history.append(row)
         print(json.dumps(row), flush=True)
         if row['score'] > best.get('score', -1.0):
             best = dict(row)
-            torch.save({'widths': list(args.widths), 'state': model.state_dict()}, out / 'best.pt')
+            torch.save({'widths': list(args.widths), 'state': judged.state_dict()}, out / 'best.pt')
         (out / 'metrics.json').write_text(json.dumps({
             'best': best,
             'history': history,
             'nails': counts,
             'weights': weights,
             'not_nail_share': args.not_nails,
+            'ema': args.ema,
             'not_nails': {k: len(v) for k, v in negatives.items()},
             'datasets': sorted({i['dataset'] for i in index['items']}),
             'widths': list(args.widths),
