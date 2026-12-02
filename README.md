@@ -1,7 +1,7 @@
 # Blanche Beauty — demo
 
-The website, member app and admin panel of **Blanche Beauty**, the nails, lashes and brows studio in Nijmegen (Korean
-lash lifts also in Uden). They run on the studio's real data in Huidly, the program the studio works in: the menu and
+The website, member app and admin panel of **Blanche Beauty**, the nails, lashes and brows studio of Hawin and Kinga in
+Nijmegen (only Nijmegen since 2 December 2026). They run on the studio's real data in Huidly, the program the studio works in: the menu and
 prices, accounts, booking requests and gift cards. The studio answers the requests in its own admin panel, which shows
 nothing but Huidly's data. The app keeps a few demo parts: Blanche Club, deals, passes and aftercare products, and no
 real payments.
@@ -46,7 +46,7 @@ hand in the camera, with the chosen colour, shape and nail art on the nails.
 - **From the app.** The app's shade studio links here, and `?terug=app` leads back.
 - **To compare,** `?model=0` draws every nail from the finger's points only.
 
-**Member app:** Blanche's menu and prices, booking with a stylist and a time in Nijmegen (lash lifts also in Uden), a
+**Member app:** Blanche's menu and prices, booking with Hawin, Kinga or no preference and a time in Nijmegen, a
 pass with a QR code, a refill suggestion with the same stylist, a shade studio that paints the polish on a real hand,
 swipeable inspiration and stories, Blanche Club points and rewards, deals and passes, aftercare products, gift cards
 and contact.
@@ -55,8 +55,9 @@ and contact.
 confirmed, the live feed of requests and gift card orders, the open requests, refills, what was booked this week through
 the website and the app, and the gift card orders. "Speel de dag af" replays the day.
 
-The look is Blanche's own: white with the logo's black script, cherry for nails, lilac for lashes, honey for brows,
-Pinyon Script, Instrument Serif and Bricolage Grotesque.
+The look is classic and calm, as Hawin asked on 2 December 2026: crème and sand, espresso text, one dark bordeaux for
+booking only, Noto Serif Display for titles and Instrument Sans for the rest, square corners and hairlines, with the
+Pinyon Script logo. The rules and their sources are in the side-session research notes (blanche-research-2026-12).
 
 ## Real and demo
 
@@ -64,8 +65,8 @@ The treatments, prices, addresses and Nijmegen opening hours are Blanche's own (
 2026: Thursday now until 17:00), and so are the photos of their work; the other photos are stock photos. Requests and
 gift card orders from the website and the app are real: they reach the studio through Huidly, and the studio confirms or
 cancels them in the admin panel's "Aanvragen" (Huidly mails the client). Demo values, in the app only: Blanche Club,
-deals, passes and the aftercare products. Huidly assumes Friday for the lash lifts in Uden until the studio confirms its
-days there.
+deals, passes and the aftercare products. Kinga's treatments and days are assumed (nails, every open day) until the
+studio confirms them.
 
 **App** (`apps/app`, `src/api.ts`): the menu from Huidly over the app's own data, sign-in with an e-mail code, booking
 requests (day, part of the day, extras, colour, look, deal and "your moment" in the note), the QR ticket once the studio
@@ -75,7 +76,7 @@ the website's keys; on a phone it stays in memory until `expo-secure-store` is a
 **Admin panel** (`apps/admin`, `src/huidly/`) is the studio's own page on Huidly's data alone (since 30 November
 2026): no demo team, clients, shop or Instagram. For the presentation it opens without signing in. It reads Huidly's
 `GET paneel`, which gives every client only her first name and a key that stays the same for her.
-- **3D studio and agenda:** Hawin with the requests she confirmed (`hawin-uden` in Uden).
+- **3D studio and agenda:** Hawin and Kinga, each with the requests confirmed for her.
 - **Requests:** the open requests, with their note split into extras, colour, look and moment.
 - **Live feed, refills, the week's bookings via site and app, and the gift card orders** come from the same data
   (`src/huidly/real.ts`). The panel says "booked", not turnover: walk-ins and phone bookings are not in Huidly.
@@ -130,12 +131,12 @@ Every push to `main` builds the site and publishes it (`.github/workflows/pages.
 
 ## Instagram
 
-https://blanche.savastana.com/instagram/ is a proposal for the studio's Instagram in December 2026, after Hawin's
-references: Blanche UK's calm grid of the studio's own work, and MECCA's playful choices and colours. It has:
-- twelve feed posts, photo and type in turn, so the grid reads as a checkerboard;
-- covers in one style for every highlight;
-- stories for the new highlights (prices, gift card, info) and for Uden;
-- the bio, with Dutch captions and alt texts for every post.
+https://blanche.savastana.com/instagram/ is a proposal for the studio's Instagram from 4 December 2026 to 3 January
+2027, in the website's classic look, after Hawin's references (Blanche UK and MECCA) and the research. It has:
+- thirteen feed posts on Tuesday, Thursday and Friday across three pillars (inspiration, trends, informative), light
+  and dark in turn so the grid reads as a checkerboard, with three calm pins;
+- eight highlight covers in one style and 22 stories;
+- the bio, a calendar, Reel shot lists, and Dutch captions and alt texts for every post.
 
 Notes on the page say what the studio still has to confirm, such as the gift card amounts and photos that were posted
 before.
