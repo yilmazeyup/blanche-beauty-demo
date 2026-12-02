@@ -3,13 +3,27 @@ import { View, type StyleProp, type ViewStyle } from 'react-native';
 import { useTheme } from '@/theme';
 
 import { Icon, type IconName } from './Icon';
-import { Wobble } from './Motion';
 import { Txt } from './Txt';
 
-type TagProps = { label: string; color?: string; bg?: string; icon?: IconName; style?: StyleProp<ViewStyle> };
+type TagProps = {
+  label: string;
+  /** The text colour (espresso unless said otherwise). */
+  color?: string;
+  /** The fill (sand unless said otherwise). */
+  bg?: string;
+  /** A fine outline in the text colour on no fill, as the website's labels. */
+  outline?: boolean;
+  /** Small spaced capitals, for a short label or a status ("nieuw", "bevestigd"); longer facts stay in plain text. */
+  caps?: boolean;
+  icon?: IconName;
+  style?: StyleProp<ViewStyle>;
+};
 
-/** A small pill label: a craft, "nieuw", a duration. */
-export function Tag({ label, color, bg, icon, style }: TagProps) {
+/**
+ * A small label: a craft, "nieuw", a duration, a status. A straight rectangle with 2-point corners, as on the website;
+ * never tilted, never a sticker.
+ */
+export function Tag({ label, color, bg, outline, caps, icon, style }: TagProps) {
   const theme = useTheme();
   const fg = color ?? theme.c.ink;
   return (
@@ -19,65 +33,22 @@ export function Tag({ label, color, bg, icon, style }: TagProps) {
           flexDirection: 'row',
           alignItems: 'center',
           alignSelf: 'flex-start',
-          gap: 5,
-          paddingHorizontal: 10,
-          height: 24,
-          borderRadius: theme.r.pill,
-          backgroundColor: bg ?? theme.c.chalk,
+          gap: 6,
+          paddingHorizontal: caps ? 9 : 10,
+          minHeight: caps ? 26 : 30,
+          paddingVertical: 4,
+          borderRadius: theme.r,
+          backgroundColor: outline ? 'transparent' : (bg ?? theme.c.sand),
+          borderWidth: outline ? 1 : 0,
+          borderColor: fg,
         },
         style,
       ]}
     >
-      {icon ? <Icon name={icon} size={12} color={fg} strokeWidth={2.2} /> : null}
-      <Txt variant="tag" color={fg} numberOfLines={1}>
+      {icon ? <Icon name={icon} size={caps ? 13 : 14} color={fg} strokeWidth={1.7} /> : null}
+      <Txt variant={caps ? 'tag' : 'caption'} color={fg} numberOfLines={1} style={{ flexShrink: 1 }}>
         {label}
       </Txt>
     </View>
-  );
-}
-
-type StickerProps = {
-  label: string;
-  bg?: string;
-  color?: string;
-  angle?: number;
-  icon?: IconName;
-  style?: StyleProp<ViewStyle>;
-  still?: boolean;
-  big?: boolean;
-};
-
-/**
- * A label stuck on a photo or card: ink outline, a crisp offset shadow and a slight tilt, swaying a little
- * as if just pressed on. Prices, "bestseller", "nieuw".
- */
-export function Sticker({ label, bg, color, angle = -5, icon, style, still, big }: StickerProps) {
-  const theme = useTheme();
-  const body = (
-    <View
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 5,
-        paddingHorizontal: big ? 14 : 11,
-        height: big ? 34 : 28,
-        borderRadius: theme.r.pill,
-        backgroundColor: bg ?? '#FFFFFF',
-        borderWidth: 1.5,
-        borderColor: theme.c.ink,
-        boxShadow: theme.shadow.sticker,
-      }}
-    >
-      {icon ? <Icon name={icon} size={big ? 15 : 13} color={color ?? theme.c.ink} strokeWidth={2.2} /> : null}
-      <Txt variant="tag" color={color ?? theme.c.ink} style={big ? { fontSize: 12.5, lineHeight: 15 } : undefined} numberOfLines={1}>
-        {label}
-      </Txt>
-    </View>
-  );
-  if (still) return <View style={[{ alignSelf: 'flex-start', transform: [{ rotate: `${angle}deg` }] }, style]}>{body}</View>;
-  return (
-    <Wobble angle={angle} style={[{ alignSelf: 'flex-start' }, style]}>
-      {body}
-    </Wobble>
   );
 }

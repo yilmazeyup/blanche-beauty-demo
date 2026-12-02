@@ -1,48 +1,60 @@
 import { isRTL, type Locale } from '@blanche/shared';
 import { useMemo } from 'react';
 
-import { SHADES, type CategoryId } from './data';
 import { useDemo } from './state/demo';
 
 /**
- * Blanche is a white canvas with colour on top, like a bare nail before the polish: black ink from the logo,
- * and the studio's three shades for its three crafts (cherry for nails, lilac for lashes, honey for brows).
+ * Blanche is classic and calm, as Hawin asked on 2 Dec 2026, and looks the same as the website (site/website/css/site.css):
+ * crème and sand for the page and its cards, espresso for text and dark bands, and one dark bordeaux that means booking
+ * and nothing else. Bordeaux never sits on espresso or brown (1.2:1); on a dark band a button is crème with espresso text.
+ * The three crafts (nails, lashes, brows) share these colours.
  */
 export type Palette = {
+  /** Crème, the page. */
   paper: string;
-  /** Cool off-white for sections and quiet surfaces. */
-  chalk: string;
+  /** Sand, for cards, bands and quiet panels. */
+  sand: string;
+  sandDeep: string;
+  /** The inside of text boxes and choices. */
+  field: string;
+  /** Espresso: text and dark bands. */
   ink: string;
+  /** Chocolate: secondary text. */
   inkSoft: string;
+  /** Cacao: muted text (6:1 on crème). */
   muted: string;
+  /** Taupe: the border of text boxes, nothing else. */
+  taupe: string;
+  /** Hairlines between rows and around cards. */
   line: string;
+  /** The outline of a choice that is not chosen, and decorative lines. */
   lineStrong: string;
-  /** Main call to action: cherry polish. */
-  primary: string;
-  onPrimary: string;
-  /** Soft wash behind cherry details. */
-  blush: string;
-  lilac: string;
-  lilacSoft: string;
-  honey: string;
-  honeySoft: string;
-  /** Live and positive things: open now, saved, confirmed. */
-  mint: string;
-  mintSoft: string;
-  bubble: string;
-  onPhoto: string;
+  /** Bordeaux: booking actions only. */
+  book: string;
+  bookHover: string;
+  bookPressed: string;
+  onBook: string;
+  /** Text and buttons on an espresso band. */
+  onInk: string;
+  onInkSoft: string;
+  onInkMuted: string;
+  /** Confirmed, open now, ready: a quiet olive, as on the website. */
+  ok: string;
+  okSoft: string;
+  error: string;
 };
 
 export type Fonts = {
-  /** Instrument Serif: the tall, narrow serif of BEAUTY in the logo. */
+  /** Noto Serif Display for titles: the Didot feel of Blanche UK. */
   display: string;
+  /** Its italic, for one accent word in a title (bold Amiri in Arabic, which has no italic). */
   italic: string;
-  /** Pinyon Script, the logo's hand: only for the wordmark and a signature now and then. */
+  /** Pinyon Script, the logo's hand: only for the logo. */
   script: string;
+  /** Instrument Sans for everything you read or tap. */
   body: string;
   medium: string;
   strong: string;
-  heavy: string;
 };
 
 export type Theme = {
@@ -50,41 +62,42 @@ export type Theme = {
   arabic: boolean;
   c: Palette;
   f: Fonts;
-  r: { card: number; tile: number; control: number; small: number; pill: number };
-  shadow: { card: string; lift: string; pop: string; sticker: string };
+  /** The corner of buttons, text boxes, cards and chips. Photos are square. */
+  r: number;
 };
 
 const PALETTE: Palette = {
-  paper: '#FFFFFF',
-  chalk: '#F6F4F8',
-  ink: '#141114',
-  inkSoft: '#3A333E',
-  muted: '#776F7E',
-  line: '#EEEAF2',
-  lineStrong: '#DCD5E3',
-  primary: SHADES.cherry.ink,
-  onPrimary: '#FFFFFF',
-  blush: SHADES.cherry.soft,
-  lilac: SHADES.lilac.ink,
-  lilacSoft: SHADES.lilac.soft,
-  honey: SHADES.honey.ink,
-  honeySoft: SHADES.honey.soft,
-  mint: '#14876A',
-  mintSoft: '#DDF4EA',
-  bubble: '#FF8DC0',
-  onPhoto: '#FFFFFF',
+  paper: '#F6F0E7',
+  sand: '#EDE3D4',
+  sandDeep: '#E3D4C1',
+  field: '#FBF8F3',
+  ink: '#2E201A',
+  inkSoft: '#4A342A',
+  muted: '#6E5646',
+  taupe: '#8A7565',
+  line: '#D9CBBB',
+  lineStrong: '#C9B59C',
+  book: '#5A1A2A',
+  bookHover: '#7A2434',
+  bookPressed: '#4A1522',
+  onBook: '#F6F0E7',
+  onInk: '#F6F0E7',
+  onInkSoft: '#E8DDCF',
+  onInkMuted: '#C9B8A6',
+  ok: '#4C5A3C',
+  okSoft: '#E4E2D0',
+  error: '#9E2A1E',
 };
 
 // Latin and Arabic need different families; the names match the keys loaded in the root layout.
 const FONTS: { latin: Fonts; arabic: Fonts } = {
   latin: {
-    display: 'InstrumentSerif_400Regular',
-    italic: 'InstrumentSerif_400Regular_Italic',
+    display: 'NotoSerifDisplay_400Regular',
+    italic: 'NotoSerifDisplay_400Regular_Italic',
     script: 'PinyonScript_400Regular',
-    body: 'BricolageGrotesque_400Regular',
-    medium: 'BricolageGrotesque_500Medium',
-    strong: 'BricolageGrotesque_600SemiBold',
-    heavy: 'BricolageGrotesque_700Bold',
+    body: 'InstrumentSans_400Regular',
+    medium: 'InstrumentSans_500Medium',
+    strong: 'InstrumentSans_600SemiBold',
   },
   arabic: {
     display: 'Amiri_400Regular',
@@ -93,17 +106,7 @@ const FONTS: { latin: Fonts; arabic: Fonts } = {
     body: 'IBMPlexSansArabic_400Regular',
     medium: 'IBMPlexSansArabic_500Medium',
     strong: 'IBMPlexSansArabic_600SemiBold',
-    heavy: 'IBMPlexSansArabic_600SemiBold',
   },
-};
-
-const SHADOW = {
-  card: '0px 1px 2px rgba(20, 17, 20, 0.04), 0px 12px 28px rgba(76, 52, 120, 0.09)',
-  lift: '0px 6px 14px rgba(20, 17, 20, 0.08), 0px 26px 50px rgba(76, 52, 120, 0.16)',
-  /** The cherry button glows a little in its own colour. */
-  pop: '0px 8px 22px rgba(216, 30, 71, 0.32)',
-  /** Stickers and tags sit on the page with a crisp offset, like a label on a bottle. */
-  sticker: '2px 3px 0px #141114',
 };
 
 export function makeTheme(locale: Locale): Theme {
@@ -113,18 +116,11 @@ export function makeTheme(locale: Locale): Theme {
     arabic,
     c: PALETTE,
     f: arabic ? FONTS.arabic : FONTS.latin,
-    r: { card: 28, tile: 22, control: 18, small: 12, pill: 999 },
-    shadow: SHADOW,
+    r: 2,
   };
 }
 
 export function useTheme(): Theme {
   const { locale } = useDemo();
   return useMemo(() => makeTheme(locale), [locale]);
-}
-
-/** The colour pair of a craft: a deep shade for text and buttons and a soft one for washes. */
-export function categoryColors(category: CategoryId): { ink: string; soft: string; on: string } {
-  const shade = SHADES[category === 'nails' ? 'cherry' : category === 'lashes' ? 'lilac' : 'honey'];
-  return { ink: shade.ink, soft: shade.soft, on: shade.on };
 }

@@ -7,11 +7,11 @@ import { Button, IconButton } from '@/components/Button';
 import { Field, Notice } from '@/components/Field';
 import { Icon, type IconName } from '@/components/Icon';
 import { LookCard } from '@/components/LookCard';
-import { Squish } from '@/components/Motion';
+import { Tap } from '@/components/Motion';
 import { Photo } from '@/components/Photo';
 import { Rail, Screen, Section } from '@/components/Screen';
 import { AccountActions, Initial, SignIn } from '@/components/SignIn';
-import { Tag } from '@/components/Sticker';
+import { Tag } from '@/components/Tag';
 import { Ticket } from '@/components/Ticket';
 import { useToast } from '@/components/Toast';
 import { Txt } from '@/components/Txt';
@@ -24,7 +24,7 @@ import { useGiftCards, whoGives } from '@/state/huidly';
 import { putAppointment, putOrder } from '@/state/mine';
 import { useMine } from '@/state/remote';
 import { useStudio } from '@/studio';
-import { categoryColors, useTheme } from '@/theme';
+import { useTheme } from '@/theme';
 
 type Mine = ReturnType<typeof useMine>;
 
@@ -43,9 +43,7 @@ export default function MineScreen() {
   return (
     <Screen tabs width="page" gap={32}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-        <View style={{ transform: [{ rotate: '-4deg' }] }}>
-          <Initial me={me} size={66} />
-        </View>
+        <Initial me={me} size={64} />
         <View style={{ flex: 1, gap: 4 }}>
           <Txt variant="title" numberOfLines={1}>
             {me ? me.name || me.email : t('tab.me')}
@@ -55,9 +53,9 @@ export default function MineScreen() {
               {me.email}
             </Txt>
           ) : null}
-          <Tag label={`${studio.level.tier.name} · ${num(studio.points)} ${t('club.pts')}`} bg={theme.c.blush} color={theme.c.primary} icon="crown" />
+          <Tag label={`${studio.level.tier.name} · ${num(studio.points)} ${t('club.pts')}`} icon="crown" />
         </View>
-        <IconButton icon="settings" label={t('settings.title')} tone="chalk" onPress={() => router.push('/instellingen')} />
+        <IconButton icon="settings" label={t('settings.title')} tone="line" onPress={() => router.push('/instellingen')} />
       </View>
 
       {me ? (
@@ -96,15 +94,14 @@ function SignInCard() {
   const theme = useTheme();
   const { t } = useI18n();
   return (
-    <View style={{ padding: 20, gap: 16, borderRadius: theme.r.card, backgroundColor: '#FFFFFF', boxShadow: theme.shadow.card }}>
-      <Txt variant="display" style={{ fontSize: 38, lineHeight: 40 }}>
-        {t('me.signInTitle')}
-      </Txt>
+    <View style={{ padding: 22, gap: 18, borderRadius: theme.r, backgroundColor: theme.c.sand }}>
+      <Txt variant="display">{t('me.signInTitle')}</Txt>
       <SignIn intro={t('me.signInText')} />
-      <View style={{ gap: 10, paddingTop: 4 }}>
+      <View style={{ gap: 12, paddingTop: 16, borderTopWidth: 1, borderTopColor: theme.c.lineStrong }}>
         {(['me.why.requests', 'me.why.refill', 'me.why.gift', 'me.why.app'] as const).map((key) => (
-          <View key={key} style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}>
-            <Icon name="check" size={18} color={theme.c.primary} strokeWidth={2.4} />
+          <View key={key} style={{ flexDirection: 'row', gap: 14, alignItems: 'flex-start' }}>
+            {/* The website's tick: a short espresso line. */}
+            <View style={{ width: 14, height: 1, marginTop: 11, backgroundColor: theme.c.ink }} />
             <Txt variant="small" color={theme.c.inkSoft} style={{ flex: 1 }}>
               {t(key)}
             </Txt>
@@ -153,9 +150,9 @@ function Upcoming({ mine }: { mine: Mine }) {
       ) : mine.error && !mine.appointments ? (
         <Notice error={mine.error} />
       ) : ahead.length === 0 ? (
-        <View style={{ gap: 12, padding: 20, borderRadius: 24, backgroundColor: theme.c.chalk }}>
+        <View style={{ gap: 14, padding: 20, borderRadius: theme.r, backgroundColor: theme.c.sand }}>
           <Txt variant="body">{t('me.noUpcoming')}</Txt>
-          <Button label={t('cta.bookNow')} size="md" icon="sparkle" style={{ alignSelf: 'flex-start' }} onPress={() => router.navigate('/boeken')} />
+          <Button label={t('cta.bookNow')} size="md" style={{ alignSelf: 'flex-start' }} onPress={() => router.navigate('/boeken')} />
         </View>
       ) : (
         ahead.map((a) => {
@@ -163,11 +160,11 @@ function Upcoming({ mine }: { mine: Mine }) {
           const name = service ? text(service.name) : huidlyText(a.treatmentName, a.treatment);
           return (
             <View key={a.id} style={{ gap: 10 }}>
-              <Squish onPress={() => router.push({ pathname: '/bevestiging/[id]', params: { id: a.id } })} scaleTo={0.97} accessibilityLabel={name}>
+              <Tap onPress={() => router.push({ pathname: '/bevestiging/[id]', params: { id: a.id } })} accessibilityLabel={name}>
                 <Ticket appointment={a} label={a.status === 'confirmed' ? t(STATUS_KEY.confirmed) : undefined} />
-              </Squish>
+              </Tap>
               {a.message ? (
-                <View style={{ flexDirection: 'row', gap: 10, padding: 12, borderRadius: 18, backgroundColor: theme.c.chalk }}>
+                <View style={{ flexDirection: 'row', gap: 10, padding: 14, borderRadius: theme.r, borderWidth: 1, borderColor: theme.c.line }}>
                   <Icon name="chat" size={18} />
                   <Txt variant="small" style={{ flex: 1 }}>{`${t('confirm.studio')}: “${a.message}”`}</Txt>
                 </View>
@@ -179,11 +176,11 @@ function Upcoming({ mine }: { mine: Mine }) {
               ) : null}
               {failed?.id === a.id ? <Notice error={failed.error} /> : null}
               {asking === a.id ? (
-                <View style={{ padding: 16, borderRadius: 22, backgroundColor: theme.c.blush, gap: 12 }}>
+                <View style={{ padding: 16, borderRadius: theme.r, backgroundColor: theme.c.sand, gap: 12 }}>
                   <Txt variant="bodyStrong">{t('me.cancelAsk', { service: name })}</Txt>
-                  <View style={{ flexDirection: 'row', gap: 8 }}>
-                    <Button label={t('me.cancelYes')} size="sm" disabled={busy === a.id} onPress={() => void cancel(a)} />
-                    <Button label={t('me.cancelNo')} size="sm" kind="white" onPress={() => setAsking(null)} />
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                    <Button label={t('me.cancelYes')} kind="ink" size="sm" disabled={busy === a.id} onPress={() => void cancel(a)} />
+                    <Button label={t('me.cancelNo')} size="sm" kind="outline" onPress={() => setAsking(null)} />
                   </View>
                 </View>
               ) : cancellable(a) ? (
@@ -206,20 +203,16 @@ function HistoryRow({ a }: { a: RemoteAppointment }) {
   const theme = useTheme();
   const { t, text, huidlyText, dayShort, ago } = useI18n();
   const service = serviceOf(a.treatment);
-  const colors = categoryColors(service?.category ?? 'nails');
   const when = a.start ? studioDay(a.start) : dayOf(a.date);
   const cancelled = a.status === 'cancelled';
   const who = whoOf(a);
   return (
-    <View
-      style={{ flexDirection: 'row', gap: 12, alignItems: 'center', padding: 10, borderRadius: 22, backgroundColor: '#FFFFFF', boxShadow: theme.shadow.card }}
-    >
-      <Squish
+    <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center', paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: theme.c.line }}>
+      <Tap
         onPress={() => router.push({ pathname: '/bevestiging/[id]', params: { id: a.id } })}
-        scaleTo={0.98}
         style={{ flex: 1, flexDirection: 'row', gap: 12, alignItems: 'center' }}
       >
-        <Photo photo={service?.photo ?? 'polish-wall'} style={{ width: 58, height: 70, borderRadius: 14, opacity: cancelled ? 0.6 : 1 }} />
+        <Photo photo={service?.photo ?? 'polish-wall'} style={{ width: 56, height: 70, opacity: cancelled ? 0.6 : 1 }} />
         <View style={{ flex: 1, gap: 3 }}>
           <Txt variant="bodyStrong" numberOfLines={1}>
             {service ? text(service.name) : huidlyText(a.treatmentName, a.treatment)}
@@ -228,29 +221,28 @@ function HistoryRow({ a }: { a: RemoteAppointment }) {
             {[dayShort(when), cancelled ? null : who, cancelled ? null : ago(when)].filter(Boolean).join(' · ')}
           </Txt>
           {cancelled ? (
-            <Tag label={t('status.cancelled')} />
+            <Tag label={t('status.cancelled')} caps outline color={theme.c.muted} />
           ) : a.note ? (
-            <Txt variant="caption" color={colors.ink} numberOfLines={1}>
+            <Txt variant="caption" color={theme.c.inkSoft} numberOfLines={1}>
               {a.note}
             </Txt>
           ) : service ? (
-            <Txt variant="caption" color={colors.ink} numberOfLines={1}>
+            <Txt variant="caption" color={theme.c.inkSoft} numberOfLines={1}>
               {text(service.lasts)}
             </Txt>
           ) : null}
         </View>
-      </Squish>
+      </Tap>
       {service ? (
-        <Squish
+        <Tap
           onPress={() => router.push({ pathname: '/afspraak/[serviceId]', params: { serviceId: service.id, location: a.location } })}
-          scaleTo={0.9}
           accessibilityLabel={t('me.again')}
-          style={{ paddingHorizontal: 12, height: 36, borderRadius: 999, backgroundColor: colors.soft, alignItems: 'center', justifyContent: 'center' }}
+          style={{ paddingHorizontal: 14, minHeight: 44, borderRadius: theme.r, borderWidth: 1, borderColor: theme.c.book, alignItems: 'center', justifyContent: 'center' }}
         >
-          <Txt variant="smallStrong" color={colors.ink}>
+          <Txt variant="button" color={theme.c.book} style={{ fontSize: 11.5 }}>
             {t('me.again')}
           </Txt>
-        </Squish>
+        </Tap>
       ) : null}
     </View>
   );
@@ -258,12 +250,13 @@ function HistoryRow({ a }: { a: RemoteAppointment }) {
 
 /** What is done or cancelled, latest first, with a way to book the same again. */
 function History({ mine }: { mine: Mine }) {
+  const theme = useTheme();
   const { t } = useI18n();
   const past = earlier(mine.appointments);
   if (!past.length) return null;
   return (
     <Section title={t('me.history')} sub={t('me.historySub')}>
-      <View style={{ gap: 10 }}>
+      <View style={{ borderTopWidth: 1, borderTopColor: theme.c.ink }}>
         {past.map((a) => (
           <HistoryRow key={a.id} a={a} />
         ))}
@@ -310,24 +303,25 @@ function OrderRow({ order: o, mine }: { order: RemoteOrder; mine: Mine }) {
   };
 
   return (
-    <View style={{ gap: 10, padding: 14, borderRadius: 22, backgroundColor: theme.c.chalk }}>
+    <View style={{ gap: 12, padding: 16, borderRadius: theme.r, backgroundColor: theme.c.sand }}>
       <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
-        <View style={{ width: 42, height: 42, borderRadius: 14, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}>
-          <Icon name="gift" size={20} color={o.status === 'cancelled' ? theme.c.muted : theme.c.primary} />
+        <View style={{ width: 42, height: 42, borderRadius: theme.r, backgroundColor: theme.c.field, alignItems: 'center', justifyContent: 'center' }}>
+          <Icon name="gift" size={20} color={o.status === 'cancelled' ? theme.c.muted : theme.c.ink} />
         </View>
         <View style={{ flex: 1, gap: 2 }}>
           <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 10 }}>
             <Txt variant="bodyStrong" style={{ flexShrink: 1 }}>
               {t('order.number', { number: o.number ?? o.id })}
             </Txt>
-            <Txt variant="price" style={{ fontSize: 20, lineHeight: 22 }}>
+            <Txt variant="price" style={{ fontSize: 22, lineHeight: 28 }}>
               {euro(o.total ?? 0)}
             </Txt>
           </View>
           <Tag
+            caps
             label={t(key)}
-            bg={o.status === 'ready' ? theme.c.mintSoft : '#FFFFFF'}
-            color={o.status === 'cancelled' ? theme.c.muted : o.status === 'ready' ? theme.c.mint : theme.c.ink}
+            bg={o.status === 'ready' ? theme.c.okSoft : theme.c.field}
+            color={o.status === 'cancelled' ? theme.c.muted : o.status === 'ready' ? theme.c.ok : theme.c.ink}
             style={{ marginVertical: 4 }}
           />
           <Txt variant="small" color={theme.c.muted}>
@@ -353,11 +347,11 @@ function OrderRow({ order: o, mine }: { order: RemoteOrder; mine: Mine }) {
       {error ? <Notice error={error} /> : null}
       {o.status === 'new' ? (
         asking ? (
-          <View style={{ gap: 10, padding: 12, borderRadius: 18, backgroundColor: theme.c.blush }}>
+          <View style={{ gap: 12, padding: 14, borderRadius: theme.r, borderWidth: 1, borderColor: theme.c.lineStrong }}>
             <Txt variant="bodyStrong">{t('me.cancelOrderAsk')}</Txt>
-            <View style={{ flexDirection: 'row', gap: 8 }}>
-              <Button label={t('me.cancelYes')} size="sm" disabled={busy} onPress={() => void cancel()} />
-              <Button label={t('me.cancelNo')} size="sm" kind="white" onPress={() => setAsking(false)} />
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              <Button label={t('me.cancelYes')} kind="ink" size="sm" disabled={busy} onPress={() => void cancel()} />
+              <Button label={t('me.cancelNo')} size="sm" kind="outline" onPress={() => setAsking(false)} />
             </View>
           </View>
         ) : (
@@ -377,7 +371,7 @@ function Orders({ mine }: { mine: Mine }) {
   return (
     <Section title={t('me.orders')}>
       {mine.loading ? null : !mine.orders?.length ? (
-        <View style={{ gap: 12, padding: 20, borderRadius: 24, backgroundColor: theme.c.chalk }}>
+        <View style={{ gap: 14, padding: 20, borderRadius: theme.r, backgroundColor: theme.c.sand }}>
           <Txt variant="body">{t('me.noOrders')}</Txt>
           <Button label={t('me.giftCta')} size="md" kind="ink" icon="gift" style={{ alignSelf: 'flex-start' }} onPress={() => router.push('/cadeaukaart')} />
         </View>
@@ -421,7 +415,7 @@ function Details({ me }: { me: Me }) {
 
   return (
     <Section title={t('account.details')}>
-      <View style={{ padding: 18, gap: 14, borderRadius: theme.r.card, backgroundColor: '#FFFFFF', boxShadow: theme.shadow.card }}>
+      <View style={{ padding: 20, gap: 14, borderRadius: theme.r, backgroundColor: theme.c.sand }}>
         <Field label={t('account.name')} value={name} onChangeText={(v) => (setName(v), setSaved(false))} autoComplete="name" />
         <Field label={t('account.email')} value={me.email} editable={false} ltr />
         <Field
@@ -439,8 +433,8 @@ function Details({ me }: { me: Me }) {
           <Button label={t('account.save')} size="md" kind="ink" disabled={busy} onPress={save} />
           {saved ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              <Icon name="check" size={16} color={theme.c.mint} strokeWidth={2.4} />
-              <Txt variant="smallStrong" color={theme.c.mint}>
+              <Icon name="check" size={16} color={theme.c.ok} strokeWidth={2} />
+              <Txt variant="smallStrong" color={theme.c.ok}>
                 {t('account.saved')}
               </Txt>
             </View>
@@ -460,13 +454,15 @@ function Moodboard() {
     <Section title={t('me.moodboard')} sub={t('me.moodboardSub', { n: looks.length })} action={t('me.addLooks')} onAction={() => router.push('/inspiratie')}>
       {looks.length ? (
         <Rail gap={12} wrap={false}>
-          {looks.map((look, i) => (
-            <LookCard key={look.id} look={look} tilt={i % 2 ? 1.5 : -1.5} width={150} />
+          {looks.map((look) => (
+            <LookCard key={look.id} look={look} width={150} />
           ))}
         </Rail>
       ) : (
-        <View style={{ padding: 18, borderRadius: 22, backgroundColor: theme.c.lilacSoft }}>
-          <Txt variant="small">{t('me.moodboardEmpty')}</Txt>
+        <View style={{ padding: 18, borderRadius: theme.r, backgroundColor: theme.c.sand }}>
+          <Txt variant="small" color={theme.c.inkSoft}>
+            {t('me.moodboardEmpty')}
+          </Txt>
         </View>
       )}
     </Section>
@@ -497,18 +493,17 @@ function Vouchers() {
             gap: 12,
             alignItems: 'center',
             padding: 14,
-            borderRadius: 20,
-            borderWidth: 1.5,
-            borderStyle: 'dashed',
-            borderColor: theme.c.mint,
-            backgroundColor: theme.c.mintSoft,
+            borderRadius: theme.r,
+            borderWidth: 1,
+            borderColor: theme.c.line,
+            backgroundColor: theme.c.field,
           }}
         >
-          <Icon name="gift" size={22} color={theme.c.mint} />
+          <Icon name="gift" size={22} />
           <Txt variant="bodyStrong" style={{ flex: 1 }}>
             {item.label}
           </Txt>
-          <Tag label={t('me.ready')} bg="#FFFFFF" color={theme.c.mint} />
+          <Tag label={t('me.ready')} caps bg={theme.c.okSoft} color={theme.c.ok} />
         </View>
       ))}
     </Section>
@@ -528,25 +523,24 @@ function ContactCard() {
   ];
   return (
     <View style={{ gap: 8 }}>
-      <View style={{ borderRadius: 26, backgroundColor: theme.c.chalk, padding: 6 }}>
+      <View style={{ borderRadius: theme.r, backgroundColor: theme.c.sand, paddingHorizontal: 16 }}>
         {items.map((item, i) => (
-          <Squish
+          <Tap
             key={item.label}
             onPress={item.go}
-            scaleTo={0.98}
-            style={{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14, borderTopWidth: i ? 1 : 0, borderTopColor: theme.c.line }}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14, borderTopWidth: i ? 1 : 0, borderTopColor: theme.c.line }}
           >
-            <View style={{ width: 42, height: 42, borderRadius: 14, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}>
-              <Icon name={item.icon} size={20} />
+            <View style={{ width: 40, height: 40, borderRadius: theme.r, backgroundColor: theme.c.field, alignItems: 'center', justifyContent: 'center' }}>
+              <Icon name={item.icon} size={19} />
             </View>
             <View style={{ flex: 1 }}>
               <Txt variant="bodyStrong">{item.label}</Txt>
-              <Txt variant="small" color={theme.c.muted}>
+              <Txt variant="small" color={theme.c.muted} style={{ fontSize: 14, lineHeight: 20 }}>
                 {item.sub}
               </Txt>
             </View>
-            <Icon name="chevron" size={18} color={theme.c.muted} />
-          </Squish>
+            <Icon name="arrow" size={16} color={theme.c.muted} />
+          </Tap>
         ))}
       </View>
       <Txt variant="caption" color={theme.c.muted} align="center">

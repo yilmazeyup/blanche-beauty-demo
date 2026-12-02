@@ -4,7 +4,7 @@ import { View } from 'react-native';
 const N = 21;
 
 /** A decorative check-in code: real finder squares, deterministic filler. Not scannable in the demo. */
-export function QrCode({ seed = 7, cell = 4, color = '#141114' }: { seed?: number; cell?: number; color?: string }) {
+export function QrCode({ seed = 7, cell = 4, color = '#2E201A' }: { seed?: number; cell?: number; color?: string }) {
   const cells = useMemo(() => {
     const out: boolean[] = [];
     const finder = (r: number, c: number) => {
@@ -36,7 +36,7 @@ export function QrCode({ seed = 7, cell = 4, color = '#141114' }: { seed?: numbe
   return (
     <View style={{ width: N * cell, height: N * cell, flexDirection: 'row', flexWrap: 'wrap', direction: 'ltr' }}>
       {cells.map((on, i) => (
-        <View key={i} style={{ width: cell, height: cell, borderRadius: cell * 0.3, backgroundColor: on ? color : 'transparent' }} />
+        <View key={i} style={{ width: cell, height: cell, backgroundColor: on ? color : 'transparent' }} />
       ))}
     </View>
   );

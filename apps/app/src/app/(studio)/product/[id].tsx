@@ -7,12 +7,12 @@ import { Button, IconButton } from '@/components/Button';
 import { Icon } from '@/components/Icon';
 import { Photo } from '@/components/Photo';
 import { Footer, Screen } from '@/components/Screen';
-import { Tag } from '@/components/Sticker';
+import { Tag } from '@/components/Tag';
 import { Txt } from '@/components/Txt';
 import { categoryById, productById, type BlancheProduct } from '@/data';
 import { useI18n } from '@/i18n';
 import { useLayout } from '@/layout';
-import { categoryColors, useTheme } from '@/theme';
+import { useTheme } from '@/theme';
 
 export default function ProductScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -33,7 +33,7 @@ function ProductDetail({ product }: { product: BlancheProduct }) {
 
   const footer = (
     <Footer>
-      <Button label={t('cta.bookNow')} icon="sparkle" onPress={() => router.navigate({ pathname: '/boeken', params: craft ? { craft } : {} })} />
+      <Button label={t('cta.bookNow')} onPress={() => router.navigate({ pathname: '/boeken', params: craft ? { craft } : {} })} />
     </Footer>
   );
 
@@ -51,19 +51,19 @@ function ProductDetail({ product }: { product: BlancheProduct }) {
         )
       }
     >
-      <Photo photo={product.photo} style={{ height: 440, borderBottomLeftRadius: 38, borderBottomRightRadius: 38, borderRadius: wide ? 32 : undefined }} />
+      <Photo photo={product.photo} style={{ height: 440 }} />
       <View style={{ paddingHorizontal: 20, gap: 14 }}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-          <Tag label={t('shop.recommended')} icon="sparkle" bg={theme.c.blush} color={theme.c.primary} />
+          <Tag label={t('shop.recommended')} caps icon="sparkle" />
           {product.after?.map((c) => (
-            <Tag key={c} label={t('shop.goesWith', { craft: inSentence(text(categoryById(c).name), locale) })} bg={categoryColors(c).soft} color={categoryColors(c).ink} />
+            <Tag key={c} label={t('shop.goesWith', { craft: inSentence(text(categoryById(c).name), locale) })} outline color={theme.c.muted} />
           ))}
         </View>
         <Txt variant="display">{text(product.name)}</Txt>
-        <Txt variant="body" color={theme.c.inkSoft} style={{ fontSize: 16, lineHeight: 24 }}>
+        <Txt variant="body" color={theme.c.inkSoft} style={{ fontSize: 17, lineHeight: 26 }}>
           {text(product.description)}
         </Txt>
-        <View style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start', padding: 16, borderRadius: 22, backgroundColor: theme.c.chalk }}>
+        <View style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start', padding: 16, borderRadius: theme.r, backgroundColor: theme.c.sand }}>
           <Icon name="store" size={20} />
           <Txt variant="small" style={{ flex: 1 }}>
             {t('shop.askInStudio')}

@@ -5,7 +5,7 @@ import { View } from 'react-native';
 
 import { Button, IconButton } from '@/components/Button';
 import { Icon } from '@/components/Icon';
-import { Squish } from '@/components/Motion';
+import { Tap } from '@/components/Motion';
 import { Screen, useModalTop } from '@/components/Screen';
 import { AccountActions, Initial } from '@/components/SignIn';
 import { Txt } from '@/components/Txt';
@@ -27,7 +27,7 @@ export default function Settings() {
     <Screen gap={26} sheet contentStyle={{ paddingTop: top }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <Txt variant="display">{t('settings.title')}</Txt>
-        <IconButton icon="close" label={t('common.close')} tone="chalk" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
+        <IconButton icon="close" label={t('common.close')} tone="line" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
       </View>
 
       <View style={{ gap: 10 }}>
@@ -38,33 +38,32 @@ export default function Settings() {
           {LOCALES.map((code) => {
             const on = code === locale;
             return (
-              <Squish
+              <Tap
                 key={code}
                 accessibilityRole="radio"
                 accessibilityState={{ checked: on }}
                 onPress={() => setLocale(code)}
-                scaleTo={0.92}
                 style={{
                   flexDirection: 'row',
                   alignItems: 'center',
                   gap: 8,
-                  height: 48,
+                  minHeight: 48,
                   paddingHorizontal: 18,
-                  borderRadius: 999,
-                  borderWidth: 1.5,
+                  borderRadius: theme.r,
+                  borderWidth: 1,
                   borderColor: on ? theme.c.ink : theme.c.lineStrong,
-                  backgroundColor: on ? theme.c.ink : '#FFFFFF',
+                  backgroundColor: on ? theme.c.ink : theme.c.field,
                 }}
               >
-                {on ? <Icon name="check" size={16} color="#FFFFFF" strokeWidth={2.6} /> : null}
+                {on ? <Icon name="check" size={16} color={theme.c.onInk} strokeWidth={2} /> : null}
                 <Txt
                   variant="bodyStrong"
-                  color={on ? '#FFFFFF' : theme.c.ink}
+                  color={on ? theme.c.onInk : theme.c.ink}
                   style={code === 'ar' ? { fontFamily: 'IBMPlexSansArabic_500Medium' } : undefined}
                 >
                   {LOCALE_NAMES[code]}
                 </Txt>
-              </Squish>
+              </Tap>
             );
           })}
         </View>
@@ -76,7 +75,7 @@ export default function Settings() {
         </Txt>
         {me ? (
           <View style={{ gap: 14 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 22, backgroundColor: theme.c.chalk }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: theme.r, backgroundColor: theme.c.sand }}>
               <Initial me={me} size={42} />
               <View style={{ flex: 1, gap: 2 }}>
                 <Txt variant="bodyStrong" numberOfLines={1}>
@@ -90,7 +89,7 @@ export default function Settings() {
             <AccountActions />
           </View>
         ) : (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 22, backgroundColor: theme.c.chalk }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12, padding: 14, borderRadius: theme.r, backgroundColor: theme.c.sand }}>
             <Initial me={null} size={42} />
             <Txt variant="body" style={{ flex: 1 }}>
               {t('settings.notSignedIn')}

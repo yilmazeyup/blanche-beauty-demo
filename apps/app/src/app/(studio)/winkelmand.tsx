@@ -4,7 +4,7 @@ import { View } from 'react-native';
 import { Button, IconButton } from '@/components/Button';
 import { GiftCard } from '@/components/GiftCard';
 import { Icon } from '@/components/Icon';
-import { Squish } from '@/components/Motion';
+import { Tap } from '@/components/Motion';
 import { Photo } from '@/components/Photo';
 import { Footer, Screen } from '@/components/Screen';
 import { Txt } from '@/components/Txt';
@@ -29,21 +29,21 @@ export default function CartScreen() {
         </Txt>
         <Txt variant="price">{euro(totals.subtotal)}</Txt>
       </View>
-      <Button label={t('shop.checkout')} iconAfter="arrow" onPress={() => router.push('/afrekenen')} />
+      <Button label={t('shop.checkout')} kind="ink" iconAfter="arrow" onPress={() => router.push('/afrekenen')} />
     </Footer>
   ) : undefined;
 
   return (
     <Screen footer={footer} gap={22}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <IconButton icon="back" label={t('common.back')} tone="chalk" onPress={() => (router.canGoBack() ? router.back() : router.replace('/shop'))} />
+        <IconButton icon="back" label={t('common.back')} tone="line" onPress={() => (router.canGoBack() ? router.back() : router.replace('/shop'))} />
         <Txt variant="small" color={theme.c.muted}>
           {tp('shop.items', totals.count)}
         </Txt>
       </View>
       <Txt variant="display">{t('shop.cart')}</Txt>
       {cart.length === 0 ? (
-        <View style={{ alignItems: 'flex-start', gap: 14, padding: 22, borderRadius: 26, backgroundColor: theme.c.chalk }}>
+        <View style={{ alignItems: 'flex-start', gap: 14, padding: 22, borderRadius: theme.r, backgroundColor: theme.c.sand }}>
           <Icon name="bag" size={30} />
           <Txt variant="title">{t('shop.empty')}</Txt>
           <Button label={t('shop.browse')} kind="ink" size="md" onPress={() => router.navigate('/shop')} />
@@ -51,15 +51,16 @@ export default function CartScreen() {
       ) : (
         <>
           {totals.physical ? (
-            <View style={{ gap: 8, padding: 14, borderRadius: 20, backgroundColor: toFree ? theme.c.honeySoft : theme.c.mintSoft }}>
-              <Txt variant="smallStrong">{toFree ? t('shop.toFree', { amount: euro(toFree) }) : t('shop.freeShipping')}</Txt>
-              <View style={{ height: 8, borderRadius: 4, backgroundColor: 'rgba(20,17,20,0.08)', overflow: 'hidden' }}>
+            <View style={{ gap: 10, padding: 16, borderRadius: theme.r, backgroundColor: theme.c.sand }}>
+              <Txt variant="smallStrong" color={toFree ? theme.c.ink : theme.c.ok}>
+                {toFree ? t('shop.toFree', { amount: euro(toFree) }) : t('shop.freeShipping')}
+              </Txt>
+              <View style={{ height: 2, backgroundColor: 'rgba(46, 32, 26, 0.14)', overflow: 'hidden' }}>
                 <View
                   style={{
                     height: '100%',
                     width: `${Math.min(1, totals.subtotal / SHOP.freeShippingFrom) * 100}%`,
-                    backgroundColor: toFree ? theme.c.honey : theme.c.mint,
-                    borderRadius: 4,
+                    backgroundColor: toFree ? theme.c.ink : theme.c.ok,
                   }}
                 />
               </View>
@@ -75,19 +76,17 @@ export default function CartScreen() {
                   flexDirection: 'row',
                   gap: 14,
                   alignItems: 'center',
-                  padding: 10,
-                  borderRadius: 24,
-                  backgroundColor: '#FFFFFF',
-                  boxShadow: theme.shadow.card,
+                  paddingVertical: 14,
+                  borderBottomWidth: 1,
+                  borderBottomColor: theme.c.line,
                 }}
               >
                 {item.product?.kind === 'giftcard' ? (
                   <View
                     style={{
                       width: 72,
-                      height: 84,
-                      borderRadius: 16,
-                      backgroundColor: theme.c.chalk,
+                      height: 90,
+                      backgroundColor: theme.c.sand,
                       alignItems: 'center',
                       justifyContent: 'center',
                       padding: 6,
@@ -96,34 +95,34 @@ export default function CartScreen() {
                     <GiftCard amount={item.price} small style={{ width: '100%' }} />
                   </View>
                 ) : (
-                  <Photo photo={item.photo} style={{ width: 72, height: 84, borderRadius: 16 }} />
+                  <Photo photo={item.photo} style={{ width: 72, height: 90 }} />
                 )}
                 <View style={{ flex: 1, gap: 4 }}>
                   <Txt variant="bodyStrong" numberOfLines={2}>
                     {text(item.name)}
                   </Txt>
-                  <Txt variant="price" style={{ fontSize: 20, lineHeight: 22 }}>
+                  <Txt variant="price" style={{ fontSize: 22, lineHeight: 28 }}>
                     {euro(item.price * line.qty)}
                   </Txt>
                 </View>
                 <View style={{ alignItems: 'center', gap: 4 }}>
-                  <Squish
+                  <Tap
                     onPress={() => setCartQty(line.id, line.qty + 1)}
-                    scaleTo={0.85}
                     accessibilityLabel={t('shop.increase')}
-                    style={{ width: 34, height: 34, borderRadius: 12, backgroundColor: theme.c.chalk, alignItems: 'center', justifyContent: 'center' }}
+                    style={{ width: 40, height: 40, borderRadius: theme.r, borderWidth: 1, borderColor: theme.c.lineStrong, backgroundColor: theme.c.field, alignItems: 'center', justifyContent: 'center' }}
                   >
-                    <Icon name="plus" size={16} strokeWidth={2.4} />
-                  </Squish>
-                  <Txt variant="bodyStrong">{String(line.qty)}</Txt>
-                  <Squish
+                    <Icon name="plus" size={16} />
+                  </Tap>
+                  <Txt variant="bodyStrong" style={{ fontVariant: ['tabular-nums', 'lining-nums'] }}>
+                    {String(line.qty)}
+                  </Txt>
+                  <Tap
                     onPress={() => setCartQty(line.id, line.qty - 1)}
-                    scaleTo={0.85}
                     accessibilityLabel={t('shop.decrease')}
-                    style={{ width: 34, height: 34, borderRadius: 12, backgroundColor: theme.c.chalk, alignItems: 'center', justifyContent: 'center' }}
+                    style={{ width: 40, height: 40, borderRadius: theme.r, borderWidth: 1, borderColor: theme.c.lineStrong, backgroundColor: theme.c.field, alignItems: 'center', justifyContent: 'center' }}
                   >
-                    <Icon name={line.qty === 1 ? 'close' : 'minus'} size={16} strokeWidth={2.4} />
-                  </Squish>
+                    <Icon name={line.qty === 1 ? 'close' : 'minus'} size={16} />
+                  </Tap>
                 </View>
               </View>
             );

@@ -4,7 +4,7 @@ import { Linking, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { Icon } from '@/components/Icon';
-import { PopIn } from '@/components/Motion';
+import { FadeIn } from '@/components/Motion';
 import { Photo } from '@/components/Photo';
 import { Pills } from '@/components/Pills';
 import { Screen } from '@/components/Screen';
@@ -13,15 +13,18 @@ import { Txt } from '@/components/Txt';
 import { CATEGORIES, servicesIn, STUDIO, type CategoryId } from '@/data';
 import { useI18n } from '@/i18n';
 import { useLayout } from '@/layout';
-import { categoryColors, useTheme } from '@/theme';
+import { useTheme } from '@/theme';
 
 type Filter = 'all' | CategoryId;
 
-/** The menu: every service of the three crafts, with time and price, filtered by craft. */
+/**
+ * The menu, as the website's: every treatment of the three crafts with its time and price, in rows between hairlines,
+ * grouped by craft and filtered by craft. Each row opens the treatment; its bordeaux-lined button books it.
+ */
 export default function MenuScreen() {
   const theme = useTheme();
   const { t, text } = useI18n();
-  const { wide } = useLayout();
+  const { wide, inner } = useLayout();
   const params = useLocalSearchParams<{ craft?: string }>();
   const [filter, setFilter] = useState<Filter>('all');
   // A craft tile on Home opens the menu on that craft.
@@ -33,7 +36,7 @@ export default function MenuScreen() {
   return (
     <Screen tabs width="page" gap={26}>
       <View style={{ gap: 10 }}>
-        <Txt variant="display" style={wide ? { fontSize: 64, lineHeight: 62 } : undefined}>
+        <Txt variant="display" style={wide ? { fontSize: 60, lineHeight: 66 } : undefined}>
           {t('menu.title')}
         </Txt>
         <Txt variant="body" color={theme.c.inkSoft}>
@@ -50,52 +53,41 @@ export default function MenuScreen() {
             value: c.id,
             label: text(c.name),
             icon: c.id === 'nails' ? ('polish' as const) : c.id === 'lashes' ? ('lash' as const) : ('brow' as const),
-            color: categoryColors(c.id).ink,
           })),
         ]}
       />
       {shown.map((category) => {
-        const colors = categoryColors(category.id);
         const services = servicesIn(category.id);
         return (
-          <PopIn key={`${filter}-${category.id}`} style={{ gap: 14 }}>
-            <View
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14, borderRadius: 24, backgroundColor: colors.soft, overflow: 'hidden' }}
-            >
-              <Photo photo={category.photo} style={{ width: 64, height: 64, borderRadius: 18 }} />
-              <View style={{ flex: 1 }}>
-                <Txt variant="title" color={theme.c.ink}>
-                  {text(category.name)}
-                </Txt>
+          <FadeIn key={`${filter}-${category.id}`} style={{ gap: 6 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingBottom: 14 }}>
+              <Photo photo={category.photo} style={{ width: 56, height: 70 }} />
+              <View style={{ flex: 1, gap: 2 }}>
+                <Txt variant="title">{text(category.name)}</Txt>
                 <Txt variant="small" color={theme.c.inkSoft}>
                   {text(category.tagline)}
                 </Txt>
               </View>
-              <Txt variant="title" color={colors.ink} style={{ fontSize: 40, lineHeight: 42 }}>
+              <Txt variant="title" color={theme.c.muted} style={{ fontFamily: theme.f.italic }}>
                 {String(services.length)}
               </Txt>
             </View>
-            <View style={wide ? { flexDirection: 'row', flexWrap: 'wrap', gap: 14 } : { gap: 12 }}>
+            <View
+              style={[
+                { borderTopWidth: 1, borderTopColor: theme.c.ink },
+                wide ? { flexDirection: 'row', flexWrap: 'wrap', columnGap: 32 } : null,
+              ]}
+            >
               {services.map((service) => (
-                <View key={service.id} style={wide ? { width: '48.9%' } : undefined}>
+                <View key={service.id} style={wide ? { width: (inner(1120) - 32) / 2 } : undefined}>
                   <ServiceRow service={service} />
                 </View>
               ))}
             </View>
-          </PopIn>
+          </FadeIn>
         );
       })}
-      <View
-        style={{
-          borderRadius: theme.r.card,
-          padding: 20,
-          gap: 12,
-          backgroundColor: theme.c.chalk,
-          borderWidth: 1.5,
-          borderColor: theme.c.ink,
-          borderStyle: 'dashed',
-        }}
-      >
+      <View style={{ borderRadius: theme.r, padding: 20, gap: 12, backgroundColor: theme.c.sand }}>
         <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
           <Icon name="camera" size={22} />
           <Txt variant="heading" style={{ flex: 1 }}>

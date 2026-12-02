@@ -1,50 +1,43 @@
 import { router } from 'expo-router';
 import { View } from 'react-native';
 
-import { SHADES, type Deal } from '@/data';
+import type { Deal } from '@/data';
 import { useI18n } from '@/i18n';
+import { useTheme } from '@/theme';
 
-import { Squish } from './Motion';
+import { Tap } from './Motion';
 import { Photo } from './Photo';
-import { Sticker } from './Sticker';
+import { Tag } from './Tag';
 import { Txt } from './Txt';
 
-/** A deal as a square of colour with the price large and the old price struck through. */
-export function DealTile({ deal, index }: { deal: Deal; index: number }) {
+/** A deal as a plain card: the photo on top, then when it runs, what it is, and the price with the old one struck through. */
+export function DealTile({ deal }: { deal: Deal }) {
+  const theme = useTheme();
   const { text, euro, t } = useI18n();
-  const shade = SHADES[deal.shade];
   return (
-    <Squish
-      onPress={() => router.push({ pathname: '/afspraak/[serviceId]', params: { serviceId: deal.service, deal: deal.id } })}
-      scaleTo={0.96}
-      accessibilityLabel={text(deal.title)}
-    >
-      <View style={{ width: 236, height: 236, borderRadius: 26, backgroundColor: shade.ink, padding: 18, justifyContent: 'space-between', overflow: 'hidden' }}>
-        <Photo
-          photo={deal.photo}
-          style={{ position: 'absolute', end: -30, top: -30, width: 140, height: 140, borderRadius: 30, transform: [{ rotate: '12deg' }], opacity: 0.9 }}
-        />
-        <Sticker label={text(deal.when)} angle={index % 2 ? 4 : -4} />
-        <View style={{ gap: 6 }}>
-          <Txt variant="title" color="#FFFFFF" numberOfLines={2}>
+    <Tap onPress={() => router.push({ pathname: '/afspraak/[serviceId]', params: { serviceId: deal.service, deal: deal.id } })} accessibilityLabel={text(deal.title)}>
+      <View style={{ width: 248, minHeight: 372, borderRadius: theme.r, backgroundColor: theme.c.sand, overflow: 'hidden' }}>
+        <Photo photo={deal.photo} style={{ height: 156 }} />
+        <View style={{ flex: 1, padding: 16, gap: 8 }}>
+          <Tag label={text(deal.when)} caps outline color={theme.c.muted} />
+          <Txt variant="heading" numberOfLines={2}>
             {text(deal.title)}
           </Txt>
-          <Txt variant="small" color="rgba(255,255,255,0.85)" numberOfLines={2}>
+          <Txt variant="small" color={theme.c.inkSoft} numberOfLines={3}>
             {text(deal.body)}
           </Txt>
-          <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
-            <Txt variant="price" color="#FFFFFF" style={{ fontSize: 32, lineHeight: 34 }}>
-              {euro(deal.price)}
-            </Txt>
-            <Txt variant="small" color="rgba(255,255,255,0.7)" style={{ textDecorationLine: 'line-through' }}>
+          <View style={{ flex: 1 }} />
+          <View style={{ flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', columnGap: 8 }}>
+            <Txt variant="price">{euro(deal.price)}</Txt>
+            <Txt variant="small" color={theme.c.muted} style={{ textDecorationLine: 'line-through' }}>
               {euro(deal.was)}
             </Txt>
-            <Txt variant="caption" color="rgba(255,255,255,0.7)">
+            <Txt variant="caption" color={theme.c.muted}>
               {t('deal.save', { amount: euro(deal.was - deal.price) })}
             </Txt>
           </View>
         </View>
       </View>
-    </Squish>
+    </Tap>
   );
 }

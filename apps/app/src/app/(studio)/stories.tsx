@@ -4,16 +4,18 @@ import { Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button, IconButton } from '@/components/Button';
-import { PopIn } from '@/components/Motion';
+import { FadeIn } from '@/components/Motion';
 import { Photo } from '@/components/Photo';
 import { Txt } from '@/components/Txt';
 import { lookById, STORIES, STUDIO } from '@/data';
 import { useI18n } from '@/i18n';
+import { useTheme } from '@/theme';
 
 const FRAME_MS = 5200;
 
 /** The studio's stories full screen: bars along the top fill up, a tap moves on, and each story ends in something to book. */
 export default function StoriesScreen() {
+  const theme = useTheme();
   const insets = useSafeAreaInsets();
   const { t, text } = useI18n();
   const { start } = useLocalSearchParams<{ start?: string }>();
@@ -67,10 +69,10 @@ export default function StoriesScreen() {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#000000' }}>
-      <PopIn key={`${story}-${frame}`} from={1.04} rise={0} style={StyleSheet.absoluteFill}>
+    <View style={{ flex: 1, backgroundColor: theme.c.ink }}>
+      <FadeIn key={`${story}-${frame}`} rise={0} style={StyleSheet.absoluteFill}>
         <Photo photo={shot.photo} style={StyleSheet.absoluteFill} scrim />
-      </PopIn>
+      </FadeIn>
       <View style={[StyleSheet.absoluteFill, { flexDirection: 'row' }]}>
         <Pressable accessibilityRole="button" accessibilityLabel={t('common.back')} style={{ flex: 1 }} onPress={previous} />
         <Pressable accessibilityRole="button" accessibilityLabel={t('stories.next')} style={{ flex: 2 }} onPress={next} />
@@ -78,11 +80,11 @@ export default function StoriesScreen() {
       <View style={{ position: 'absolute', top: insets.top + 8, left: 12, right: 12, gap: 12 }} pointerEvents="box-none">
         <View style={{ flexDirection: 'row', gap: 4, direction: 'ltr' }}>
           {current.frames.map((_, i) => (
-            <View key={i} style={{ flex: 1, height: 3, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.35)', overflow: 'hidden' }}>
+            <View key={i} style={{ flex: 1, height: 2, backgroundColor: 'rgba(246, 240, 231, 0.35)', overflow: 'hidden' }}>
               <Animated.View
                 style={{
                   height: '100%',
-                  backgroundColor: '#FFFFFF',
+                  backgroundColor: theme.c.onInk,
                   width: i < frame ? '100%' : i > frame ? '0%' : progress.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }),
                 }}
               />
@@ -90,34 +92,34 @@ export default function StoriesScreen() {
           ))}
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }} pointerEvents="box-none">
-          <View style={{ width: 36, height: 36, borderRadius: 12, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}>
-            <Txt variant="title" style={{ fontFamily: 'PinyonScript_400Regular', fontSize: 24, lineHeight: 34 }}>
+          <View style={{ width: 36, height: 36, borderRadius: theme.r, backgroundColor: theme.c.paper, alignItems: 'center', justifyContent: 'center' }}>
+            <Txt variant="title" style={{ fontFamily: theme.f.script, fontSize: 24, lineHeight: 34 }}>
               B
             </Txt>
           </View>
           <View style={{ flex: 1 }}>
-            <Txt variant="smallStrong" color="#FFFFFF">{`@${STUDIO.instagram}`}</Txt>
-            <Txt variant="caption" color="rgba(255,255,255,0.75)">
+            <Txt variant="smallStrong" color={theme.c.onInk}>{`@${STUDIO.instagram}`}</Txt>
+            <Txt variant="caption" color={theme.c.onInkSoft}>
               {text(current.label)}
             </Txt>
           </View>
-          <IconButton icon="close" label={t('common.close')} tone="clear" onPress={close} />
+          <IconButton icon="close" label={t('common.close')} tone="dark" onPress={close} />
         </View>
       </View>
       <View style={{ position: 'absolute', left: 20, right: 20, bottom: insets.bottom + 24, gap: 14 }} pointerEvents="box-none">
-        <PopIn key={`t-${story}-${frame}`} delay={120}>
-          <Txt variant="display" color="#FFFFFF" style={{ fontSize: 46, lineHeight: 46 }}>
+        <FadeIn key={`t-${story}-${frame}`} delay={120}>
+          <Txt variant="display" color={theme.c.onInk} style={{ fontSize: 40, lineHeight: 46 }}>
             {text(shot.title)}
           </Txt>
-        </PopIn>
-        <PopIn key={`b-${story}-${frame}`} delay={220}>
-          <Txt variant="body" color="rgba(255,255,255,0.9)" style={{ fontSize: 17, lineHeight: 25 }}>
+        </FadeIn>
+        <FadeIn key={`b-${story}-${frame}`} delay={220}>
+          <Txt variant="body" color={theme.c.onInkSoft} style={{ fontSize: 17, lineHeight: 26 }}>
             {text(shot.body)}
           </Txt>
-        </PopIn>
+        </FadeIn>
         <Button
           label={cta.kind === 'club' ? t('stories.club') : cta.kind === 'look' ? t('stories.look') : t('stories.service')}
-          kind="white"
+          kind="light"
           iconAfter="arrow"
           onPress={act}
         />

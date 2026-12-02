@@ -99,24 +99,26 @@ export function DeviceFrame() {
 
   const title = t('device.title').split('*');
   const c = theme.c;
-  const serif = 'InstrumentSerif_400Regular';
+  const f = theme.f;
+  // Small capitals with air between the letters, as on the website; Arabic gets neither.
+  const caps = theme.arabic ? {} : { letterSpacing: '0.16em', textTransform: 'uppercase' as const };
   return (
     <div style={{ position: 'fixed', inset: 0, display: 'flex', background: c.paper, direction: theme.rtl ? 'rtl' : 'ltr' }}>
       <style>{`
         .bd-wrap { flex: 1; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); align-items: center; gap: clamp(32px, 5vw, 96px); padding: 24px clamp(32px, 6vw, 120px); }
         .bd-text { max-width: 640px; justify-self: end; }
         .bd-phone { justify-self: start; }
-        .bd-full:hover { background: ${c.ink}; color: #fff; }
+        .bd-full:hover { background: ${c.ink}; color: ${c.onInk}; }
         @media (max-width: 1100px) { .bd-wrap { grid-template-columns: 1fr; justify-items: center; text-align: center; } .bd-text { display: none; } }
       `}</style>
       <div className="bd-wrap">
         <div className="bd-text">
-          <div style={{ fontFamily: 'PinyonScript_400Regular', fontSize: 54, lineHeight: 1, color: c.ink }}>Blanche</div>
-          <p style={{ margin: '28px 0 14px', font: `700 12px/1 BricolageGrotesque_700Bold`, letterSpacing: '0.16em', textTransform: 'uppercase', color: c.muted }}>{t('device.eyebrow')}</p>
-          <h1 style={{ margin: 0, fontFamily: serif, fontWeight: 400, fontSize: 'clamp(52px, 5.6vw, 96px)', lineHeight: 0.95, letterSpacing: '-0.02em', color: c.ink }}>
+          <div style={{ fontFamily: f.script, fontSize: 54, lineHeight: 1, color: c.ink }}>Blanche</div>
+          <p style={{ margin: '28px 0 16px', fontFamily: f.strong, fontSize: 12, lineHeight: 1.3, ...caps, color: c.muted }}>{t('device.eyebrow')}</p>
+          <h1 style={{ margin: 0, fontFamily: f.display, fontWeight: 400, fontSize: 'clamp(44px, 4.6vw, 78px)', lineHeight: 1.05, letterSpacing: theme.arabic ? 0 : '-0.012em', color: c.ink }}>
             {title.map((part, i) =>
               i % 2 ? (
-                <em key={i} style={{ fontFamily: 'InstrumentSerif_400Regular_Italic', fontStyle: 'normal', color: c.primary }}>
+                <em key={i} style={{ fontFamily: f.italic, fontStyle: 'normal' }}>
                   {part}
                 </em>
               ) : (
@@ -124,13 +126,26 @@ export function DeviceFrame() {
               ),
             )}
           </h1>
-          <p style={{ margin: '22px 0 0', maxWidth: 520, fontFamily: 'BricolageGrotesque_400Regular', fontSize: 19, lineHeight: 1.5, color: c.inkSoft ?? c.ink }}>{t('device.text')}</p>
-          <p style={{ margin: '26px 0 0', fontFamily: 'BricolageGrotesque_600SemiBold', fontSize: 15, color: c.ink }}>{t('device.phone')}</p>
+          <p style={{ margin: '22px 0 0', maxWidth: 520, fontFamily: f.body, fontSize: 19, lineHeight: 1.6, color: c.inkSoft }}>{t('device.text')}</p>
+          <p style={{ margin: '26px 0 0', fontFamily: f.strong, fontSize: 15, color: c.ink }}>{t('device.phone')}</p>
           <button
             className="bd-full"
             type="button"
             onClick={full}
-            style={{ marginTop: 22, height: 44, padding: '0 18px', borderRadius: 999, border: `1.5px solid ${c.ink}`, background: 'transparent', color: c.ink, fontFamily: 'BricolageGrotesque_600SemiBold', fontSize: 14, cursor: 'pointer' }}
+            style={{
+              marginTop: 24,
+              minHeight: 48,
+              padding: '0 24px',
+              borderRadius: theme.r,
+              border: `1px solid ${c.ink}`,
+              background: 'transparent',
+              color: c.ink,
+              fontFamily: f.strong,
+              fontSize: 13,
+              ...(theme.arabic ? {} : { letterSpacing: '0.12em', textTransform: 'uppercase' as const }),
+              cursor: 'pointer',
+              transition: 'background-color 0.15s ease-out, color 0.15s ease-out',
+            }}
           >
             {t('device.full')}
           </button>
@@ -148,12 +163,11 @@ export function DeviceFrame() {
               padding: BEZEL,
               borderRadius: 64,
               background: c.ink,
-              boxShadow: '0 40px 80px -30px rgba(20,17,20,0.45), inset 0 0 0 2px rgba(255,255,255,0.08)',
               position: 'relative',
             }}
           >
             <div style={{ width: PHONE.width, height: PHONE.height, borderRadius: 50, overflow: 'hidden', background: c.paper, display: 'flex', flexDirection: 'column' }}>
-              <div aria-hidden style={{ height: STATUS, flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '4px 30px 0 36px', fontFamily: 'BricolageGrotesque_600SemiBold', fontSize: 15, color: c.ink }}>
+              <div aria-hidden style={{ height: STATUS, flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '4px 30px 0 36px', fontFamily: 'InstrumentSans_600SemiBold', fontSize: 15, color: c.ink }}>
                 <span>{time}</span>
                 <svg width="66" height="13" viewBox="0 0 66 13" fill={c.ink}>
                   <rect x="0" y="8" width="3" height="5" rx="1" />

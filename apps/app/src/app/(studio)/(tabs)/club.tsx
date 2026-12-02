@@ -5,12 +5,12 @@ import { Button } from '@/components/Button';
 import { ClubCard } from '@/components/ClubCard';
 import { DealTile } from '@/components/DealTile';
 import { Icon, type IconName } from '@/components/Icon';
-import { Squish } from '@/components/Motion';
+import { Tap } from '@/components/Motion';
 import { Rail, Screen, Section } from '@/components/Screen';
-import { Sticker, Tag } from '@/components/Sticker';
+import { Tag } from '@/components/Tag';
 import { useToast } from '@/components/Toast';
 import { Txt } from '@/components/Txt';
-import { DEALS, EARN, MEMBER, PACKS, REWARDS, SHADES, STUDIO, TIERS, type Pack, type Reward } from '@/data';
+import { DEALS, EARN, MEMBER, PACKS, REWARDS, STUDIO, TIERS, type Pack } from '@/data';
 import { useI18n } from '@/i18n';
 import { useLayout } from '@/layout';
 import { useStudio } from '@/studio';
@@ -24,7 +24,7 @@ export default function ClubScreen() {
   return (
     <Screen tabs width="page" gap={34}>
       <View style={{ gap: 8 }}>
-        <Txt variant="display" style={wide ? { fontSize: 64, lineHeight: 62 } : undefined}>
+        <Txt variant="display" style={wide ? { fontSize: 60, lineHeight: 66 } : undefined}>
           {t('club.title')}
         </Txt>
         <Txt variant="body" color={theme.c.inkSoft}>
@@ -44,8 +44,8 @@ export default function ClubScreen() {
       <Friends />
       <Section title={t('club.deals')} sub={t('club.dealsSub')}>
         <Rail gap={12} wrap={false}>
-          {DEALS.map((deal, i) => (
-            <DealTile key={deal.id} deal={deal} index={i} />
+          {DEALS.map((deal) => (
+            <DealTile key={deal.id} deal={deal} />
           ))}
         </Rail>
       </Section>
@@ -62,17 +62,18 @@ export default function ClubScreen() {
   );
 }
 
-/** The three levels as steps on a path, with the member's position marked. */
+/** The three levels as steps, from sand to deep sand to espresso, with the member's own level outlined. */
 function Levels() {
   const theme = useTheme();
   const { t, text } = useI18n();
   const { level } = useStudio();
-  const colors = [theme.c.chalk, theme.c.blush, SHADES.cherry.ink];
+  const fills = [theme.c.sand, theme.c.sandDeep, theme.c.ink];
   return (
     <View style={{ gap: 10, height: '100%' }}>
       {TIERS.map((tier, i) => {
         const current = tier.id === level.tier.id;
         const reached = tier.from <= level.tier.from;
+        const dark = i === 2;
         return (
           <View
             key={tier.id}
@@ -82,32 +83,33 @@ function Levels() {
               gap: 14,
               alignItems: 'center',
               padding: 14,
-              borderRadius: 22,
-              backgroundColor: colors[i],
-              borderWidth: current ? 2 : 0,
-              borderColor: theme.c.ink,
+              borderRadius: theme.r,
+              backgroundColor: fills[i],
+              borderWidth: 1,
+              borderColor: current ? theme.c.ink : 'transparent',
             }}
           >
             <View
               style={{
-                width: 46,
-                height: 46,
-                borderRadius: 16,
-                backgroundColor: i === 2 ? '#FFFFFF' : theme.c.ink,
+                width: 44,
+                height: 44,
+                borderRadius: theme.r,
+                borderWidth: 1,
+                borderColor: dark ? 'rgba(246, 240, 231, 0.4)' : theme.c.lineStrong,
                 alignItems: 'center',
                 justifyContent: 'center',
               }}
             >
-              <Icon name={reached ? 'crown' : 'sparkle'} size={22} color={i === 2 ? SHADES.cherry.ink : '#FFFFFF'} />
+              <Icon name={reached ? 'crown' : 'sparkle'} size={20} color={dark ? theme.c.onInk : theme.c.ink} />
             </View>
             <View style={{ flex: 1, gap: 2 }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                <Txt variant="title" color={i === 2 ? '#FFFFFF' : theme.c.ink} style={{ fontSize: 26, lineHeight: 28 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                <Txt variant="title" color={dark ? theme.c.onInk : theme.c.ink} style={{ fontSize: 25, lineHeight: 31 }}>
                   {tier.name}
                 </Txt>
-                {current ? <Tag label={t('club.you')} bg={theme.c.ink} color="#FFFFFF" /> : null}
+                {current ? <Tag label={t('club.you')} caps bg={dark ? theme.c.onInk : theme.c.ink} color={dark ? theme.c.ink : theme.c.onInk} /> : null}
               </View>
-              <Txt variant="caption" color={i === 2 ? 'rgba(255,255,255,0.85)' : theme.c.inkSoft} numberOfLines={2}>
+              <Txt variant="caption" color={dark ? theme.c.onInkSoft : theme.c.inkSoft} numberOfLines={2}>
                 {`${t('club.from', { n: tier.from })} · ${tier.perks.map((p) => text(p)).join(' · ')}`}
               </Txt>
             </View>
@@ -126,8 +128,6 @@ function Rewards() {
   const { wide, inner } = useLayout();
   const columns = wide ? 5 : 2;
   const size = (inner(1120) - 12 * (columns - 1)) / columns;
-  const tint = (r: Reward) =>
-    r.category === 'nails' ? theme.c.blush : r.category === 'lashes' ? theme.c.lilacSoft : r.category === 'brows' ? theme.c.honeySoft : theme.c.mintSoft;
   return (
     <Section title={t('club.rewards')} sub={t('club.rewardsSub')}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
@@ -137,23 +137,25 @@ function Rewards() {
           return (
             <View
               key={reward.id}
-              style={{ width: size, minHeight: 190, borderRadius: 24, padding: 16, backgroundColor: tint(reward), justifyContent: 'space-between', gap: 12 }}
+              style={{ width: size, minHeight: 200, borderRadius: theme.r, padding: 16, backgroundColor: theme.c.sand, justifyContent: 'space-between', gap: 12 }}
             >
               <View style={{ gap: 8 }}>
-                <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 4 }}>
-                  <Txt variant="display" style={{ fontSize: 40, lineHeight: 40 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 5 }}>
+                  <Txt variant="display" style={{ fontSize: 36, lineHeight: 42 }}>
                     {num(reward.points)}
                   </Txt>
-                  <Txt variant="caption">{t('club.pts')}</Txt>
+                  <Txt variant="caption" color={theme.c.muted}>
+                    {t('club.pts')}
+                  </Txt>
                 </View>
                 <Txt variant="bodyStrong" numberOfLines={3}>
                   {text(reward.name)}
                 </Txt>
               </View>
-              {have ? <Sticker label={t('club.ready', { n: have })} bg="#FFFFFF" angle={-3} still /> : null}
+              {have ? <Tag label={t('club.ready', { n: have })} caps bg={theme.c.okSoft} color={theme.c.ok} icon="check" /> : null}
               <Button
                 label={enough ? t('club.swap') : t('club.more', { n: num(reward.points - points) })}
-                kind={enough ? 'ink' : 'white'}
+                kind={enough ? 'ink' : 'outline'}
                 size="sm"
                 disabled={!enough}
                 onPress={() => {
@@ -174,13 +176,10 @@ function Earn() {
   const icons: Record<(typeof EARN)[number]['id'], IconName> = { visit: 'sparkle', post: 'instagram', review: 'star', friend: 'heart', birthday: 'gift' };
   return (
     <Section title={t('club.earn')}>
-      <View style={{ borderRadius: theme.r.card, backgroundColor: theme.c.chalk, padding: 6 }}>
-        {EARN.map((way, i) => (
-          <View
-            key={way.id}
-            style={{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 12, borderTopWidth: i ? 1 : 0, borderTopColor: theme.c.line }}
-          >
-            <View style={{ width: 42, height: 42, borderRadius: 14, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}>
+      <View style={{ borderTopWidth: 1, borderTopColor: theme.c.ink }}>
+        {EARN.map((way) => (
+          <View key={way.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: theme.c.line }}>
+            <View style={{ width: 42, height: 42, borderRadius: theme.r, backgroundColor: theme.c.sand, alignItems: 'center', justifyContent: 'center' }}>
               <Icon name={icons[way.id]} size={20} />
             </View>
             <View style={{ flex: 1 }}>
@@ -189,7 +188,7 @@ function Earn() {
                 {t(`club.earn.${way.id}Sub`, { handle: `@${STUDIO.instagram}` })}
               </Txt>
             </View>
-            <Txt variant="title" color={theme.c.primary} style={{ fontSize: 24, lineHeight: 26 }}>
+            <Txt variant="price" style={{ fontVariant: ['tabular-nums', 'lining-nums'] }}>
               {way.points ? `+${way.points}` : t('club.perEuro')}
             </Txt>
           </View>
@@ -199,38 +198,39 @@ function Earn() {
   );
 }
 
-/** Give a friend € 10, get 100 points: the member's own code, ready to share. */
+/** Give a friend € 10, get 100 points: the member's own code, ready to share, on an espresso band. */
 function Friends() {
   const theme = useTheme();
   const { t } = useI18n();
   return (
-    <View style={{ borderRadius: theme.r.card, padding: 22, gap: 14, backgroundColor: theme.c.lilac, overflow: 'hidden' }}>
-      <Sticker label={t('club.friendTag')} bg="#FFFFFF" angle={-4} />
-      <Txt variant="display" color="#FFFFFF" style={{ fontSize: 40, lineHeight: 40 }}>
+    <View style={{ borderRadius: theme.r, padding: 24, gap: 14, backgroundColor: theme.c.ink, overflow: 'hidden' }}>
+      <Txt variant="tag" color={theme.c.onInkMuted}>
+        {t('club.friendTag')}
+      </Txt>
+      <Txt variant="display" color={theme.c.onInk}>
         {t('club.friendTitle')}
       </Txt>
-      <Txt variant="body" color="rgba(255,255,255,0.88)">
+      <Txt variant="body" color={theme.c.onInkSoft}>
         {t('club.friendBody')}
       </Txt>
-      <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+      <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center', flexWrap: 'wrap', marginTop: 4 }}>
         <View
           style={{
-            paddingHorizontal: 16,
-            height: 46,
-            borderRadius: theme.r.pill,
-            borderWidth: 1.5,
-            borderColor: '#FFFFFF',
-            borderStyle: 'dashed',
+            paddingHorizontal: 18,
+            minHeight: 48,
+            borderRadius: theme.r,
+            borderWidth: 1,
+            borderColor: 'rgba(246, 240, 231, 0.4)',
             justifyContent: 'center',
           }}
         >
-          <Txt variant="bodyStrong" color="#FFFFFF" style={{ letterSpacing: 1.5 }}>
+          <Txt variant="bodyStrong" color={theme.c.onInk} style={{ letterSpacing: 2 }}>
             {MEMBER.code}
           </Txt>
         </View>
         <Button
           label={t('club.share')}
-          kind="white"
+          kind="light"
           size="md"
           icon="share"
           onPress={() => Share.share({ message: t('club.shareText', { code: MEMBER.code }) }).catch(() => {})}
@@ -243,21 +243,10 @@ function Friends() {
 function PackCard({ pack }: { pack: Pack }) {
   const theme = useTheme();
   const { t, text, euro } = useI18n();
-  const shade = SHADES[pack.shade];
   const { addToCart } = useStudio();
   const toast = useToast();
   return (
-    <View
-      style={{
-        borderRadius: 24,
-        padding: 18,
-        gap: 12,
-        backgroundColor: shade.soft,
-        borderWidth: 1.5,
-        borderColor: theme.c.ink,
-        boxShadow: theme.shadow.sticker,
-      }}
-    >
+    <View style={{ borderRadius: theme.r, padding: 18, gap: 14, backgroundColor: theme.c.field, borderWidth: 1, borderColor: theme.c.line }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <View style={{ flex: 1, gap: 4 }}>
           <Txt variant="title">{text(pack.name)}</Txt>
@@ -265,49 +254,53 @@ function PackCard({ pack }: { pack: Pack }) {
             {text(pack.body)}
           </Txt>
         </View>
-        <View style={{ flexDirection: 'row', gap: 3, paddingTop: 6 }}>
+        {/* One fine mark per visit in the pass. */}
+        <View style={{ flexDirection: 'row', gap: 4, paddingTop: 10 }}>
           {Array.from({ length: pack.visits }, (_, i) => (
-            <View key={i} style={{ width: 10, height: 22, borderRadius: 4, backgroundColor: shade.ink, opacity: 1 - i * 0.15 }} />
+            <View key={i} style={{ width: 3, height: 20, backgroundColor: theme.c.ink }} />
           ))}
         </View>
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <View style={{ flex: 1, flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
-          <Txt variant="price" style={{ fontSize: 30, lineHeight: 32 }}>
+          <Txt variant="price" style={{ fontSize: 28, lineHeight: 34 }}>
             {euro(pack.price)}
           </Txt>
           <Txt variant="small" color={theme.c.muted} style={{ textDecorationLine: 'line-through' }}>
             {euro(pack.was)}
           </Txt>
         </View>
-        <Squish
+        <Tap
           onPress={() => {
             addToCart(`pack:${pack.id}`);
             toast(t('shop.added', { name: text(pack.name) }));
           }}
-          scaleTo={0.9}
           accessibilityLabel={t('club.buyPack')}
           style={{
             flexDirection: 'row',
             alignItems: 'center',
-            gap: 6,
-            height: 40,
-            paddingHorizontal: 14,
-            borderRadius: theme.r.pill,
+            gap: 8,
+            minHeight: 48,
+            paddingHorizontal: 18,
+            borderRadius: theme.r,
             backgroundColor: theme.c.ink,
           }}
         >
-          <Icon name="bag" size={16} color="#FFFFFF" />
-          <Txt variant="smallStrong" color="#FFFFFF">
+          <Icon name="bag" size={16} color={theme.c.onInk} />
+          <Txt variant="button" color={theme.c.onInk} style={{ fontSize: 12 }}>
             {t('club.buyPack')}
           </Txt>
-        </Squish>
+        </Tap>
       </View>
-      <Squish onPress={() => router.push({ pathname: '/behandeling/[id]', params: { id: pack.service } })} accessibilityLabel={t('club.packInfo')}>
-        <Txt variant="caption" color={theme.c.inkSoft} style={{ textDecorationLine: 'underline' }}>
+      <Tap
+        onPress={() => router.push({ pathname: '/behandeling/[id]', params: { id: pack.service } })}
+        accessibilityLabel={t('club.packInfo')}
+        style={{ alignSelf: 'flex-start', minHeight: 32, justifyContent: 'center' }}
+      >
+        <Txt variant="small" color={theme.c.inkSoft} style={{ fontSize: 14, textDecorationLine: 'underline' }}>
           {t('club.packInfo')}
         </Txt>
-      </Squish>
+      </Tap>
     </View>
   );
 }

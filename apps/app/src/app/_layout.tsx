@@ -1,12 +1,5 @@
 import { Amiri_400Regular, Amiri_700Bold } from '@expo-google-fonts/amiri';
-import {
-  BricolageGrotesque_400Regular,
-  BricolageGrotesque_500Medium,
-  BricolageGrotesque_600SemiBold,
-  BricolageGrotesque_700Bold,
-} from '@expo-google-fonts/bricolage-grotesque';
 import { IBMPlexSansArabic_400Regular, IBMPlexSansArabic_500Medium, IBMPlexSansArabic_600SemiBold } from '@expo-google-fonts/ibm-plex-sans-arabic';
-import { InstrumentSerif_400Regular, InstrumentSerif_400Regular_Italic } from '@expo-google-fonts/instrument-serif';
 import { PinyonScript_400Regular } from '@expo-google-fonts/pinyon-script';
 import { LOCALES, type Locale } from '@blanche/shared';
 import { useFonts } from 'expo-font';
@@ -31,14 +24,15 @@ import { useTheme } from '@/theme';
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
+  // Titles in Noto Serif Display, everything else in Instrument Sans, as on the website (both OFL, in assets/fonts with their
+  // licences); Pinyon Script only for the logo; Arabic keeps Amiri and IBM Plex Sans Arabic.
   const [loaded, error] = useFonts({
-    InstrumentSerif_400Regular,
-    InstrumentSerif_400Regular_Italic,
+    NotoSerifDisplay_400Regular: require('../../assets/fonts/NotoSerifDisplay-Regular.ttf'),
+    NotoSerifDisplay_400Regular_Italic: require('../../assets/fonts/NotoSerifDisplay-Italic.ttf'),
+    InstrumentSans_400Regular: require('../../assets/fonts/InstrumentSans-Regular.ttf'),
+    InstrumentSans_500Medium: require('../../assets/fonts/InstrumentSans-Medium.ttf'),
+    InstrumentSans_600SemiBold: require('../../assets/fonts/InstrumentSans-SemiBold.ttf'),
     PinyonScript_400Regular,
-    BricolageGrotesque_400Regular,
-    BricolageGrotesque_500Medium,
-    BricolageGrotesque_600SemiBold,
-    BricolageGrotesque_700Bold,
     IBMPlexSansArabic_400Regular,
     IBMPlexSansArabic_500Medium,
     IBMPlexSansArabic_600SemiBold,

@@ -1,50 +1,33 @@
 import { router } from 'expo-router';
 import { View } from 'react-native';
-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
-import { SHADES, STORIES, type Story } from '@/data';
+import { STORIES, type Story } from '@/data';
 import { useI18n } from '@/i18n';
 import { useTheme } from '@/theme';
 
-import { Squish } from './Motion';
+import { Tap } from './Motion';
 import { Photo } from './Photo';
 import { Rail } from './Screen';
 import { Txt } from './Txt';
 
 const W = 78;
-const H = 112;
-
-/** A frame in the studio's three colours around a story that has not been seen yet. */
-function Ring() {
-  return (
-    <Svg width={W + 8} height={H + 8} style={{ position: 'absolute', top: -4, left: -4 }} pointerEvents="none">
-      <Defs>
-        <LinearGradient id="ring" x1="0" y1="0" x2="1" y2="1">
-          <Stop offset="0" stopColor={SHADES.cherry.ink} />
-          <Stop offset="0.5" stopColor={SHADES.lilac.ink} />
-          <Stop offset="1" stopColor="#F2A93B" />
-        </LinearGradient>
-      </Defs>
-      <Rect x={1.5} y={1.5} width={W + 5} height={H + 5} rx={22} fill="none" stroke="url(#ring)" strokeWidth={3} />
-    </Svg>
-  );
-}
+const H = 104;
 
 function StoryTile({ story }: { story: Story }) {
   const { text } = useI18n();
   const theme = useTheme();
   return (
-    <Squish onPress={() => router.push({ pathname: '/stories', params: { start: story.id } })} scaleTo={0.92} accessibilityLabel={text(story.label)}>
+    <Tap onPress={() => router.push({ pathname: '/stories', params: { start: story.id } })} accessibilityLabel={text(story.label)}>
       <View style={{ alignItems: 'center', gap: 8, paddingTop: 4 }}>
-        <View style={{ width: W, height: H }}>
-          <Ring />
-          <Photo photo={story.frames[0].photo} style={{ width: W, height: H, borderRadius: 18, borderWidth: 2, borderColor: '#FFFFFF' }} scrim />
+        {/* A fine espresso frame a little way out from the photo, like a passe-partout. */}
+        <View style={{ padding: 3, borderWidth: 1, borderColor: theme.c.ink, borderRadius: theme.r }}>
+          <Photo photo={story.frames[0].photo} style={{ width: W, height: H }} />
         </View>
-        <Txt variant="caption" color={theme.c.ink} numberOfLines={1} style={{ maxWidth: W + 8, fontFamily: theme.f.strong }}>
+        <Txt variant="caption" color={theme.c.ink} numberOfLines={1} style={{ maxWidth: W + 8 }}>
           {text(story.label)}
         </Txt>
       </View>
-    </Squish>
+    </Tap>
   );
 }
 
@@ -53,8 +36,8 @@ export function StoryRail() {
   const theme = useTheme();
   const { t } = useI18n();
   return (
-    <View style={{ gap: 10 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+    <View style={{ gap: 12 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <Txt variant="tag" color={theme.c.muted}>
           {t('home.stories')}
         </Txt>

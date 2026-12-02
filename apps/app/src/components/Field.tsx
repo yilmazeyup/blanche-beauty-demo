@@ -20,16 +20,16 @@ type Props = Omit<TextInputProps, 'style' | 'placeholderTextColor'> & {
   code?: boolean;
 };
 
-/** A labelled text box: white, a fine lilac-grey line that turns ink while you type. */
+/** A labelled text box as on the website: the field colour, a fine taupe line that turns espresso while you type. */
 export function Field({ label, hint, multiline, ltr, code, ...input }: Props) {
   const theme = useTheme();
   const [focused, setFocused] = useState(false);
   const off = input.editable === false;
   return (
     <View style={{ gap: 7 }}>
-      <Txt variant="smallStrong">
+      <Txt variant="smallStrong" color={theme.c.inkSoft} style={{ fontSize: 14, lineHeight: 20 }}>
         {label}
-        {hint ? <Txt variant="small" color={theme.c.muted}>{` ${hint}`}</Txt> : null}
+        {hint ? <Txt variant="small" color={theme.c.muted} style={{ fontSize: 14, lineHeight: 20 }}>{` ${hint}`}</Txt> : null}
       </Txt>
       <TextInput
         {...input}
@@ -45,16 +45,18 @@ export function Field({ label, hint, multiline, ltr, code, ...input }: Props) {
           input.onBlur?.(e);
         }}
         style={{
-          minHeight: multiline ? 104 : code ? 60 : 52,
-          paddingHorizontal: 16,
-          paddingVertical: multiline ? 14 : 0,
-          borderRadius: theme.r.control,
-          borderWidth: focused ? 2 : 1.5,
-          borderColor: focused ? theme.c.ink : theme.c.lineStrong,
-          backgroundColor: off ? theme.c.chalk : '#FFFFFF',
+          minHeight: multiline ? 104 : code ? 60 : 50,
+          // Focus doubles the line outwards, as the website's ring does; the box and the text stay where they are.
+          margin: focused ? 0 : 1,
+          borderWidth: focused ? 2 : 1,
+          paddingHorizontal: focused ? 13 : 14,
+          paddingVertical: multiline ? (focused ? 11 : 12) : 0,
+          borderRadius: theme.r,
+          borderColor: focused ? theme.c.ink : theme.c.taupe,
+          backgroundColor: off ? theme.c.sand : theme.c.field,
           fontFamily: code ? theme.f.strong : theme.f.body,
-          fontSize: code ? 26 : 16,
-          letterSpacing: code ? 8 : 0,
+          fontSize: code ? 24 : 16,
+          letterSpacing: code ? 10 : 0,
           color: off ? theme.c.muted : theme.c.ink,
           textAlign: code ? 'center' : ltr ? 'left' : theme.rtl ? 'right' : 'left',
           writingDirection: ltr || code ? 'ltr' : theme.rtl ? 'rtl' : 'ltr',
@@ -74,7 +76,7 @@ export function useErrorText() {
   return (e: ApiError | { code: string } | null | undefined) => (e ? t(ERROR_KEY[e.code] ?? 'err.generic') : '');
 }
 
-/** A short message when something did not work: cherry text on blush, never an alarm. */
+/** A short message when something did not work: espresso text on sand with a stone-red mark, never an alarm. */
 export function Notice({ error, text }: { error?: ApiError | { code: string } | null; text?: string }) {
   const theme = useTheme();
   const errorText = useErrorText();
@@ -83,9 +85,19 @@ export function Notice({ error, text }: { error?: ApiError | { code: string } | 
   return (
     <View
       accessibilityRole="alert"
-      style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start', padding: 12, paddingHorizontal: 14, borderRadius: 16, backgroundColor: theme.c.blush }}
+      style={{
+        flexDirection: 'row',
+        gap: 10,
+        alignItems: 'flex-start',
+        paddingVertical: 12,
+        paddingHorizontal: 14,
+        borderRadius: theme.r,
+        backgroundColor: theme.c.sand,
+        borderStartWidth: 2,
+        borderStartColor: theme.c.error,
+      }}
     >
-      <Icon name="help" size={18} color={theme.c.primary} strokeWidth={2} />
+      <Icon name="help" size={18} color={theme.c.error} strokeWidth={1.8} />
       <Txt variant="small" color={theme.c.ink} style={{ flex: 1 }}>
         {message}
       </Txt>

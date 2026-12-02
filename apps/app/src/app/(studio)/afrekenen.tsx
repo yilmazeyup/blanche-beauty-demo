@@ -5,7 +5,7 @@ import { View } from 'react-native';
 
 import { Button, IconButton } from '@/components/Button';
 import { Icon, type IconName } from '@/components/Icon';
-import { Squish } from '@/components/Motion';
+import { Tap } from '@/components/Motion';
 import { Footer, Screen } from '@/components/Screen';
 import { Txt } from '@/components/Txt';
 import { locationBlanche, MEMBER, SHOP } from '@/data';
@@ -39,10 +39,9 @@ export default function CheckoutScreen() {
   const option = (value: Delivery, icon: IconName, title: string, note: string) => {
     const on = delivery === value;
     return (
-      <Squish
+      <Tap
         key={value}
         onPress={() => setDelivery(value)}
-        scaleTo={0.97}
         accessibilityRole="radio"
         accessibilityState={{ checked: on }}
         style={{
@@ -50,16 +49,18 @@ export default function CheckoutScreen() {
           gap: 14,
           alignItems: 'center',
           padding: 16,
-          borderRadius: 22,
-          borderWidth: 2,
-          borderColor: on ? theme.c.ink : theme.c.line,
-          backgroundColor: on ? theme.c.chalk : '#FFFFFF',
+          borderRadius: theme.r,
+          borderWidth: 1,
+          borderColor: on ? theme.c.ink : theme.c.lineStrong,
+          backgroundColor: on ? theme.c.ink : theme.c.field,
         }}
       >
-        <Icon name={icon} size={22} />
+        <Icon name={icon} size={22} color={on ? theme.c.onInk : theme.c.ink} />
         <View style={{ flex: 1 }}>
-          <Txt variant="bodyStrong">{title}</Txt>
-          <Txt variant="small" color={theme.c.muted}>
+          <Txt variant="bodyStrong" color={on ? theme.c.onInk : theme.c.ink}>
+            {title}
+          </Txt>
+          <Txt variant="small" color={on ? theme.c.onInkSoft : theme.c.muted}>
             {note}
           </Txt>
         </View>
@@ -67,17 +68,17 @@ export default function CheckoutScreen() {
           style={{
             width: 24,
             height: 24,
-            borderRadius: 8,
-            borderWidth: 2,
-            borderColor: on ? theme.c.ink : theme.c.lineStrong,
-            backgroundColor: on ? theme.c.ink : '#FFFFFF',
+            borderRadius: theme.r,
+            borderWidth: 1,
+            borderColor: on ? theme.c.onInk : theme.c.taupe,
+            backgroundColor: on ? theme.c.onInk : 'transparent',
             alignItems: 'center',
             justifyContent: 'center',
           }}
         >
-          {on ? <Icon name="check" size={14} color="#FFFFFF" strokeWidth={3} /> : null}
+          {on ? <Icon name="check" size={15} color={theme.c.ink} strokeWidth={2} /> : null}
         </View>
-      </Squish>
+      </Tap>
     );
   };
 
@@ -92,7 +93,7 @@ export default function CheckoutScreen() {
 
   const footer = (
     <Footer>
-      <Button label={paying ? t('checkout.paying') : t('checkout.pay', { amount: euro(totals.total) })} icon="card" disabled={paying} onPress={pay} />
+      <Button label={paying ? t('checkout.paying') : t('checkout.pay', { amount: euro(totals.total) })} disabled={paying} onPress={pay} />
       <Txt variant="caption" color={theme.c.muted} align="center">
         {t('checkout.test')}
       </Txt>
@@ -101,7 +102,7 @@ export default function CheckoutScreen() {
 
   return (
     <Screen footer={footer} gap={22}>
-      <IconButton icon="back" label={t('common.back')} tone="chalk" onPress={() => router.back()} />
+      <IconButton icon="back" label={t('common.back')} tone="line" onPress={() => router.back()} />
       <Txt variant="display">{t('checkout.title')}</Txt>
       {totals.physical ? (
         <View style={{ gap: 10 }}>
@@ -110,8 +111,8 @@ export default function CheckoutScreen() {
           {option('ship', 'truck', t('checkout.ship'), t('checkout.shipNote', { days: SHOP.deliveryDays }))}
         </View>
       ) : (
-        <View style={{ flexDirection: 'row', gap: 10, padding: 16, borderRadius: 22, backgroundColor: theme.c.mintSoft }}>
-          <Icon name="chat" size={20} color={theme.c.mint} />
+        <View style={{ flexDirection: 'row', gap: 10, padding: 16, borderRadius: theme.r, backgroundColor: theme.c.sand }}>
+          <Icon name="chat" size={20} />
           <Txt variant="small" style={{ flex: 1 }}>
             {t('checkout.digital', { name: firstName(me) || MEMBER.firstName })}
           </Txt>
@@ -119,19 +120,20 @@ export default function CheckoutScreen() {
       )}
       <View style={{ gap: 10 }}>
         <Txt variant="title">{t('checkout.payment')}</Txt>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: 22, borderWidth: 2, borderColor: theme.c.ink }}>
-          <View style={{ width: 44, height: 32, borderRadius: 8, backgroundColor: '#CC0066', alignItems: 'center', justifyContent: 'center' }}>
-            <Txt variant="caption" color="#FFFFFF" style={{ fontFamily: theme.f.heavy }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: theme.r, borderWidth: 1, borderColor: theme.c.ink, backgroundColor: theme.c.field }}>
+          {/* iDEAL's own mark keeps its own colour. */}
+          <View style={{ width: 44, height: 32, borderRadius: theme.r, backgroundColor: '#CC0066', alignItems: 'center', justifyContent: 'center' }}>
+            <Txt variant="caption" color="#FFFFFF" style={{ fontFamily: theme.f.strong }}>
               iDEAL
             </Txt>
           </View>
           <Txt variant="bodyStrong" style={{ flex: 1 }}>
             iDEAL
           </Txt>
-          <Icon name="check" size={18} strokeWidth={2.6} />
+          <Icon name="check" size={18} strokeWidth={2} />
         </View>
       </View>
-      <View style={{ gap: 10, padding: 18, borderRadius: 24, backgroundColor: theme.c.chalk }}>
+      <View style={{ gap: 10, padding: 18, borderRadius: theme.r, backgroundColor: theme.c.sand }}>
         {row(t('shop.subtotal'), euro(totals.subtotal))}
         {totals.physical ? row(t('shop.shipping'), totals.shipping ? euro(totals.shipping) : t('common.free')) : null}
         <View style={{ height: 1, backgroundColor: theme.c.lineStrong }} />

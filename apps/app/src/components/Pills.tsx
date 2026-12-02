@@ -4,12 +4,15 @@ import { useLayout } from '@/layout';
 import { useTheme } from '@/theme';
 
 import { Icon, type IconName } from './Icon';
-import { Squish } from './Motion';
+import { Tap } from './Motion';
 import { Txt } from './Txt';
 
-export type PillOption<T extends string> = { value: T; label: string; icon?: IconName; color?: string };
+export type PillOption<T extends string> = { value: T; label: string; icon?: IconName };
 
-/** A row of choices as pills; the chosen one fills with ink or with its own colour. Scrolls sideways on a phone. */
+/**
+ * A row of choices, as the website's: straight rectangles on the field colour with a fine outline; the chosen one turns
+ * espresso with crème text. Scrolls sideways on a phone.
+ */
 export function Pills<T extends string>({
   options,
   value,
@@ -28,31 +31,30 @@ export function Pills<T extends string>({
   const { wide } = useLayout();
   const row = options.map((o) => {
     const on = o.value === value;
-    const fill = o.color ?? theme.c.ink;
+    const fg = on ? theme.c.onInk : theme.c.ink;
     return (
-      <Squish
+      <Tap
         key={o.value}
         accessibilityRole="radio"
         accessibilityState={{ checked: on }}
         onPress={() => onChange(o.value)}
-        scaleTo={0.92}
         style={{
-          height: 40,
+          minHeight: 44,
           paddingHorizontal: 16,
-          borderRadius: theme.r.pill,
+          borderRadius: theme.r,
           flexDirection: 'row',
           alignItems: 'center',
-          gap: 7,
-          backgroundColor: on ? fill : '#FFFFFF',
-          borderWidth: 1.5,
-          borderColor: on ? fill : theme.c.lineStrong,
+          gap: 8,
+          backgroundColor: on ? theme.c.ink : theme.c.field,
+          borderWidth: 1,
+          borderColor: on ? theme.c.ink : theme.c.lineStrong,
         }}
       >
-        {o.icon ? <Icon name={o.icon} size={17} color={on ? '#FFFFFF' : theme.c.ink} strokeWidth={2} /> : null}
-        <Txt variant="smallStrong" color={on ? '#FFFFFF' : theme.c.ink}>
+        {o.icon ? <Icon name={o.icon} size={16} color={fg} /> : null}
+        <Txt variant="small" color={fg} style={{ fontFamily: on ? theme.f.strong : theme.f.medium }}>
           {o.label}
         </Txt>
-      </Squish>
+      </Tap>
     );
   });
   return (

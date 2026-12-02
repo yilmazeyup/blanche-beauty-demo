@@ -8,12 +8,11 @@ import { AddOnChips } from '@/components/AddOnChips';
 import { Button, IconButton } from '@/components/Button';
 import { Field, Notice } from '@/components/Field';
 import { Icon } from '@/components/Icon';
-import { PopIn, Squish } from '@/components/Motion';
+import { FadeIn, Tap } from '@/components/Motion';
 import { Photo } from '@/components/Photo';
 import { Pills } from '@/components/Pills';
 import { Footer, Screen } from '@/components/Screen';
 import { SignedInAs, SignIn } from '@/components/SignIn';
-import { Sticker } from '@/components/Sticker';
 import { Txt } from '@/components/Txt';
 import {
   addDays,
@@ -40,7 +39,7 @@ import { partHours, specialistsAt } from '@/state/huidly';
 import { loadMine, putAppointment } from '@/state/mine';
 import { DAYS_AHEAD, useAvailability } from '@/state/remote';
 import { useStudio } from '@/studio';
-import { categoryColors, useTheme } from '@/theme';
+import { useTheme } from '@/theme';
 
 // `specialist` comes from a name on the treatment page, `stylist` with a look (who made it); either chooses who does it
 // when she does this craft here. `slot` and `replace` came with the old slot picker; links that carry them ignore them.
@@ -74,7 +73,6 @@ function Booking({ service, params }: { service: Service; params: Params }) {
   const { t, text, euro, dayShort, weekday } = useI18n();
   const studio = useStudio();
   const { me } = useAccount();
-  const colors = categoryColors(service.category);
 
   const places = placesFor(service);
   const [location, setLocation] = useState<StudioLocationId>(() =>
@@ -184,7 +182,6 @@ function Booking({ service, params }: { service: Service; params: Params }) {
     <Footer>
       {day && part ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <View style={{ width: 10, height: 34, borderRadius: 4, backgroundColor: colors.ink }} />
           <View style={{ flex: 1 }}>
             <Txt variant="bodyStrong" numberOfLines={1}>{`${dayShort(dayOf(day))} · ${t(PART_KEY[part])}`}</Txt>
             <Txt variant="small" color={theme.c.muted} numberOfLines={1}>
@@ -195,7 +192,7 @@ function Booking({ service, params }: { service: Service; params: Params }) {
         </View>
       ) : null}
       {error ? <Notice error={error} /> : null}
-      <Button label={t('book.request')} disabled={!ready} onPress={send} icon="sparkle" />
+      <Button label={t('book.request')} disabled={!ready} onPress={send} />
       <Txt variant="caption" color={theme.c.muted} align="center">
         {ready ? t('book.confirmLater') : t('book.fillAll')}
       </Txt>
@@ -216,10 +213,11 @@ function Booking({ service, params }: { service: Service; params: Params }) {
   return (
     <Screen footer={footer} gap={26}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <IconButton icon="back" label={t('common.back')} tone="chalk" onPress={() => (router.canGoBack() ? router.back() : router.replace('/boeken'))} />
-        <View style={{ flexDirection: 'row', gap: 5 }}>
+        <IconButton icon="back" label={t('common.back')} tone="line" onPress={() => (router.canGoBack() ? router.back() : router.replace('/boeken'))} />
+        {/* Three steps (treatment, time, details); the second is where she is. */}
+        <View style={{ flexDirection: 'row', gap: 6 }}>
           {[0, 1, 2].map((i) => (
-            <View key={i} style={{ width: i === 1 ? 26 : 10, height: 10, borderRadius: 5, backgroundColor: i <= 1 ? colors.ink : theme.c.lineStrong }} />
+            <View key={i} style={{ width: 26, height: 2, backgroundColor: i <= 1 ? theme.c.ink : theme.c.lineStrong }} />
           ))}
         </View>
       </View>
@@ -232,8 +230,8 @@ function Booking({ service, params }: { service: Service; params: Params }) {
       </View>
 
       <View style={{ gap: 14 }}>
-        <View style={{ flexDirection: 'row', gap: 14, padding: 10, borderRadius: 24, backgroundColor: colors.soft, alignItems: 'center' }}>
-          <Photo photo={look?.photo ?? service.photo} style={{ width: 64, height: 76, borderRadius: 16 }} />
+        <View style={{ flexDirection: 'row', gap: 14, padding: 12, borderRadius: theme.r, backgroundColor: theme.c.sand, alignItems: 'center' }}>
+          <Photo photo={look?.photo ?? service.photo} style={{ width: 60, height: 75 }} />
           <View style={{ flex: 1, gap: 3 }}>
             <Txt variant="heading" numberOfLines={2}>
               {text(service.name)}
@@ -243,35 +241,33 @@ function Booking({ service, params }: { service: Service; params: Params }) {
             </Txt>
             {look || shade ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 }}>
-                {shade ? <View style={{ width: 12, height: 16, borderRadius: 5, backgroundColor: shade.hex, borderWidth: 1, borderColor: '#FFFFFF' }} /> : null}
+                {shade ? <View style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: shade.hex, borderWidth: 1, borderColor: 'rgba(46, 32, 26, 0.18)' }} /> : null}
                 <Txt variant="caption" color={theme.c.inkSoft}>
                   {look ? t('book.look', { name: look.name }) : t('book.shade', { name: shade!.name })}
                 </Txt>
               </View>
             ) : null}
           </View>
-          <Squish
+          <Tap
             onPress={() => (router.canGoBack() ? router.back() : router.replace({ pathname: '/behandeling/[id]', params: { id: service.id } }))}
             accessibilityLabel={t('common.change')}
-            style={{ paddingHorizontal: 10 }}
+            style={{ paddingHorizontal: 8, minHeight: 44, justifyContent: 'center' }}
           >
-            <Txt variant="smallStrong" style={{ textDecorationLine: 'underline' }}>
+            <Txt variant="smallStrong" style={{ fontSize: 14, textDecorationLine: 'underline' }}>
               {t('common.change')}
             </Txt>
-          </Squish>
+          </Tap>
         </View>
         <AddOnChips service={service} value={extras} onChange={setExtras} row />
       </View>
 
       {deal ? (
-        <Sticker
-          label={t('book.deal', { name: text(deal.title), amount: euro(deal.was - deal.price) })}
-          bg={theme.c.honeySoft}
-          angle={-2}
-          still
-          big
-          icon="gift"
-        />
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12, paddingHorizontal: 14, borderRadius: theme.r, borderWidth: 1, borderColor: theme.c.lineStrong }}>
+          <Icon name="gift" size={18} />
+          <Txt variant="smallStrong" style={{ flex: 1 }}>
+            {t('book.deal', { name: text(deal.title), amount: euro(deal.was - deal.price) })}
+          </Txt>
+        </View>
       ) : null}
 
       {places.length > 1 ? (
@@ -311,21 +307,22 @@ function Booking({ service, params }: { service: Service; params: Params }) {
               alignItems: 'center',
               gap: 14,
               paddingVertical: 14,
-              paddingHorizontal: 18,
-              borderRadius: 24,
-              backgroundColor: '#FFFFFF',
-              boxShadow: theme.shadow.card,
+              paddingHorizontal: 16,
+              borderRadius: theme.r,
+              backgroundColor: theme.c.field,
+              borderWidth: 1,
+              borderColor: theme.c.line,
             }}
           >
             <View style={{ flex: 1, gap: 2 }}>
-              <Txt variant="title" style={{ fontSize: 26, lineHeight: 28 }}>
+              <Txt variant="title" style={{ fontSize: 25, lineHeight: 31 }}>
                 {who.name}
               </Txt>
               <Txt variant="small" color={theme.c.muted} numberOfLines={1}>
                 {`${place.city} · ${text(categoryById(service.category).name)}`}
               </Txt>
             </View>
-            <Icon name="sparkle" size={20} color={colors.ink} strokeWidth={2} />
+            <Icon name="user" size={20} />
           </View>
         </View>
       ) : null}
@@ -351,10 +348,9 @@ function Booking({ service, params }: { service: Service; params: Params }) {
               const on = id === day;
               const month = dayShort(d).split(' ').pop();
               return (
-                <Squish
+                <Tap
                   key={id}
                   disabled={parts.length === 0}
-                  scaleTo={0.9}
                   onPress={() => {
                     setDay(id);
                     setPart(null);
@@ -366,23 +362,23 @@ function Booking({ service, params }: { service: Service; params: Params }) {
                     style={{
                       width: 62,
                       height: 100,
-                      borderRadius: 20,
+                      borderRadius: theme.r,
                       alignItems: 'center',
                       justifyContent: 'center',
                       gap: 1,
-                      backgroundColor: on ? colors.ink : '#FFFFFF',
-                      borderWidth: 1.5,
-                      borderColor: on ? colors.ink : theme.c.line,
-                      opacity: parts.length === 0 ? 0.38 : 1,
+                      backgroundColor: on ? theme.c.ink : parts.length === 0 ? 'transparent' : theme.c.field,
+                      borderWidth: 1,
+                      borderColor: on ? theme.c.ink : parts.length === 0 ? theme.c.line : theme.c.lineStrong,
+                      opacity: parts.length === 0 ? 0.5 : 1,
                     }}
                   >
-                    <Txt variant="caption" color={on ? 'rgba(255,255,255,0.8)' : theme.c.muted}>
+                    <Txt variant="caption" color={on ? theme.c.onInkSoft : theme.c.muted}>
                       {weekday(d)}
                     </Txt>
-                    <Txt variant="title" color={on ? '#FFFFFF' : theme.c.ink} style={{ fontSize: 30, lineHeight: 32 }}>
+                    <Txt variant="title" color={on ? theme.c.onInk : theme.c.ink} style={{ fontSize: 27, lineHeight: 33 }}>
                       {String(d.getDate())}
                     </Txt>
-                    <Txt variant="caption" color={on ? 'rgba(255,255,255,0.8)' : theme.c.muted} style={{ fontSize: 10 }}>
+                    <Txt variant="caption" color={on ? theme.c.onInkSoft : theme.c.muted} style={{ fontSize: 11, lineHeight: 14 }}>
                       {month}
                     </Txt>
                     {parts.length ? (
@@ -394,18 +390,18 @@ function Booking({ service, params }: { service: Service; params: Params }) {
                               width: 6,
                               height: 6,
                               borderRadius: 3,
-                              backgroundColor: parts.includes(p) ? (on ? '#FFFFFF' : theme.c.mint) : on ? 'rgba(255,255,255,0.3)' : theme.c.line,
+                              backgroundColor: parts.includes(p) ? (on ? theme.c.onInk : theme.c.ok) : on ? 'rgba(246, 240, 231, 0.3)' : theme.c.line,
                             }}
                           />
                         ))}
                       </View>
                     ) : (
-                      <Txt variant="caption" color={theme.c.muted} style={{ fontSize: 10, marginTop: 2 }}>
+                      <Txt variant="caption" color={theme.c.muted} style={{ fontSize: 11, lineHeight: 14, marginTop: 2 }}>
                         {closed ? t('book.closed') : t('book.full')}
                       </Txt>
                     )}
                   </View>
-                </Squish>
+                </Tap>
               );
             })}
           </ScrollView>
@@ -420,7 +416,7 @@ function Booking({ service, params }: { service: Service; params: Params }) {
       </View>
 
       {availability.open ? (
-        <PopIn key={`${location}-${day}`} style={{ gap: 12 }}>
+        <FadeIn key={`${location}-${day}`} style={{ gap: 12 }}>
           {label(t('book.part'))}
           {day ? (
             <View style={{ flexDirection: 'row', gap: 8 }}>
@@ -429,34 +425,33 @@ function Booking({ service, params }: { service: Service; params: Params }) {
                 const on = part === p;
                 const [from, to] = partHours(p);
                 return (
-                  <Squish
+                  <Tap
                     key={p}
                     disabled={!possible}
-                    scaleTo={0.92}
                     onPress={() => setPart(p)}
                     accessibilityRole="radio"
                     accessibilityState={{ checked: on, disabled: !possible }}
                     style={{
                       flex: 1,
-                      height: 72,
-                      borderRadius: 20,
+                      minHeight: 72,
+                      borderRadius: theme.r,
                       alignItems: 'center',
                       justifyContent: 'center',
                       gap: 2,
-                      backgroundColor: on ? theme.c.primary : '#FFFFFF',
-                      borderWidth: 1.5,
-                      borderColor: on ? theme.c.primary : theme.c.lineStrong,
-                      boxShadow: on ? theme.shadow.pop : undefined,
-                      opacity: possible ? 1 : 0.35,
+                      paddingHorizontal: 4,
+                      backgroundColor: on ? theme.c.ink : theme.c.field,
+                      borderWidth: 1,
+                      borderColor: on ? theme.c.ink : theme.c.lineStrong,
+                      opacity: possible ? 1 : 0.4,
                     }}
                   >
-                    <Txt variant="bodyStrong" color={on ? '#FFFFFF' : theme.c.ink} numberOfLines={1}>
+                    <Txt variant="bodyStrong" color={on ? theme.c.onInk : theme.c.ink} numberOfLines={1}>
                       {t(PART_KEY[p])}
                     </Txt>
-                    <Txt variant="caption" color={on ? 'rgba(255,255,255,0.85)' : theme.c.muted}>
+                    <Txt variant="caption" color={on ? theme.c.onInkSoft : theme.c.muted}>
                       {`‎${clock(from)}–${clock(to)}`}
                     </Txt>
-                  </Squish>
+                  </Tap>
                 );
               })}
             </View>
@@ -465,7 +460,7 @@ function Booking({ service, params }: { service: Service; params: Params }) {
               {t('book.pickDay')}
             </Txt>
           )}
-        </PopIn>
+        </FadeIn>
       ) : null}
 
       <View style={{ gap: 12 }}>
@@ -484,9 +479,8 @@ function Booking({ service, params }: { service: Service; params: Params }) {
       </View>
 
       {voucher ? (
-        <Squish
+        <Tap
           onPress={() => setUseVoucher((v) => !v)}
-          scaleTo={0.97}
           accessibilityRole="checkbox"
           accessibilityState={{ checked: useVoucher }}
           style={{
@@ -494,11 +488,11 @@ function Booking({ service, params }: { service: Service; params: Params }) {
             alignItems: 'center',
             gap: 12,
             padding: 16,
-            borderRadius: 22,
-            backgroundColor: useVoucher ? theme.c.mintSoft : theme.c.chalk,
+            borderRadius: theme.r,
+            backgroundColor: theme.c.sand,
           }}
         >
-          <Icon name="gift" size={22} color={useVoucher ? theme.c.mint : theme.c.ink} />
+          <Icon name="gift" size={22} />
           <View style={{ flex: 1 }}>
             <Txt variant="bodyStrong">{t('book.voucher')}</Txt>
             <Txt variant="small" color={theme.c.inkSoft}>
@@ -507,19 +501,19 @@ function Booking({ service, params }: { service: Service; params: Params }) {
           </View>
           <View
             style={{
-              width: 26,
-              height: 26,
-              borderRadius: 9,
-              borderWidth: 2,
-              borderColor: useVoucher ? theme.c.mint : theme.c.lineStrong,
-              backgroundColor: useVoucher ? theme.c.mint : '#FFFFFF',
+              width: 24,
+              height: 24,
+              borderRadius: theme.r,
+              borderWidth: 1,
+              borderColor: useVoucher ? theme.c.ink : theme.c.taupe,
+              backgroundColor: useVoucher ? theme.c.ink : theme.c.field,
               alignItems: 'center',
               justifyContent: 'center',
             }}
           >
-            {useVoucher ? <Icon name="check" size={16} color="#FFFFFF" strokeWidth={2.6} /> : null}
+            {useVoucher ? <Icon name="check" size={15} color={theme.c.onInk} strokeWidth={2} /> : null}
           </View>
-        </Squish>
+        </Tap>
       ) : null}
 
       <Field
@@ -536,7 +530,7 @@ function Booking({ service, params }: { service: Service; params: Params }) {
         {me ? (
           <SignedInAs me={me} />
         ) : (
-          <View style={{ padding: 18, borderRadius: theme.r.card, backgroundColor: '#FFFFFF', boxShadow: theme.shadow.card }}>
+          <View style={{ padding: 20, borderRadius: theme.r, backgroundColor: theme.c.sand }}>
             <SignIn intro={t('book.signIn')} />
           </View>
         )}

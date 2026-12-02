@@ -9,7 +9,7 @@ import { useTheme } from '@/theme';
 import { Button } from './Button';
 import { Field, Notice } from './Field';
 import { Icon } from './Icon';
-import { Squish } from './Motion';
+import { Tap } from './Motion';
 import { useToast } from './Toast';
 import { Txt } from './Txt';
 
@@ -114,7 +114,7 @@ export function SignIn({ intro, onDone }: { intro?: string; onDone?: (me: Me) =>
             {t('account.codeExplain')}
           </Txt>
           <Notice error={error} />
-          <Button label={t('account.sendCode')} icon="sparkle" disabled={busy} onPress={sendCode} />
+          <Button label={t('account.sendCode')} kind="ink" disabled={busy} onPress={sendCode} />
         </>
       ) : null}
 
@@ -144,27 +144,24 @@ export function SignIn({ intro, onDone }: { intro?: string; onDone?: (me: Me) =>
             </Txt>
           ) : null}
           <Notice error={error} />
-          <Button label={t('account.signIn')} disabled={busy} onPress={() => check()} />
-          <Squish
+          <Button label={t('account.signIn')} kind="ink" disabled={busy} onPress={() => check()} />
+          <Tap
             onPress={() => {
               setError(null);
               setStep('email');
             }}
-            scaleTo={0.94}
-            style={{ alignSelf: 'center', paddingVertical: 6, paddingHorizontal: 10 }}
+            style={{ alignSelf: 'center', minHeight: 44, justifyContent: 'center', paddingHorizontal: 10 }}
           >
-            <Txt variant="smallStrong" style={{ textDecorationLine: 'underline' }}>
+            <Txt variant="smallStrong" style={{ fontSize: 14, textDecorationLine: 'underline' }}>
               {t('account.otherEmail')}
             </Txt>
-          </Squish>
+          </Tap>
         </>
       ) : null}
 
       {step === 'name' ? (
         <>
-          <Txt variant="title" style={{ fontSize: 26, lineHeight: 28 }}>
-            {t('account.welcome')}
-          </Txt>
+          <Txt variant="title">{t('account.welcome')}</Txt>
           <Field label={t('account.name')} value={name} onChangeText={setName} autoComplete="name" autoFocus onSubmitEditing={saveName} />
           <Field
             label={t('account.phone')}
@@ -177,20 +174,20 @@ export function SignIn({ intro, onDone }: { intro?: string; onDone?: (me: Me) =>
             ltr
           />
           <Notice error={error} />
-          <Button label={t('account.save')} icon="check" disabled={busy} onPress={saveName} />
+          <Button label={t('account.save')} kind="ink" disabled={busy} onPress={saveName} />
         </>
       ) : null}
     </View>
   );
 }
 
-/** Who is signed in, on a soft card: the name, e-mail and phone, and "Niet jij?" to sign out. */
+/** Who is signed in, on a sand card: the name, e-mail and phone, and "Niet jij?" to sign out. */
 export function SignedInAs({ me }: { me: Me }) {
   const theme = useTheme();
   const { t } = useI18n();
   const { signOut } = useAccount();
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 22, backgroundColor: theme.c.chalk }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: theme.r, backgroundColor: theme.c.sand }}>
       <Initial me={me} size={42} />
       <View style={{ flex: 1, gap: 2 }}>
         <Txt variant="bodyStrong" numberOfLines={1}>
@@ -200,16 +197,16 @@ export function SignedInAs({ me }: { me: Me }) {
           {[me.email, me.phone].filter(Boolean).join(' · ')}
         </Txt>
       </View>
-      <Squish onPress={() => void signOut()} scaleTo={0.92} style={{ paddingVertical: 6, paddingHorizontal: 4 }}>
-        <Txt variant="smallStrong" style={{ textDecorationLine: 'underline' }}>
+      <Tap onPress={() => void signOut()} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 }}>
+        <Txt variant="smallStrong" style={{ fontSize: 14, textDecorationLine: 'underline' }}>
           {t('account.notYou')}
         </Txt>
-      </Squish>
+      </Tap>
     </View>
   );
 }
 
-/** The client's first letter on a cherry tile, tilted a little; a person icon when nobody is signed in. */
+/** The client's first letter in the serif on an espresso square; a person icon on sand when nobody is signed in. */
 export function Initial({ me, size = 44 }: { me: Me | null; size?: number }) {
   const theme = useTheme();
   const letter = (firstName(me) || me?.email || '').charAt(0).toLocaleUpperCase();
@@ -218,14 +215,14 @@ export function Initial({ me, size = 44 }: { me: Me | null; size?: number }) {
       style={{
         width: size,
         height: size,
-        borderRadius: size * 0.36,
-        backgroundColor: me ? theme.c.primary : theme.c.chalk,
+        borderRadius: theme.r,
+        backgroundColor: me ? theme.c.ink : theme.c.sand,
         alignItems: 'center',
         justifyContent: 'center',
       }}
     >
       {letter ? (
-        <Txt variant="title" color="#FFFFFF" style={{ fontSize: size * 0.55, lineHeight: size * 0.64 }}>
+        <Txt variant="title" color={theme.c.onInk} style={{ fontSize: size * 0.5, lineHeight: size * 0.66 }}>
           {letter}
         </Txt>
       ) : (
@@ -255,11 +252,12 @@ export function AccountActions() {
         }}
       />
       {asking ? (
-        <View style={{ padding: 16, borderRadius: 22, backgroundColor: theme.c.blush, gap: 12 }}>
+        <View style={{ padding: 16, borderRadius: theme.r, backgroundColor: theme.c.sand, gap: 12 }}>
           <Txt variant="bodyStrong">{t('account.deleteAsk')}</Txt>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             <Button
               label={t('account.deleteYes')}
+              kind="ink"
               size="sm"
               disabled={busy}
               onPress={async () => {
@@ -274,16 +272,16 @@ export function AccountActions() {
                 }
               }}
             />
-            <Button label={t('me.cancelNo')} size="sm" kind="white" onPress={() => setAsking(false)} />
+            <Button label={t('me.cancelNo')} size="sm" kind="outline" onPress={() => setAsking(false)} />
           </View>
           <Notice error={error} />
         </View>
       ) : (
-        <Squish onPress={() => setAsking(true)} scaleTo={0.95} style={{ alignSelf: 'center', paddingVertical: 8, paddingHorizontal: 12 }}>
+        <Tap onPress={() => setAsking(true)} style={{ alignSelf: 'center', minHeight: 44, justifyContent: 'center', paddingHorizontal: 12 }}>
           <Txt variant="small" color={theme.c.muted} style={{ textDecorationLine: 'underline' }}>
             {t('account.delete')}
           </Txt>
-        </Squish>
+        </Tap>
       )}
     </View>
   );

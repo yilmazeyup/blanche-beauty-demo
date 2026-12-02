@@ -3,62 +3,67 @@ import { View } from 'react-native';
 
 import type { Service } from '@/data';
 import { useI18n } from '@/i18n';
-import { categoryColors, useTheme } from '@/theme';
+import { useTheme } from '@/theme';
 
 import { Icon } from './Icon';
-import { Squish } from './Motion';
+import { Tap } from './Motion';
 import { Photo } from './Photo';
-import { Sticker } from './Sticker';
+import { Tag } from './Tag';
 import { Txt } from './Txt';
 
-/** One line of the menu: a photo, the name and what it is, time and price, and a quick-book button. */
+/**
+ * One line of the menu, as a row of the website's price list: a photo, the name in the serif, what it is, the price and
+ * the time, and on the side a bordeaux-lined button that books it. A hairline under each row.
+ */
 export function ServiceRow({ service }: { service: Service }) {
   const theme = useTheme();
   const { t, text, euro } = useI18n();
-  const colors = categoryColors(service.category);
   return (
-    <View>
-      <Squish
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: 1, borderBottomColor: theme.c.line }}>
+      <Tap
         onPress={() => router.push({ pathname: '/behandeling/[id]', params: { id: service.id } })}
-        scaleTo={0.97}
         accessibilityLabel={text(service.name)}
-        style={{ flexDirection: 'row', gap: 14, padding: 10, paddingEnd: 60, borderRadius: 24, backgroundColor: '#FFFFFF', boxShadow: theme.shadow.card }}
+        style={{ flex: 1, flexDirection: 'row', gap: 14, paddingVertical: 16 }}
       >
-        <Photo photo={service.photo} style={{ width: 86, height: 104, borderRadius: 18 }}>
+        <Photo photo={service.photo} style={{ width: 72, height: 90 }} />
+        <View style={{ flex: 1, gap: 4 }}>
           {service.popular || service.fresh ? (
-            <View style={{ position: 'absolute', bottom: 6, start: 6 }}>
-              <Sticker label={service.fresh ? t('common.new') : t('common.popular')} bg={service.fresh ? theme.c.honeySoft : colors.soft} angle={-6} still />
-            </View>
+            <Tag label={service.fresh ? t('common.new') : t('common.popular')} caps outline color={theme.c.muted} style={{ marginBottom: 2 }} />
           ) : null}
-        </Photo>
-        <View style={{ flex: 1, gap: 4, paddingVertical: 4 }}>
           <Txt variant="heading" numberOfLines={2}>
             {text(service.name)}
           </Txt>
-          <Txt variant="small" color={theme.c.muted} numberOfLines={2}>
+          <Txt variant="small" color={theme.c.inkSoft} numberOfLines={2}>
             {text(service.short)}
           </Txt>
-          <View style={{ flex: 1 }} />
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <Txt variant="price" style={{ fontSize: 24, lineHeight: 26 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10, marginTop: 2 }}>
+            <Txt variant="bodyStrong" style={{ fontVariant: ['tabular-nums', 'lining-nums'] }}>
               {euro(service.price)}
             </Txt>
-            <Txt variant="caption" color={theme.c.muted}>
+            <Txt variant="small" color={theme.c.muted}>
               {t('common.minutes', { n: service.minutes })}
             </Txt>
           </View>
         </View>
-      </Squish>
-      <Squish
+      </Tap>
+      <Tap
         onPress={() => router.push({ pathname: '/afspraak/[serviceId]', params: { serviceId: service.id } })}
-        scaleTo={0.85}
         accessibilityLabel={t('service.book', { name: text(service.name) })}
-        style={{ position: 'absolute', end: 10, bottom: 10 }}
       >
-        <View style={{ width: 40, height: 40, borderRadius: 14, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center' }}>
-          <Icon name="plus" size={20} color="#FFFFFF" strokeWidth={2.4} />
+        <View
+          style={{
+            width: 44,
+            height: 44,
+            borderRadius: theme.r,
+            borderWidth: 1,
+            borderColor: theme.c.book,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <Icon name="plus" size={20} color={theme.c.book} />
         </View>
-      </Squish>
+      </Tap>
     </View>
   );
 }

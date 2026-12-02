@@ -8,20 +8,21 @@ export type Variant = 'mega' | 'display' | 'title' | 'price' | 'heading' | 'body
 
 type Spec = { font: keyof Fonts; size: number; line: number; tracking?: number; upper?: boolean; arabicSize?: number };
 
-// Big lines are set in Instrument Serif, the narrow serif of BEAUTY in the logo; everything you read or tap in Bricolage Grotesque.
+// As on the website: titles, names and prices in Noto Serif Display (never smaller than 20), everything you read or tap in
+// Instrument Sans, body text at 16 or more. Labels and buttons are small capitals with a little air between the letters.
 const SPECS: Record<Variant, Spec> = {
-  mega: { font: 'display', size: 60, line: 58, tracking: -1.2, arabicSize: 44 },
-  display: { font: 'display', size: 44, line: 44, tracking: -0.8, arabicSize: 34 },
-  title: { font: 'display', size: 30, line: 32, tracking: -0.4, arabicSize: 26 },
-  price: { font: 'display', size: 26, line: 28, tracking: -0.2 },
-  heading: { font: 'strong', size: 17, line: 22, tracking: -0.2 },
-  body: { font: 'body', size: 15, line: 22 },
-  bodyStrong: { font: 'strong', size: 15, line: 22 },
-  small: { font: 'body', size: 13, line: 18 },
-  smallStrong: { font: 'strong', size: 13, line: 18 },
-  caption: { font: 'medium', size: 11, line: 14 },
-  tag: { font: 'heavy', size: 10.5, line: 13, tracking: 0.9, upper: true },
-  button: { font: 'heavy', size: 15, line: 20, tracking: 0.1 },
+  mega: { font: 'display', size: 44, line: 50, tracking: -0.6, arabicSize: 36 },
+  display: { font: 'display', size: 36, line: 42, tracking: -0.4, arabicSize: 30 },
+  title: { font: 'display', size: 27, line: 33, tracking: -0.2, arabicSize: 24 },
+  price: { font: 'display', size: 25, line: 30 },
+  heading: { font: 'display', size: 21, line: 27, arabicSize: 20 },
+  body: { font: 'body', size: 16, line: 24 },
+  bodyStrong: { font: 'strong', size: 16, line: 24 },
+  small: { font: 'body', size: 15, line: 22 },
+  smallStrong: { font: 'strong', size: 15, line: 22 },
+  caption: { font: 'medium', size: 13, line: 18 },
+  tag: { font: 'strong', size: 11.5, line: 15, tracking: 1.8, upper: true, arabicSize: 13 },
+  button: { font: 'strong', size: 13, line: 18, tracking: 1.5, upper: true, arabicSize: 15 },
 };
 
 type Props = Omit<TextProps, 'children'> & {
@@ -34,8 +35,8 @@ type Props = Omit<TextProps, 'children'> & {
 };
 
 /**
- * Text in Blanche's type. Strings may mark accents with *asterisks*, set in Instrument Serif italic
- * (bold Amiri in Arabic). Arabic never gets letter-spacing or capitals, which would break joining.
+ * Text in Blanche's type. Strings may mark one accent word with *asterisks*, set in the serif's italic (bold Amiri in
+ * Arabic, which has no italic). Arabic never gets letter-spacing or capitals, which would break joining.
  */
 export function Txt({ variant = 'body', color, align, accentColor, style, children, ...rest }: Props) {
   const theme = useTheme();
@@ -55,13 +56,13 @@ export function Txt({ variant = 'body', color, align, accentColor, style, childr
   const arabicLine: TextStyle | null = override ? { lineHeight: Math.round(override * 1.3) } : null;
 
   if (typeof children === 'string' && children.includes('*')) {
-    // Italic serif inside a sans line runs small, so there it is set a little larger.
+    // The serif's italic inside a sans line runs a little small, so there it is set a touch larger.
     const sans = spec.font !== 'display' && spec.font !== 'italic';
     const size = StyleSheet.flatten(style)?.fontSize ?? base.fontSize ?? spec.size;
     const accent: TextStyle = {
       fontFamily: theme.f.italic,
-      color: accentColor ?? (theme.arabic ? theme.c.primary : undefined),
-      ...(sans && !theme.arabic ? { fontSize: Math.round(size * 1.25), letterSpacing: 0 } : null),
+      color: accentColor,
+      ...(sans && !theme.arabic ? { fontSize: Math.round(size * 1.12), letterSpacing: 0, textTransform: 'none' } : null),
     };
     return (
       <Text style={[base, style, arabicLine]} {...rest}>

@@ -7,10 +7,10 @@ import { AddOnChips } from '@/components/AddOnChips';
 import { Button, IconButton } from '@/components/Button';
 import { Icon } from '@/components/Icon';
 import { LookCard } from '@/components/LookCard';
-import { Squish } from '@/components/Motion';
+import { Tap } from '@/components/Motion';
 import { Photo } from '@/components/Photo';
 import { Footer, Rail, Screen, Section } from '@/components/Screen';
-import { Sticker, Tag } from '@/components/Sticker';
+import { Tag } from '@/components/Tag';
 import { Txt } from '@/components/Txt';
 import {
   addOnById,
@@ -30,7 +30,7 @@ import {
 import { useI18n } from '@/i18n';
 import { useLayout } from '@/layout';
 import { specialistsAt } from '@/state/huidly';
-import { categoryColors, useTheme } from '@/theme';
+import { useTheme } from '@/theme';
 
 export default function ServiceScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -44,7 +44,6 @@ function Detail({ service }: { service: Service }) {
   const { height } = useWindowDimensions();
   const { wide } = useLayout();
   const { t, text, euro } = useI18n();
-  const colors = categoryColors(service.category);
   const category = categoryById(service.category);
   const [extras, setExtras] = useState<AddOnId[]>([]);
   const extra = extras.reduce((sum, id) => sum + addOnById(id).price, 0);
@@ -72,7 +71,7 @@ function Detail({ service }: { service: Service }) {
           <Txt variant="caption" color={theme.c.muted}>
             {extras.length ? t('service.withExtras', { n: extras.length }) : t('common.minutes', { n: service.minutes })}
           </Txt>
-          <Txt variant="price" style={{ fontSize: 30, lineHeight: 32 }}>
+          <Txt variant="price" style={{ fontSize: 28, lineHeight: 34 }}>
             {euro(service.price + extra)}
           </Txt>
         </View>
@@ -97,42 +96,36 @@ function Detail({ service }: { service: Service }) {
         )
       }
     >
-      <View style={{ paddingHorizontal: wide ? 0 : 0 }}>
-        <Photo photo={service.photo} style={{ height: hero, borderBottomLeftRadius: 38, borderBottomRightRadius: 38, borderRadius: wide ? 32 : undefined }}>
-          <View style={{ position: 'absolute', bottom: 22, start: 20 }}>
-            <Sticker
-              label={text(category.name)}
-              bg={colors.soft}
-              angle={-5}
-              big
-              icon={service.category === 'nails' ? 'polish' : service.category === 'lashes' ? 'lash' : 'brow'}
-            />
-          </View>
-        </Photo>
-      </View>
+      <Photo photo={service.photo} style={{ height: hero }} />
 
       <View style={{ paddingHorizontal: 20, gap: 14 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <Icon name={service.category === 'nails' ? 'polish' : service.category === 'lashes' ? 'lash' : 'brow'} size={15} color={theme.c.muted} />
+          <Txt variant="tag" color={theme.c.muted}>
+            {text(category.name)}
+          </Txt>
+        </View>
         <Txt variant="display">{text(service.name)}</Txt>
-        <Txt variant="body" color={theme.c.inkSoft} style={{ fontSize: 16, lineHeight: 24 }}>
+        <Txt variant="body" color={theme.c.inkSoft} style={{ fontSize: 17, lineHeight: 26 }}>
           {text(service.short)}
         </Txt>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 2 }}>
           <Tag label={t('common.minutes', { n: service.minutes })} icon="clock" />
-          {text(service.lasts) === '—' ? null : (
-            <Tag label={t('service.lasts', { time: text(service.lasts) })} icon="sparkle" bg={colors.soft} color={colors.ink} />
-          )}
+          {text(service.lasts) === '—' ? null : <Tag label={t('service.lasts', { time: text(service.lasts) })} icon="sparkle" />}
           {service.refill ? <Tag label={t('service.refillAfter', { days: service.refill.days })} icon="refresh" /> : null}
         </View>
       </View>
 
-      <View style={{ paddingHorizontal: 20, gap: 14 }}>
-        <Txt variant="title">{t('service.steps')}</Txt>
+      <View style={{ paddingHorizontal: 20, gap: 4 }}>
+        <Txt variant="title" style={{ marginBottom: 10 }}>
+          {t('service.steps')}
+        </Txt>
         {STEPS[service.category].map((step, i) => (
-          <View key={i} style={{ flexDirection: 'row', gap: 14, alignItems: 'flex-start' }}>
-            <Txt variant="display" color={colors.ink} style={{ width: 52, fontSize: 40, lineHeight: 40 }}>
+          <View key={i} style={{ flexDirection: 'row', gap: 16, alignItems: 'flex-start', paddingTop: 12, paddingBottom: 10, borderTopWidth: 1, borderTopColor: i ? theme.c.line : theme.c.ink }}>
+            <Txt variant="title" color={theme.c.muted} style={{ width: 40, fontFamily: theme.f.italic }}>
               {`0${i + 1}`}
             </Txt>
-            <Txt variant="body" style={{ flex: 1, paddingTop: 6 }}>
+            <Txt variant="body" color={theme.c.inkSoft} style={{ flex: 1, paddingTop: 4 }}>
               {text(step)}
             </Txt>
           </View>
@@ -149,32 +142,21 @@ function Detail({ service }: { service: Service }) {
       {team.length ? (
         <View style={{ paddingHorizontal: 20 }}>
           <Section title={t('service.team')} sub={t('service.teamSubReal')}>
-            <View style={{ gap: 10 }}>
+            <View style={{ borderTopWidth: 1, borderTopColor: theme.c.ink }}>
               {team.map((s) => (
-                <Squish key={`${s.id}-${s.place.id}`} onPress={() => book(s.place.id, s.id)} scaleTo={0.97} accessibilityLabel={`${s.name} · ${s.place.city}`}>
-                  <View
-                    style={{
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      gap: 14,
-                      paddingVertical: 14,
-                      paddingHorizontal: 18,
-                      borderRadius: 24,
-                      backgroundColor: '#FFFFFF',
-                      boxShadow: theme.shadow.card,
-                    }}
-                  >
+                <Tap key={`${s.id}-${s.place.id}`} onPress={() => book(s.place.id, s.id)} accessibilityLabel={`${s.name} · ${s.place.city}`}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 16, borderBottomWidth: 1, borderBottomColor: theme.c.line }}>
                     <View style={{ flex: 1, gap: 2 }}>
-                      <Txt variant="title" style={{ fontSize: 26, lineHeight: 28 }}>
+                      <Txt variant="title" style={{ fontSize: 25, lineHeight: 31 }}>
                         {s.name}
                       </Txt>
                       <Txt variant="small" color={theme.c.muted} numberOfLines={1}>
                         {team.some((x) => x.place.id !== s.place.id) ? `${craftsOf(s.categories)} · ${s.place.city}` : craftsOf(s.categories)}
                       </Txt>
                     </View>
-                    <Icon name="chevron" size={18} color={theme.c.muted} />
+                    <Icon name="arrow" size={16} color={theme.c.ink} />
                   </View>
-                </Squish>
+                </Tap>
               ))}
             </View>
           </Section>
@@ -185,20 +167,20 @@ function Detail({ service }: { service: Service }) {
         <View style={{ paddingHorizontal: 20 }}>
           <Section title={t('service.looks')}>
             <Rail gap={14} wrap={false}>
-              {looks.map((look, i) => (
-                <LookCard key={look.id} look={look} tilt={i % 2 ? 1.5 : -1.5} width={156} />
+              {looks.map((look) => (
+                <LookCard key={look.id} look={look} width={156} />
               ))}
             </Rail>
           </Section>
         </View>
       ) : null}
 
-      <View style={{ marginHorizontal: 20, padding: 20, borderRadius: theme.r.card, backgroundColor: colors.soft, gap: 12 }}>
+      <View style={{ marginHorizontal: 20, padding: 22, borderRadius: theme.r, backgroundColor: theme.c.sand, gap: 12 }}>
         <Txt variant="title">{t('service.aftercare')}</Txt>
         {AFTERCARE[service.category].map((tip, i) => (
-          <View key={i} style={{ flexDirection: 'row', gap: 10 }}>
-            <Icon name="check" size={18} color={colors.ink} strokeWidth={2.4} />
-            <Txt variant="body" style={{ flex: 1 }}>
+          <View key={i} style={{ flexDirection: 'row', gap: 12 }}>
+            <Icon name="check" size={18} color={theme.c.ink} />
+            <Txt variant="body" color={theme.c.inkSoft} style={{ flex: 1 }}>
               {text(tip)}
             </Txt>
           </View>
@@ -206,22 +188,26 @@ function Detail({ service }: { service: Service }) {
         {products.length ? (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 }}>
             {products.map((p) => (
-              <Squish key={p.id} onPress={() => router.push({ pathname: '/product/[id]', params: { id: p.id } })} scaleTo={0.94}>
+              <Tap key={p.id} onPress={() => router.push({ pathname: '/product/[id]', params: { id: p.id } })}>
                 <View
                   style={{
                     flexDirection: 'row',
                     alignItems: 'center',
-                    gap: 8,
+                    gap: 10,
                     padding: 6,
                     paddingEnd: 14,
-                    borderRadius: theme.r.pill,
-                    backgroundColor: '#FFFFFF',
+                    borderRadius: theme.r,
+                    backgroundColor: theme.c.field,
+                    borderWidth: 1,
+                    borderColor: theme.c.line,
                   }}
                 >
-                  <Photo photo={p.photo} style={{ width: 32, height: 32, borderRadius: 12 }} />
-                  <Txt variant="smallStrong">{text(p.name)}</Txt>
+                  <Photo photo={p.photo} style={{ width: 34, height: 34 }} />
+                  <Txt variant="smallStrong" style={{ fontSize: 14 }}>
+                    {text(p.name)}
+                  </Txt>
                 </View>
-              </Squish>
+              </Tap>
             ))}
           </View>
         ) : null}

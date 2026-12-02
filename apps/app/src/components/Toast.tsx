@@ -5,12 +5,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@/theme';
 
 import { Icon } from './Icon';
-import { nativeDriver } from './Motion';
+import { EASE, nativeDriver } from './Motion';
 import { Txt } from './Txt';
 
 const ToastContext = createContext<(message: string) => void>(() => {});
 
-/** Short confirmations drop in from the top as an ink pill with a spark, and bounce away after a moment. */
+/** Short confirmations fade in at the top as an espresso bar with a tick, and fade away after a moment. */
 export function ToastProvider({ children }: PropsWithChildren) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
@@ -23,7 +23,7 @@ export function ToastProvider({ children }: PropsWithChildren) {
       if (timer.current) clearTimeout(timer.current);
       setMessage(text);
       drop.setValue(0);
-      Animated.spring(drop, { toValue: 1, stiffness: 260, damping: 16, useNativeDriver: nativeDriver }).start();
+      Animated.timing(drop, { toValue: 1, duration: 220, easing: EASE, useNativeDriver: nativeDriver }).start();
       timer.current = setTimeout(() => {
         Animated.timing(drop, { toValue: 0, duration: 220, useNativeDriver: nativeDriver }).start(({ finished }) => {
           if (finished) setMessage(null);
@@ -40,26 +40,22 @@ export function ToastProvider({ children }: PropsWithChildren) {
         <Animated.View
           style={{
             opacity: drop,
-            transform: [
-              { translateY: drop.interpolate({ inputRange: [0, 1], outputRange: [-30, 0] }) },
-              { scale: drop.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1] }) },
-            ],
+            transform: [{ translateY: drop.interpolate({ inputRange: [0, 1], outputRange: [-8, 0] }) }],
             maxWidth: 460,
             flexDirection: 'row',
             alignItems: 'center',
             gap: 10,
             backgroundColor: message ? theme.c.ink : 'transparent',
-            borderRadius: theme.r.pill,
+            borderRadius: theme.r,
             paddingStart: 14,
             paddingEnd: 18,
-            paddingVertical: message ? 12 : 0,
-            boxShadow: message ? theme.shadow.lift : undefined,
+            paddingVertical: message ? 13 : 0,
           }}
         >
           {message ? (
             <>
-              <Icon name="sparkle" size={17} color={theme.c.bubble} strokeWidth={2} />
-              <Txt variant="smallStrong" color="#FFFFFF" style={{ flexShrink: 1 }}>
+              <Icon name="check" size={17} color={theme.c.onInk} />
+              <Txt variant="smallStrong" color={theme.c.onInk} style={{ flexShrink: 1 }}>
                 {message}
               </Txt>
             </>

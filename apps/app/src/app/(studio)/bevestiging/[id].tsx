@@ -4,14 +4,13 @@ import { Linking, Share, View } from 'react-native';
 
 import { dayOf, PART_KEY, studioDay, studioTime, type DayPart, type RemoteAppointment } from '@/api';
 import { Button } from '@/components/Button';
-import { Confetti } from '@/components/Confetti';
 import { Icon, type IconName } from '@/components/Icon';
-import { PopIn, Squish } from '@/components/Motion';
+import { FadeIn, Tap } from '@/components/Motion';
 import { Photo } from '@/components/Photo';
 import { QrCode } from '@/components/QrCode';
 import { Screen } from '@/components/Screen';
 import { SignIn } from '@/components/SignIn';
-import { Tag } from '@/components/Sticker';
+import { Tag } from '@/components/Tag';
 import { Txt } from '@/components/Txt';
 import { isServiceId, MEMBER, placeOf, serviceById, STUDIO, type Service } from '@/data';
 import { useI18n } from '@/i18n';
@@ -20,7 +19,7 @@ import { firstName } from '@/state/account';
 import { whoGives } from '@/state/huidly';
 import { useMine } from '@/state/remote';
 import { pointsFor } from '@/studio';
-import { categoryColors, useTheme } from '@/theme';
+import { useTheme } from '@/theme';
 
 /** `service`, `location`, `date`, `part`, `price` and the chosen `specialist` come along from the booking screen, right after sending. */
 type Params = { id: string; service?: string; location?: string; date?: string; part?: string; price?: string; specialist?: string };
@@ -75,7 +74,7 @@ export default function ConfirmationScreen() {
     return (
       <Screen gap={22}>
         <Txt variant="display">{t('confirm.signIn')}</Txt>
-        <View style={{ padding: 18, borderRadius: theme.r.card, backgroundColor: '#FFFFFF', boxShadow: theme.shadow.card }}>
+        <View style={{ padding: 20, borderRadius: theme.r, backgroundColor: theme.c.sand }}>
           <SignIn />
         </View>
       </Screen>
@@ -96,7 +95,6 @@ export default function ConfirmationScreen() {
 
   // The app's own name for it: the brows-and-lashes deal stays the deal, not the brow lamination Huidly books.
   const service = asked && huidlyTreatment(asked) === appointment.treatment ? asked : serviceOf(appointment.treatment);
-  const fresh = !!params.service;
   return (
     <View style={{ flex: 1 }}>
       {appointment.status === 'confirmed' ? (
@@ -106,7 +104,6 @@ export default function ConfirmationScreen() {
       ) : (
         <Requested appointment={appointment} service={service} params={params} />
       )}
-      {fresh && appointment.status !== 'cancelled' ? <Confetti /> : null}
     </View>
   );
 }
@@ -116,21 +113,17 @@ function useWho(a: RemoteAppointment, service: Service | undefined) {
   return whoGives(a, service?.category)?.name;
 }
 
+/** The appointment as a plain card: the photo, the treatment in the serif under it, what and when on sand, and a foot. */
 function Card({ service, title, children, foot }: { service: Service | undefined; title: string; children: ReactNode; foot: ReactNode }) {
   const theme = useTheme();
-  const colors = categoryColors(service?.category ?? 'nails');
   return (
-    <View style={{ borderRadius: 30, overflow: 'hidden', backgroundColor: '#FFFFFF', boxShadow: theme.shadow.lift }}>
-      <Photo photo={service?.photo ?? 'polish-wall'} style={{ height: 150 }} scrim>
-        <View style={{ position: 'absolute', start: 18, bottom: 14, end: 18 }}>
-          <Txt variant="title" color="#FFFFFF">
-            {title}
-          </Txt>
-        </View>
-      </Photo>
-      <View style={{ padding: 18, gap: 14, backgroundColor: colors.soft }}>{children}</View>
-      <View style={{ borderTopWidth: 2, borderStyle: 'dashed', borderColor: theme.c.lineStrong }} />
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16, padding: 18 }}>{foot}</View>
+    <View style={{ borderRadius: theme.r, overflow: 'hidden', backgroundColor: theme.c.field, borderWidth: 1, borderColor: theme.c.line }}>
+      <Photo photo={service?.photo ?? 'polish-wall'} style={{ height: 160 }} />
+      <View style={{ padding: 18, gap: 14, backgroundColor: theme.c.sand }}>
+        <Txt variant="title">{title}</Txt>
+        {children}
+      </View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16, padding: 18, borderTopWidth: 1, borderTopColor: theme.c.line }}>{foot}</View>
     </View>
   );
 }
@@ -140,14 +133,14 @@ function Actions({ items }: { items: { icon: IconName; label: string; onPress: (
   return (
     <View style={{ flexDirection: 'row', gap: 8 }}>
       {items.map((item) => (
-        <Squish key={item.label} onPress={item.onPress} scaleTo={0.92} style={{ flex: 1 }} accessibilityLabel={item.label}>
-          <View style={{ alignItems: 'center', gap: 8, paddingVertical: 14, borderRadius: 20, backgroundColor: theme.c.chalk }}>
-            <Icon name={item.icon} size={22} />
+        <Tap key={item.label} onPress={item.onPress} style={{ flex: 1 }} accessibilityLabel={item.label}>
+          <View style={{ alignItems: 'center', gap: 8, paddingVertical: 14, paddingHorizontal: 4, borderRadius: theme.r, borderWidth: 1, borderColor: theme.c.line }}>
+            <Icon name={item.icon} size={21} />
             <Txt variant="caption" align="center" numberOfLines={1}>
               {item.label}
             </Txt>
           </View>
-        </Squish>
+        </Tap>
       ))}
     </View>
   );
@@ -158,13 +151,13 @@ function StudioMessage({ message }: { message?: string | null }) {
   const { t } = useI18n();
   if (!message) return null;
   return (
-    <View style={{ flexDirection: 'row', gap: 12, padding: 16, borderRadius: 22, backgroundColor: theme.c.chalk }}>
+    <View style={{ flexDirection: 'row', gap: 12, padding: 16, borderRadius: theme.r, backgroundColor: theme.c.sand }}>
       <Icon name="chat" size={20} />
       <View style={{ flex: 1, gap: 2 }}>
         <Txt variant="tag" color={theme.c.muted}>
           {t('confirm.studio')}
         </Txt>
-        <Txt variant="body">{`“${message}”`}</Txt>
+        <Txt variant="body" style={{ fontStyle: 'italic' }}>{`“${message}”`}</Txt>
       </View>
     </View>
   );
@@ -179,16 +172,15 @@ const priceOf = (service: Service | undefined, params: Params) => {
 function Requested({ appointment: a, service, params }: { appointment: RemoteAppointment; service: Service | undefined; params: Params }) {
   const theme = useTheme();
   const { t, text, huidlyText, euro, dayLong } = useI18n();
-  const colors = categoryColors(service?.category ?? 'nails');
   const who = useWho(a, service);
   // An old request may name a place the studio no longer has: then no place rather than the wrong one.
   const place = placeOf(a.location);
   const price = priceOf(service, params);
   return (
     <Screen gap={24} enter={false}>
-      <PopIn delay={80}>
+      <FadeIn delay={80}>
         <View style={{ alignItems: 'center', gap: 10, paddingTop: 10 }}>
-          <Tag label={t('confirm.requestTag')} bg={theme.c.mintSoft} color={theme.c.mint} icon="check" style={{ alignSelf: 'center' }} />
+          <Tag label={t('confirm.requestTag')} caps bg={theme.c.okSoft} color={theme.c.ok} icon="check" style={{ alignSelf: 'center' }} />
           <Txt variant="mega" align="center">
             {t('confirm.requestTitle')}
           </Txt>
@@ -196,16 +188,16 @@ function Requested({ appointment: a, service, params }: { appointment: RemoteApp
             {t('confirm.requestBody')}
           </Txt>
         </View>
-      </PopIn>
+      </FadeIn>
 
-      <PopIn delay={240} tilt={-3} from={0.85}>
+      <FadeIn delay={200}>
         <Card
           service={service}
           title={service ? text(service.name) : huidlyText(a.treatmentName, a.treatment)}
           foot={
             <>
-              <View style={{ width: 84, height: 84, borderRadius: 22, backgroundColor: theme.c.chalk, alignItems: 'center', justifyContent: 'center' }}>
-                <Icon name="clock" size={34} color={colors.ink} strokeWidth={1.8} />
+              <View style={{ width: 84, height: 84, borderRadius: theme.r, backgroundColor: theme.c.sand, alignItems: 'center', justifyContent: 'center' }}>
+                <Icon name="clock" size={32} strokeWidth={1.4} />
               </View>
               <View style={{ flex: 1, gap: 4 }}>
                 <Txt variant="bodyStrong">{t('confirm.waiting')}</Txt>
@@ -213,9 +205,7 @@ function Requested({ appointment: a, service, params }: { appointment: RemoteApp
                   {t('confirm.waitingBody')}
                 </Txt>
                 {price ? (
-                  <Txt variant="smallStrong" color={colors.ink}>
-                    {t('confirm.payFrom', { amount: euro(price) })}
-                  </Txt>
+                  <Txt variant="smallStrong">{t('confirm.payFrom', { amount: euro(price) })}</Txt>
                 ) : null}
               </View>
             </>
@@ -223,35 +213,35 @@ function Requested({ appointment: a, service, params }: { appointment: RemoteApp
         >
           <View style={{ flexDirection: 'row', gap: 18 }}>
             <View style={{ flex: 1, gap: 2 }}>
-              <Txt variant="tag" color={colors.ink}>
+              <Txt variant="tag" color={theme.c.muted}>
                 {t('confirm.asked')}
               </Txt>
               <Txt variant="bodyStrong">{dayLong(dayOf(a.date))}</Txt>
-              <Txt variant="display" style={{ fontSize: 36, lineHeight: 40 }}>
+              <Txt variant="display" style={{ fontSize: 32, lineHeight: 38 }}>
                 {t(PART_KEY[a.part] ?? 'book.afternoon')}
               </Txt>
             </View>
             {who ? (
               <View style={{ gap: 2 }}>
-                <Txt variant="tag" color={colors.ink}>
+                <Txt variant="tag" color={theme.c.muted}>
                   {t('confirm.with')}
                 </Txt>
-                <Txt variant="display" style={{ fontSize: 36, lineHeight: 40 }}>
+                <Txt variant="display" style={{ fontSize: 32, lineHeight: 38 }}>
                   {who}
                 </Txt>
               </View>
             ) : null}
           </View>
-          {place ? <Tag label={`${place.city} · ${place.address}`} icon="pin" bg="#FFFFFF" /> : null}
+          {place ? <Tag label={`${place.city} · ${place.address}`} icon="pin" bg={theme.c.field} /> : null}
           {a.note ? (
             <Txt variant="small" color={theme.c.inkSoft}>
               {a.note}
             </Txt>
           ) : null}
         </Card>
-      </PopIn>
+      </FadeIn>
 
-      <PopIn delay={420}>
+      <FadeIn delay={420}>
         <Actions
           items={[
             { icon: 'calendar', label: t('confirm.mine'), onPress: () => router.navigate('/mijn') },
@@ -259,11 +249,11 @@ function Requested({ appointment: a, service, params }: { appointment: RemoteApp
             { icon: 'instagram', label: 'Instagram', onPress: () => Linking.openURL(`https://www.instagram.com/${STUDIO.instagram}/`).catch(() => {}) },
           ]}
         />
-      </PopIn>
+      </FadeIn>
 
-      <PopIn delay={520}>
+      <FadeIn delay={520}>
         <Button label={t('confirm.home')} kind="outline" onPress={() => router.dismissTo('/')} />
-      </PopIn>
+      </FadeIn>
     </Screen>
   );
 }
@@ -272,16 +262,15 @@ function Requested({ appointment: a, service, params }: { appointment: RemoteApp
 function Confirmed({ appointment: a, service, params, name }: { appointment: RemoteAppointment; service: Service | undefined; params: Params; name: string }) {
   const theme = useTheme();
   const { t, text, huidlyText, euro, dayLong } = useI18n();
-  const colors = categoryColors(service?.category ?? 'nails');
   const who = useWho(a, service);
   const place = placeOf(a.location);
   const day = a.start ? studioDay(a.start) : dayOf(a.date);
   const price = priceOf(service, params);
   return (
     <Screen gap={24} enter={false}>
-      <PopIn delay={80}>
+      <FadeIn delay={80}>
         <View style={{ alignItems: 'center', gap: 10, paddingTop: 10 }}>
-          <Tag label={t('confirm.confirmedTag')} bg={theme.c.mintSoft} color={theme.c.mint} icon="check" style={{ alignSelf: 'center' }} />
+          <Tag label={t('confirm.confirmedTag')} caps bg={theme.c.okSoft} color={theme.c.ok} icon="check" style={{ alignSelf: 'center' }} />
           <Txt variant="mega" align="center">
             {name ? t('confirm.title', { name }) : t('confirm.titlePlain')}
           </Txt>
@@ -289,9 +278,9 @@ function Confirmed({ appointment: a, service, params, name }: { appointment: Rem
             {t('confirm.confirmedBody')}
           </Txt>
         </View>
-      </PopIn>
+      </FadeIn>
 
-      <PopIn delay={240} tilt={-3} from={0.85}>
+      <FadeIn delay={200}>
         <Card
           service={service}
           title={service ? text(service.name) : huidlyText(a.treatmentName, a.treatment)}
@@ -304,9 +293,7 @@ function Confirmed({ appointment: a, service, params, name }: { appointment: Rem
                   {t('confirm.checkinBody')}
                 </Txt>
                 {price ? (
-                  <Txt variant="smallStrong" color={colors.ink}>
-                    {t('confirm.payFrom', { amount: euro(price) })}
-                  </Txt>
+                  <Txt variant="smallStrong">{t('confirm.payFrom', { amount: euro(price) })}</Txt>
                 ) : null}
               </View>
             </>
@@ -314,28 +301,28 @@ function Confirmed({ appointment: a, service, params, name }: { appointment: Rem
         >
           <View style={{ flexDirection: 'row', gap: 18 }}>
             <View style={{ flex: 1, gap: 2 }}>
-              <Txt variant="tag" color={colors.ink}>
+              <Txt variant="tag" color={theme.c.muted}>
                 {t('confirm.when')}
               </Txt>
               <Txt variant="bodyStrong">{dayLong(day)}</Txt>
-              <Txt variant="display" style={{ fontSize: 40, lineHeight: 42 }}>
+              <Txt variant="display" style={{ fontSize: 36, lineHeight: 42 }}>
                 {a.start ? studioTime(a.start) : t(PART_KEY[a.part] ?? 'book.afternoon')}
               </Txt>
             </View>
             {who ? (
               <View style={{ gap: 2 }}>
-                <Txt variant="tag" color={colors.ink}>
+                <Txt variant="tag" color={theme.c.muted}>
                   {t('confirm.with')}
                 </Txt>
-                <Txt variant="display" style={{ fontSize: 40, lineHeight: 42 }}>
+                <Txt variant="display" style={{ fontSize: 36, lineHeight: 42 }}>
                   {who}
                 </Txt>
               </View>
             ) : null}
           </View>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-            {place ? <Tag label={`${place.city} · ${place.address}`} icon="pin" bg="#FFFFFF" /> : null}
-            {a.minutes ? <Tag label={t('common.minutes', { n: a.minutes })} icon="clock" bg="#FFFFFF" /> : null}
+            {place ? <Tag label={`${place.city} · ${place.address}`} icon="pin" bg={theme.c.field} /> : null}
+            {a.minutes ? <Tag label={t('common.minutes', { n: a.minutes })} icon="clock" bg={theme.c.field} /> : null}
           </View>
           {a.note ? (
             <Txt variant="small" color={theme.c.inkSoft}>
@@ -343,24 +330,24 @@ function Confirmed({ appointment: a, service, params, name }: { appointment: Rem
             </Txt>
           ) : null}
         </Card>
-      </PopIn>
+      </FadeIn>
 
-      <PopIn delay={360}>
+      <FadeIn delay={360}>
         <StudioMessage message={a.message} />
-      </PopIn>
+      </FadeIn>
 
       {price ? (
-        <PopIn delay={420}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 22, backgroundColor: theme.c.ink }}>
-            <Icon name="crown" size={24} color={theme.c.bubble} />
-            <Txt variant="small" color="#FFFFFF" style={{ flex: 1 }}>
+        <FadeIn delay={420}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: theme.r, backgroundColor: theme.c.ink }}>
+            <Icon name="crown" size={22} color={theme.c.onInk} />
+            <Txt variant="small" color={theme.c.onInk} style={{ flex: 1 }}>
               {t('confirm.points', { n: pointsFor(price) })}
             </Txt>
           </View>
-        </PopIn>
+        </FadeIn>
       ) : null}
 
-      <PopIn delay={520}>
+      <FadeIn delay={520}>
         <Actions
           items={[
             { icon: 'calendar', label: t('confirm.mine'), onPress: () => router.navigate('/mijn') },
@@ -376,11 +363,11 @@ function Confirmed({ appointment: a, service, params, name }: { appointment: Rem
             { icon: 'instagram', label: 'Instagram', onPress: () => Linking.openURL(`https://www.instagram.com/${STUDIO.instagram}/`).catch(() => {}) },
           ]}
         />
-      </PopIn>
+      </FadeIn>
 
-      <PopIn delay={600}>
+      <FadeIn delay={600}>
         <Button label={t('confirm.home')} kind="outline" onPress={() => router.dismissTo('/')} />
-      </PopIn>
+      </FadeIn>
     </Screen>
   );
 }
@@ -392,7 +379,7 @@ function Cancelled({ appointment: a, service }: { appointment: RemoteAppointment
   return (
     <Screen gap={24} enter={false}>
       <View style={{ alignItems: 'center', gap: 10, paddingTop: 10 }}>
-        <Tag label={t('status.cancelled')} style={{ alignSelf: 'center' }} />
+        <Tag label={t('status.cancelled')} caps outline color={theme.c.muted} style={{ alignSelf: 'center' }} />
         <Txt variant="mega" align="center">
           {t('confirm.cancelledTitle')}
         </Txt>
@@ -400,8 +387,8 @@ function Cancelled({ appointment: a, service }: { appointment: RemoteAppointment
           {a.cancelledBy === 'clinic' ? t('confirm.cancelledStudio') : t('confirm.cancelledYou')}
         </Txt>
       </View>
-      <View style={{ flexDirection: 'row', gap: 14, padding: 10, borderRadius: 24, backgroundColor: theme.c.chalk, alignItems: 'center' }}>
-        <Photo photo={service?.photo ?? 'polish-wall'} style={{ width: 64, height: 76, borderRadius: 16, opacity: 0.7 }} />
+      <View style={{ flexDirection: 'row', gap: 14, padding: 12, borderRadius: theme.r, backgroundColor: theme.c.sand, alignItems: 'center' }}>
+        <Photo photo={service?.photo ?? 'polish-wall'} style={{ width: 60, height: 75, opacity: 0.7 }} />
         <View style={{ flex: 1, gap: 3 }}>
           <Txt variant="heading">{service ? text(service.name) : huidlyText(a.treatmentName, a.treatment)}</Txt>
           <Txt variant="small" color={theme.c.muted}>
@@ -413,7 +400,6 @@ function Cancelled({ appointment: a, service }: { appointment: RemoteAppointment
       {service ? (
         <Button
           label={t('confirm.again')}
-          icon="sparkle"
           onPress={() => router.replace({ pathname: '/afspraak/[serviceId]', params: { serviceId: service.id, location: a.location } })}
         />
       ) : null}

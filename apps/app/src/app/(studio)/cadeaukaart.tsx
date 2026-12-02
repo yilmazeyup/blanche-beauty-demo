@@ -5,15 +5,14 @@ import { View } from 'react-native';
 
 import { api, asApiError, type ApiError, type GiftCardOffer, type GiftRange, type RemoteOrder } from '@/api';
 import { Button, IconButton } from '@/components/Button';
-import { Confetti } from '@/components/Confetti';
 import { Field, Notice } from '@/components/Field';
 import { GiftCard } from '@/components/GiftCard';
 import { Icon, type IconName } from '@/components/Icon';
-import { PopIn, Squish } from '@/components/Motion';
+import { FadeIn, Tap } from '@/components/Motion';
 import { Pills } from '@/components/Pills';
 import { Footer, Screen } from '@/components/Screen';
 import { SignedInAs, SignIn } from '@/components/SignIn';
-import { Tag } from '@/components/Sticker';
+import { Tag } from '@/components/Tag';
 import { Txt } from '@/components/Txt';
 import { locationBlanche, type BlancheKey } from '@/data';
 import { useI18n } from '@/i18n';
@@ -131,9 +130,9 @@ export default function GiftCardScreen() {
     return (
       <View style={{ flex: 1 }}>
         <Screen gap={22} enter={false}>
-          <PopIn delay={80}>
+          <FadeIn delay={80}>
             <View style={{ alignItems: 'center', gap: 10, paddingTop: 20 }}>
-              <Tag label={t('order.number', { number })} bg={theme.c.mintSoft} color={theme.c.mint} icon="check" style={{ alignSelf: 'center' }} />
+              <Tag label={t('order.number', { number })} bg={theme.c.okSoft} color={theme.c.ok} icon="check" style={{ alignSelf: 'center' }} />
               <Txt variant="mega" align="center">
                 {t('gift.doneTitle')}
               </Txt>
@@ -141,12 +140,12 @@ export default function GiftCardScreen() {
                 {done.order.delivery?.method === 'post' || method === 'post' ? t('gift.donePost', { n: number }) : t('gift.donePickup', { n: number })}
               </Txt>
             </View>
-          </PopIn>
-          <PopIn delay={220} tilt={-6} from={0.8} style={{ alignItems: 'center', paddingVertical: 10 }}>
-            <GiftCard amount={done.card.value} style={{ width: 280, transform: [{ rotate: '-5deg' }] }} />
-          </PopIn>
-          <PopIn delay={320}>
-            <View style={{ gap: 10, padding: 18, borderRadius: 24, backgroundColor: theme.c.chalk }}>
+          </FadeIn>
+          <FadeIn delay={200} style={{ alignItems: 'center', paddingVertical: 10 }}>
+            <GiftCard amount={done.card.value} style={{ width: 280 }} />
+          </FadeIn>
+          <FadeIn delay={300}>
+            <View style={{ gap: 10, padding: 18, borderRadius: theme.r, backgroundColor: theme.c.sand }}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
                 <Txt variant="body" style={{ flex: 1 }}>{`${qty}× ${nameOf(done.card)}`}</Txt>
                 <Txt variant="bodyStrong">{euro(done.card.price * qty)}</Txt>
@@ -165,13 +164,12 @@ export default function GiftCardScreen() {
                 <Txt variant="price">{euro(done.order.total ?? done.card.price * qty + fee)}</Txt>
               </View>
             </View>
-          </PopIn>
-          <PopIn delay={420} style={{ gap: 10 }}>
+          </FadeIn>
+          <FadeIn delay={420} style={{ gap: 10 }}>
             <Button label={t('gift.mine')} kind="ink" icon="user" onPress={() => router.navigate('/mijn')} />
             <Button label={t('order.more')} kind="outline" onPress={() => router.dismissTo('/shop')} />
-          </PopIn>
+          </FadeIn>
         </Screen>
-        <Confetti count={26} />
       </View>
     );
   }
@@ -179,10 +177,9 @@ export default function GiftCardScreen() {
   const option = (value: Method, icon: IconName, title: string, note: string) => {
     const on = method === value;
     return (
-      <Squish
+      <Tap
         key={value}
         onPress={() => setMethod(value)}
-        scaleTo={0.97}
         accessibilityRole="radio"
         accessibilityState={{ checked: on }}
         style={{
@@ -190,16 +187,18 @@ export default function GiftCardScreen() {
           gap: 14,
           alignItems: 'center',
           padding: 16,
-          borderRadius: 22,
-          borderWidth: 2,
-          borderColor: on ? theme.c.ink : theme.c.line,
-          backgroundColor: on ? theme.c.chalk : '#FFFFFF',
+          borderRadius: theme.r,
+          borderWidth: 1,
+          borderColor: on ? theme.c.ink : theme.c.lineStrong,
+          backgroundColor: on ? theme.c.ink : theme.c.field,
         }}
       >
-        <Icon name={icon} size={22} />
+        <Icon name={icon} size={22} color={on ? theme.c.onInk : theme.c.ink} />
         <View style={{ flex: 1 }}>
-          <Txt variant="bodyStrong">{title}</Txt>
-          <Txt variant="small" color={theme.c.muted}>
+          <Txt variant="bodyStrong" color={on ? theme.c.onInk : theme.c.ink}>
+            {title}
+          </Txt>
+          <Txt variant="small" color={on ? theme.c.onInkSoft : theme.c.muted}>
             {note}
           </Txt>
         </View>
@@ -207,17 +206,17 @@ export default function GiftCardScreen() {
           style={{
             width: 24,
             height: 24,
-            borderRadius: 8,
-            borderWidth: 2,
-            borderColor: on ? theme.c.ink : theme.c.lineStrong,
-            backgroundColor: on ? theme.c.ink : '#FFFFFF',
+            borderRadius: theme.r,
+            borderWidth: 1,
+            borderColor: on ? theme.c.onInk : theme.c.taupe,
+            backgroundColor: on ? theme.c.onInk : 'transparent',
             alignItems: 'center',
             justifyContent: 'center',
           }}
         >
-          {on ? <Icon name="check" size={14} color="#FFFFFF" strokeWidth={3} /> : null}
+          {on ? <Icon name="check" size={15} color={theme.c.ink} strokeWidth={2} /> : null}
         </View>
-      </Squish>
+      </Tap>
     );
   };
 
@@ -230,8 +229,8 @@ export default function GiftCardScreen() {
         <Txt variant="price">{total === null ? '–' : euro(total)}</Txt>
       </View>
       {error ? <Notice error={error} /> : null}
-      <Button label={t('gift.order')} icon="gift" disabled={!ready} onPress={order} />
-      <Txt variant="caption" color={ownProblem ? theme.c.primary : theme.c.muted} align="center">
+      <Button label={t('gift.order')} disabled={!ready} onPress={order} />
+      <Txt variant="caption" color={ownProblem ? theme.c.error : theme.c.muted} align="center">
         {ownProblem ?? (method === 'post' ? t('gift.payRequest') : t('gift.payAtPickup'))}
       </Txt>
     </Footer>
@@ -244,36 +243,35 @@ export default function GiftCardScreen() {
         alignItems: 'center',
         gap: 4,
         alignSelf: 'flex-start',
-        borderRadius: theme.r.pill,
-        backgroundColor: theme.c.chalk,
-        padding: 4,
+        borderRadius: theme.r,
+        borderWidth: 1,
+        borderColor: theme.c.lineStrong,
+        backgroundColor: theme.c.field,
       }}
     >
-      <Squish
+      <Tap
         onPress={() => setQty((q) => Math.max(1, q - 1))}
-        scaleTo={0.85}
         accessibilityLabel={t('shop.decrease')}
-        style={{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF' }}
+        style={{ width: 46, height: 46, alignItems: 'center', justifyContent: 'center' }}
       >
-        <Icon name="minus" size={18} strokeWidth={2.4} />
-      </Squish>
-      <Txt variant="bodyStrong" style={{ width: 32, textAlign: 'center' }}>
+        <Icon name="minus" size={18} />
+      </Tap>
+      <Txt variant="bodyStrong" style={{ width: 32, textAlign: 'center', fontVariant: ['tabular-nums', 'lining-nums'] }}>
         {String(qty)}
       </Txt>
-      <Squish
+      <Tap
         onPress={() => setQty((q) => Math.min(10, q + 1))}
-        scaleTo={0.85}
         accessibilityLabel={t('shop.increase')}
-        style={{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF' }}
+        style={{ width: 46, height: 46, alignItems: 'center', justifyContent: 'center' }}
       >
-        <Icon name="plus" size={18} strokeWidth={2.4} />
-      </Squish>
+        <Icon name="plus" size={18} />
+      </Tap>
     </View>
   );
 
   return (
     <Screen footer={footer} gap={26}>
-      <IconButton icon="back" label={t('common.back')} tone="chalk" onPress={() => (router.canGoBack() ? router.back() : router.replace('/shop'))} />
+      <IconButton icon="back" label={t('common.back')} tone="line" onPress={() => (router.canGoBack() ? router.back() : router.replace('/shop'))} />
       <View style={{ gap: 10 }}>
         <Txt variant="display">{t('gift.title')}</Txt>
         <Txt variant="body" color={theme.c.inkSoft}>
@@ -281,12 +279,12 @@ export default function GiftCardScreen() {
         </Txt>
       </View>
 
-      <View style={{ alignItems: 'center', paddingVertical: 26, borderRadius: theme.r.card, backgroundColor: theme.c.blush }}>
-        <PopIn key={isOwn ? OWN : fixed.id} tilt={-6} from={0.9}>
-          <GiftCard amount={card?.value ?? null} style={{ width: 260, transform: [{ rotate: '-5deg' }] }} />
-        </PopIn>
+      <View style={{ alignItems: 'center', paddingVertical: 28, paddingHorizontal: 20, borderRadius: theme.r, backgroundColor: theme.c.sand }}>
+        <FadeIn key={isOwn ? OWN : fixed.id} rise={6}>
+          <GiftCard amount={card?.value ?? null} style={{ width: 260 }} />
+        </FadeIn>
         {to.trim() ? (
-          <Txt variant="title" style={{ marginTop: 18, fontSize: 24, lineHeight: 26 }}>
+          <Txt variant="title" style={{ marginTop: 18, fontFamily: theme.f.italic, fontSize: 24, lineHeight: 30 }}>
             {t('gift.forName', { n: to.trim() })}
           </Txt>
         ) : null}
@@ -302,7 +300,7 @@ export default function GiftCardScreen() {
           options={[...cards.map((c) => ({ value: c.id, label: euro(c.price) })), { value: OWN, label: t('gift.own') }]}
         />
         {isOwn ? (
-          <PopIn style={{ gap: 8 }}>
+          <FadeIn style={{ gap: 8 }}>
             <Field
               label={t('gift.ownLabel')}
               value={own}
@@ -319,7 +317,7 @@ export default function GiftCardScreen() {
                 {t('gift.ownRange', limits)}
               </Txt>
             )}
-          </PopIn>
+          </FadeIn>
         ) : null}
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
           <Txt variant="bodyStrong">{t('gift.qty')}</Txt>
@@ -338,7 +336,7 @@ export default function GiftCardScreen() {
         {option('pickup', 'store', t('gift.pickup'), t('gift.pickupNote', { address: `${studio.address}, ${studio.city}` }))}
         {delivery ? option('post', 'truck', t('gift.post'), t('gift.postNote', { fee: euro(delivery.fee) })) : null}
         {method === 'post' ? (
-          <PopIn style={{ gap: 12, paddingTop: 6 }}>
+          <FadeIn style={{ gap: 12, paddingTop: 6 }}>
             <Txt variant="tag" color={theme.c.muted}>
               {t('gift.address')}
             </Txt>
@@ -375,7 +373,7 @@ export default function GiftCardScreen() {
                 />
               </View>
             ) : null}
-          </PopIn>
+          </FadeIn>
         ) : null}
       </View>
 
@@ -384,7 +382,7 @@ export default function GiftCardScreen() {
         {me ? (
           <SignedInAs me={me} />
         ) : (
-          <View style={{ padding: 18, borderRadius: theme.r.card, backgroundColor: '#FFFFFF', boxShadow: theme.shadow.card }}>
+          <View style={{ padding: 20, borderRadius: theme.r, backgroundColor: theme.c.sand }}>
             <SignIn intro={t('gift.signIn')} />
           </View>
         )}

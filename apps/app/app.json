@@ -23,13 +23,13 @@
       "favicon": "./assets/favicon.png",
       "name": "Blanche Beauty",
       "shortName": "Blanche",
-      "themeColor": "#FFFFFF",
-      "backgroundColor": "#FFFFFF"
+      "themeColor": "#F6F0E7",
+      "backgroundColor": "#F6F0E7"
     },
     "plugins": [
       ["expo-router", { "asyncRoutes": { "web": false } }],
       "expo-font",
-      ["expo-splash-screen", { "backgroundColor": "#FFFFFF", "image": "./assets/splash-icon.png", "imageWidth": 220 }],
+      ["expo-splash-screen", { "backgroundColor": "#F6F0E7", "image": "./assets/splash-icon.png", "imageWidth": 220 }],
       [
         "expo-localization",
         {

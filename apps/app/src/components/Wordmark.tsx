@@ -5,8 +5,8 @@ import { useTheme } from '@/theme';
 type Props = { size?: number; color?: string; style?: StyleProp<ViewStyle>; beauty?: boolean };
 
 /**
- * The Blanche Beauty logo, set from type: "Blanche" in a copperplate script over BEAUTY in a tall, narrow serif,
- * black on white. `size` is the height of the script line; BEAUTY follows it.
+ * The Blanche Beauty logo, set from type as on the website: "Blanche" in a copperplate script over BEAUTY in widely spaced
+ * capitals, espresso on crème. `size` is the height of the script line; BEAUTY follows it.
  */
 export function Wordmark({ size = 44, color, style, beauty = true }: Props) {
   const theme = useTheme();
@@ -29,13 +29,14 @@ export function Wordmark({ size = 44, color, style, beauty = true }: Props) {
       {beauty ? (
         <Text
           style={{
-            fontFamily: 'InstrumentSerif_400Regular',
-            fontSize: size * 0.36,
-            lineHeight: size * 0.4,
-            letterSpacing: size * 0.02,
+            fontFamily: 'InstrumentSans_500Medium',
+            fontSize: size * 0.25,
+            lineHeight: size * 0.3,
+            letterSpacing: size * 0.16,
             color: ink,
-            marginTop: -size * 0.3,
-            marginStart: size * 0.06,
+            marginTop: -size * 0.16,
+            // The spacing also follows the last letter; the same room before the first keeps the word centred.
+            marginStart: size * 0.16,
           }}
         >
           BEAUTY

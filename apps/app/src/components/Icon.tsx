@@ -259,8 +259,8 @@ function shapes(color: string): Record<IconName, ReactNode> {
 
 type Props = { name: IconName; size?: number; color?: string; strokeWidth?: number };
 
-/** Blanche's icons: rounded, a little heavier than a hairline, with filled marks where a shape reads better solid. */
-export function Icon({ name, size = 22, color, strokeWidth = 1.8 }: Props) {
+/** Blanche's icons: fine strokes with round ends, as quiet as the website's; filled marks only where a shape reads better solid. */
+export function Icon({ name, size = 22, color, strokeWidth = 1.6 }: Props) {
   const theme = useTheme();
   const stroke = color ?? theme.c.ink;
   const flip = theme.rtl && DIRECTIONAL.includes(name);

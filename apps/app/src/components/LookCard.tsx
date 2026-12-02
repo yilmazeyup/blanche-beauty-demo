@@ -7,12 +7,15 @@ import { useDemo } from '@/state/demo';
 import { useTheme } from '@/theme';
 
 import { Icon } from './Icon';
-import { Squish } from './Motion';
+import { Tap } from './Motion';
 import { Photo } from './Photo';
 import { Txt } from './Txt';
 
-/** A finished set from the studio, like a polaroid pinned slightly askew: tap to book exactly this look. */
-export function LookCard({ look, tilt = 0, width = 176 }: { look: Look; tilt?: number; width?: number }) {
+/**
+ * A finished set from the studio, as the website's looks: the photo, square, with a heart to keep it; under it the name in
+ * the serif, the shade and who made it, and a bordeaux link to book exactly this look.
+ */
+export function LookCard({ look, width = 176 }: { look: Look; width?: number }) {
   const theme = useTheme();
   const { t, num } = useI18n();
   const { saved, toggleSaved } = useDemo();
@@ -21,21 +24,21 @@ export function LookCard({ look, tilt = 0, width = 176 }: { look: Look; tilt?: n
   const book = () =>
     router.push({ pathname: '/afspraak/[serviceId]', params: { serviceId: look.service, look: look.id, shade: look.shade, ...(look.by ? { stylist: look.by } : null) } });
   return (
-    <View style={{ transform: [{ rotate: `${tilt}deg` }] }}>
-      <Squish onPress={book} scaleTo={0.95} accessibilityLabel={`${look.name} · ${t('look.book')}`}>
-        <View style={{ width, padding: 8, paddingBottom: 12, borderRadius: 24, backgroundColor: '#FFFFFF', boxShadow: theme.shadow.card, gap: 10 }}>
-          <Photo photo={look.photo} style={{ height: width * 1.2, borderRadius: 18 }} />
-          <View style={{ paddingHorizontal: 6, gap: 4 }}>
-            <Txt variant="title" style={{ fontSize: 23, lineHeight: 25 }} numberOfLines={1}>
+    <View style={{ width }}>
+      <Tap onPress={book} accessibilityLabel={`${look.name} · ${t('look.book')}`}>
+        <View style={{ gap: 12 }}>
+          <Photo photo={look.photo} style={{ height: width * 1.25 }} />
+          <View style={{ gap: 4 }}>
+            <Txt variant="heading" numberOfLines={1}>
               {look.name}
             </Txt>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              <View style={{ width: 14, height: 18, borderRadius: 6, backgroundColor: shade.hex, borderWidth: 1, borderColor: theme.c.lineStrong }} />
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
+              <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: shade.hex, borderWidth: 1, borderColor: 'rgba(46, 32, 26, 0.18)' }} />
               <Txt variant="caption" color={theme.c.muted} numberOfLines={1} style={{ flex: 1 }}>
                 {look.by ? `${shade.name} · ${stylistById(look.by).name}` : shade.name}
               </Txt>
             </View>
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 4 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 6 }}>
               {width >= 170 ? (
                 <Txt variant="caption" color={theme.c.muted}>
                   {t('look.saves', { n: num(look.saves + (on ? 1 : 0)) })}
@@ -43,35 +46,30 @@ export function LookCard({ look, tilt = 0, width = 176 }: { look: Look; tilt?: n
               ) : (
                 <View />
               )}
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
-                <Txt variant="smallStrong" color={theme.c.primary}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                <Txt variant="tag" color={theme.c.book}>
                   {t('look.book')}
                 </Txt>
-                <Icon name="arrow" size={14} color={theme.c.primary} strokeWidth={2.4} />
+                <Icon name="arrow" size={13} color={theme.c.book} />
               </View>
             </View>
           </View>
         </View>
-      </Squish>
-      <Squish
-        onPress={() => toggleSaved(look.id)}
-        scaleTo={0.8}
-        accessibilityLabel={on ? t('look.unsave') : t('look.save')}
-        style={{ position: 'absolute', top: 16, end: 16 }}
-      >
+      </Tap>
+      <Tap onPress={() => toggleSaved(look.id)} accessibilityLabel={on ? t('look.unsave') : t('look.save')} style={{ position: 'absolute', top: 8, end: 8 }}>
         <View
           style={{
-            width: 36,
-            height: 36,
-            borderRadius: 13,
-            backgroundColor: on ? theme.c.primary : 'rgba(255,255,255,0.92)',
+            width: 40,
+            height: 40,
+            borderRadius: theme.r,
+            backgroundColor: 'rgba(246, 240, 231, 0.94)',
             alignItems: 'center',
             justifyContent: 'center',
           }}
         >
-          <Icon name={on ? 'heartFill' : 'heart'} size={18} color={on ? '#FFFFFF' : theme.c.ink} strokeWidth={2} />
+          <Icon name={on ? 'heartFill' : 'heart'} size={18} color={theme.c.ink} />
         </View>
-      </Squish>
+      </Tap>
     </View>
   );
 }

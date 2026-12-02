@@ -1,25 +1,18 @@
 import { Tabs, type BottomTabNavigationOptions } from 'expo-router/js-tabs';
 
-import { SWIPE } from '@/components/Motion';
+import { EASE } from '@/components/Motion';
 import { TabBar, type TabSpec } from '@/components/TabBar';
 import { useI18n } from '@/i18n';
 import { useDemo } from '@/state/demo';
 import { useTheme } from '@/theme';
 
-/**
- * Switching tabs pops: the new page rises a little and grows into place with a soft overshoot while the old one
- * sinks back and fades, like flipping to the next card in a deck.
- */
+/** Switching tabs is a short cross-fade, as quiet as the website's pages. */
 const transition: Pick<BottomTabNavigationOptions, 'animation' | 'sceneStyleInterpolator' | 'transitionSpec'> = {
-  animation: 'shift',
-  transitionSpec: { animation: 'timing', config: { duration: 420, easing: SWIPE } },
+  animation: 'fade',
+  transitionSpec: { animation: 'timing', config: { duration: 220, easing: EASE } },
   sceneStyleInterpolator: ({ current }) => ({
     sceneStyle: {
-      opacity: current.progress.interpolate({ inputRange: [-1, -0.5, 0, 0.5, 1], outputRange: [0, 0.1, 1, 0.1, 0] }),
-      transform: [
-        { translateY: current.progress.interpolate({ inputRange: [-1, 0, 1], outputRange: [-18, 0, 26] }) },
-        { scale: current.progress.interpolate({ inputRange: [-1, 0, 1], outputRange: [0.96, 1, 0.94] }) },
-      ],
+      opacity: current.progress.interpolate({ inputRange: [-1, 0, 1], outputRange: [0, 1, 0] }),
     },
   }),
 };
@@ -32,7 +25,7 @@ export default function StudioTabs() {
   const tabs: TabSpec[] = [
     { name: 'index', label: t('tab.home'), icon: 'home' },
     { name: 'club', label: t('tab.club'), icon: 'crown' },
-    { name: 'boeken', label: t('tab.book'), icon: 'sparkle', center: true },
+    { name: 'boeken', label: t('tab.book'), icon: 'calendar', booking: true },
     { name: 'shop', label: t('tab.shop'), icon: 'bag', badge: inCart },
     { name: 'mijn', label: t('tab.me'), icon: 'user' },
   ];

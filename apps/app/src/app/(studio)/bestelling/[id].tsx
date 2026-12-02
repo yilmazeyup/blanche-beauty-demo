@@ -2,11 +2,10 @@ import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
 
 import { Button } from '@/components/Button';
-import { Confetti } from '@/components/Confetti';
 import { Icon } from '@/components/Icon';
-import { PopIn } from '@/components/Motion';
+import { FadeIn } from '@/components/Motion';
 import { Screen } from '@/components/Screen';
-import { Tag } from '@/components/Sticker';
+import { Tag } from '@/components/Tag';
 import { Txt } from '@/components/Txt';
 import { locationBlanche, MEMBER, SHOP } from '@/data';
 import { useI18n } from '@/i18n';
@@ -28,9 +27,9 @@ export default function OrderScreen() {
   return (
     <View style={{ flex: 1 }}>
       <Screen gap={22} enter={false}>
-        <PopIn delay={80}>
+        <FadeIn delay={80}>
           <View style={{ alignItems: 'center', gap: 10, paddingTop: 20 }}>
-            <Tag label={t('order.number', { number: order.number })} bg={theme.c.mintSoft} color={theme.c.mint} icon="check" style={{ alignSelf: 'center' }} />
+            <Tag label={t('order.number', { number: order.number })} bg={theme.c.okSoft} color={theme.c.ok} icon="check" style={{ alignSelf: 'center' }} />
             <Txt variant="mega" align="center">
               {t('order.title', { name: firstName(me) || MEMBER.firstName })}
             </Txt>
@@ -38,9 +37,9 @@ export default function OrderScreen() {
               {t('order.paid', { amount: euro(order.total) })}
             </Txt>
           </View>
-        </PopIn>
-        <PopIn delay={220}>
-          <View style={{ gap: 12, padding: 18, borderRadius: 26, backgroundColor: theme.c.chalk }}>
+        </FadeIn>
+        <FadeIn delay={220}>
+          <View style={{ gap: 12, padding: 18, borderRadius: theme.r, backgroundColor: theme.c.sand }}>
             {order.lines.map((line) => {
               const item = shopItem(line.id);
               return item ? (
@@ -51,11 +50,11 @@ export default function OrderScreen() {
               ) : null;
             })}
           </View>
-        </PopIn>
-        <PopIn delay={320}>
-          <View style={{ flexDirection: 'row', gap: 12, padding: 16, borderRadius: 22, backgroundColor: theme.c.ink }}>
-            <Icon name={!physical ? 'chat' : order.delivery === 'ship' ? 'truck' : 'store'} size={22} color="#FFFFFF" />
-            <Txt variant="small" color="#FFFFFF" style={{ flex: 1 }}>
+        </FadeIn>
+        <FadeIn delay={320}>
+          <View style={{ flexDirection: 'row', gap: 12, padding: 16, borderRadius: theme.r, backgroundColor: theme.c.ink }}>
+            <Icon name={!physical ? 'chat' : order.delivery === 'ship' ? 'truck' : 'store'} size={22} color={theme.c.onInk} />
+            <Txt variant="small" color={theme.c.onInk} style={{ flex: 1 }}>
               {!physical
                 ? t('order.digital')
                 : order.delivery === 'ship'
@@ -63,12 +62,11 @@ export default function OrderScreen() {
                   : t('order.pickup', { address: `${studio.address}, ${studio.city}` })}
             </Txt>
           </View>
-        </PopIn>
-        <PopIn delay={420}>
+        </FadeIn>
+        <FadeIn delay={420}>
           <Button label={t('order.more')} kind="outline" onPress={() => router.dismissTo('/shop')} />
-        </PopIn>
+        </FadeIn>
       </Screen>
-      <Confetti count={26} />
     </View>
   );
 }

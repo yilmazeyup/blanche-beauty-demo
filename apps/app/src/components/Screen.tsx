@@ -7,7 +7,7 @@ import { DETAIL_WIDTH, PAGE_WIDTH, useLayout } from '@/layout';
 import { useTheme } from '@/theme';
 
 import { Icon } from './Icon';
-import { Cascade, Squish } from './Motion';
+import { Cascade, Tap } from './Motion';
 import { useTabBarSpace } from './TabBar';
 import { Txt } from './Txt';
 
@@ -32,7 +32,7 @@ type Props = PropsWithChildren<{
   width?: 'page' | 'detail';
   /** A page under the floating tab bar, which needs room at the bottom. */
   tabs?: boolean;
-  /** Let the blocks of the page pop in one after another when it opens. */
+  /** Let the blocks of the page fade in one after another when it opens. */
   enter?: boolean;
   /** A page that opens on a photo: the bar behind the clock only appears once the photo has scrolled away. */
   photoTop?: number;
@@ -148,7 +148,7 @@ export function Rail({ children, gap = 12, wrap = true }: PropsWithChildren<{ ga
   );
 }
 
-/** Bottom action bar: white, rounded on top, above the home indicator. */
+/** Bottom action bar: crème with a hairline on top, above the home indicator. */
 export function Footer({ children }: PropsWithChildren) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
@@ -157,9 +157,8 @@ export function Footer({ children }: PropsWithChildren) {
     <View
       style={{
         backgroundColor: theme.c.paper,
-        borderTopLeftRadius: 26,
-        borderTopRightRadius: 26,
-        boxShadow: '0px -8px 30px rgba(76, 52, 120, 0.12)',
+        borderTopWidth: 1,
+        borderTopColor: theme.c.line,
         paddingHorizontal: wide ? gutter : 20,
         paddingTop: 14,
         paddingBottom: Math.max(insets.bottom, 16),
@@ -170,7 +169,7 @@ export function Footer({ children }: PropsWithChildren) {
   );
 }
 
-/** A section heading: a big serif title, an optional line under it and a link on the side. */
+/** A section heading: a serif title, an optional line under it and an underlined link on the side, as on the website. */
 export function Section({
   title,
   sub,
@@ -201,12 +200,12 @@ export function Section({
 function SectionLink({ label, onPress }: { label: string; onPress?: () => void }) {
   const theme = useTheme();
   return (
-    <Squish onPress={onPress} style={{ flexDirection: 'row', alignItems: 'center', gap: 2, paddingVertical: 6, paddingStart: 8 }}>
-      <Txt variant="smallStrong" color={theme.c.ink} style={{ textDecorationLine: 'underline' }}>
+    <Tap onPress={onPress} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingStart: 8 }}>
+      <Txt variant="smallStrong" color={theme.c.ink} style={{ fontSize: 14, textDecorationLine: 'underline' }}>
         {label}
       </Txt>
-      <Icon name="chevron" size={14} strokeWidth={2.2} />
-    </Squish>
+      <Icon name="arrow" size={14} />
+    </Tap>
   );
 }
 

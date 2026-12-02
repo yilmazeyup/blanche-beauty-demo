@@ -1,12 +1,21 @@
-import { View, type StyleProp, type ViewStyle } from 'react-native';
+import * as Haptics from 'expo-haptics';
+import { useState } from 'react';
+import { Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { useTheme } from '@/theme';
 
 import { Icon, type IconName } from './Icon';
-import { Squish } from './Motion';
+import { Tap } from './Motion';
 import { Txt } from './Txt';
 
-type Kind = 'primary' | 'ink' | 'outline' | 'soft' | 'white';
+/**
+ * `primary` is bordeaux and means booking (requesting a treatment, ordering a gift card, paying), nothing else; `ink` is
+ * espresso for other main actions; `outline` is the secondary button; `light` is crème, for a button on an espresso band
+ * or a photo, where bordeaux would not read.
+ */
+type Kind = 'primary' | 'ink' | 'outline' | 'light';
+
+type Look = { bg: string; hover: string; pressed: string; fg: string; fgHover?: string; border?: string };
 
 type Props = {
   label: string;
@@ -18,100 +27,125 @@ type Props = {
   disabled?: boolean;
   style?: StyleProp<ViewStyle>;
   accessibilityLabel?: string;
-  /** Overrides the fill, e.g. the colour of a craft. */
-  color?: string;
 };
 
-/** A pill that squishes under the finger. Cherry for the main action, ink or outline for the rest. */
-export function Button({ label, onPress, kind = 'primary', size = 'lg', icon, iconAfter, disabled, style, accessibilityLabel, color }: Props) {
+/** A button as on the website: a straight rectangle with 2-point corners, the label in spaced capitals, at least 48 high. */
+export function Button({ label, onPress, kind = 'primary', size = 'lg', icon, iconAfter, disabled, style, accessibilityLabel }: Props) {
   const theme = useTheme();
-  const colors: Record<Kind, { bg: string; fg: string; border?: string }> = {
-    primary: { bg: color ?? theme.c.primary, fg: theme.c.onPrimary },
-    ink: { bg: theme.c.ink, fg: '#FFFFFF' },
-    outline: { bg: 'transparent', fg: theme.c.ink, border: theme.c.ink },
-    soft: { bg: theme.c.chalk, fg: theme.c.ink },
-    white: { bg: '#FFFFFF', fg: theme.c.ink },
+  const c = theme.c;
+  const [hover, setHover] = useState(false);
+  const looks: Record<Kind, Look> = {
+    primary: { bg: c.book, hover: c.bookHover, pressed: c.bookPressed, fg: c.onBook },
+    ink: { bg: c.ink, hover: c.inkSoft, pressed: c.inkSoft, fg: c.onInk },
+    outline: { bg: 'transparent', hover: c.ink, pressed: c.sand, fg: c.ink, fgHover: c.onInk, border: c.ink },
+    light: { bg: c.paper, hover: c.sand, pressed: c.sandDeep, fg: c.ink },
   };
-  const { bg, fg, border } = colors[kind];
-  const height = size === 'lg' ? 56 : size === 'md' ? 46 : 36;
+  // Not yet possible: quiet sand with cacao text, never a faded bordeaux (which would read as pink).
+  const look: Look = disabled ? { bg: c.sand, hover: c.sand, pressed: c.sand, fg: c.muted, border: kind === 'outline' ? c.lineStrong : undefined } : looks[kind];
+  const height = size === 'lg' ? 52 : 48;
   return (
-    <Squish
+    <Pressable
+      accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={{ disabled }}
       disabled={disabled}
-      haptic={!disabled}
-      onPress={onPress}
-      style={[
+      onHoverIn={() => setHover(true)}
+      onHoverOut={() => setHover(false)}
+      onPress={() => {
+        Haptics.selectionAsync().catch(() => {});
+        onPress?.();
+      }}
+      style={({ pressed }) => [
         {
-          height,
-          paddingHorizontal: size === 'sm' ? 14 : 24,
-          borderRadius: theme.r.pill,
-          backgroundColor: bg,
-          borderWidth: border ? 1.5 : 0,
-          borderColor: border,
-          opacity: disabled ? 0.4 : 1,
+          minHeight: height,
+          paddingHorizontal: size === 'sm' ? 16 : 24,
+          borderRadius: theme.r,
+          backgroundColor: pressed ? look.pressed : hover ? look.hover : look.bg,
+          borderWidth: look.border ? 1 : 0,
+          borderColor: look.border,
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'center',
-          gap: 8,
+          gap: 10,
         },
-        kind === 'primary' && !disabled ? { boxShadow: color ? `0px 8px 22px ${color}55` : theme.shadow.pop } : null,
-        kind === 'white' ? { boxShadow: theme.shadow.card } : null,
         style,
       ]}
     >
-      {icon ? <Icon name={icon} size={size === 'sm' ? 16 : 19} color={fg} strokeWidth={2} /> : null}
-      <Txt variant="button" color={fg} numberOfLines={1} style={size === 'sm' ? { fontSize: 13 } : undefined}>
-        {label}
-      </Txt>
-      {iconAfter ? (
-        <View>
-          <Icon name={iconAfter} size={size === 'sm' ? 15 : 18} color={fg} strokeWidth={2.2} />
-        </View>
-      ) : null}
-    </Squish>
+      {({ pressed }) => {
+        const fg = hover && !pressed && look.fgHover ? look.fgHover : look.fg;
+        return (
+          <>
+            {icon ? <Icon name={icon} size={17} color={fg} strokeWidth={1.6} /> : null}
+            <Txt
+              variant="button"
+              color={fg}
+              numberOfLines={2}
+              align="center"
+              style={[{ flexShrink: 1, paddingVertical: 8 }, size === 'sm' ? { fontSize: theme.arabic ? 14 : 12 } : null]}
+            >
+              {label}
+            </Txt>
+            {iconAfter ? (
+              <View>
+                <Icon name={iconAfter} size={16} color={fg} strokeWidth={1.6} />
+              </View>
+            ) : null}
+          </>
+        );
+      }}
+    </Pressable>
   );
 }
 
-type IconButtonProps = { icon: IconName; label: string; onPress?: () => void; tone?: 'white' | 'ink' | 'chalk' | 'clear'; size?: number; badge?: number };
+type IconButtonProps = { icon: IconName; label: string; onPress?: () => void; tone?: 'light' | 'line' | 'ink' | 'dark'; size?: number; badge?: number };
 
-/** A round-cornered square with just an icon, 44 points so it is easy to hit. */
-export function IconButton({ icon, label, onPress, tone = 'white', size = 44, badge }: IconButtonProps) {
+/**
+ * A square button with just an icon, 44 points so it is easy to hit: `line` on the page (a hairline around it), `light`
+ * on a photo (crème), `ink` (espresso), `dark` on a dark photo (a crème icon on nothing).
+ */
+export function IconButton({ icon, label, onPress, tone = 'light', size = 44, badge }: IconButtonProps) {
   const theme = useTheme();
-  const bg = tone === 'ink' ? theme.c.ink : tone === 'chalk' ? theme.c.chalk : tone === 'clear' ? 'transparent' : '#FFFFFF';
-  const fg = tone === 'ink' ? '#FFFFFF' : theme.c.ink;
+  const c = theme.c;
+  const bg = tone === 'ink' ? c.ink : tone === 'light' ? 'rgba(246, 240, 231, 0.94)' : 'transparent';
+  const fg = tone === 'ink' || tone === 'dark' ? c.onInk : c.ink;
   return (
-    <Squish accessibilityLabel={label} onPress={onPress} scaleTo={0.88} style={{ borderRadius: 16 }}>
+    <Tap accessibilityLabel={label} onPress={onPress} style={{ borderRadius: theme.r }}>
       <View
-        style={[
-          { width: size, height: size, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: bg },
-          tone === 'white' ? { boxShadow: theme.shadow.card } : null,
-        ]}
+        style={{
+          width: size,
+          height: size,
+          borderRadius: theme.r,
+          alignItems: 'center',
+          justifyContent: 'center',
+          backgroundColor: bg,
+          borderWidth: tone === 'line' ? 1 : 0,
+          borderColor: c.line,
+        }}
       >
-        <Icon name={icon} color={fg} size={21} />
+        <Icon name={icon} color={fg} size={20} />
         {badge ? (
           <View
             style={{
               position: 'absolute',
-              top: -4,
-              right: -4,
-              minWidth: 19,
-              height: 19,
-              paddingHorizontal: 5,
-              borderRadius: 7,
-              backgroundColor: theme.c.primary,
+              top: -5,
+              end: -5,
+              minWidth: 18,
+              height: 18,
+              paddingHorizontal: 4,
+              borderRadius: theme.r,
+              backgroundColor: c.ink,
               alignItems: 'center',
               justifyContent: 'center',
-              borderWidth: 2,
-              borderColor: '#FFFFFF',
+              borderWidth: 1.5,
+              borderColor: c.paper,
             }}
           >
-            <Txt variant="caption" color="#FFFFFF" style={{ fontSize: 10, lineHeight: 12, fontFamily: theme.f.heavy }}>
+            <Txt variant="caption" color={c.onInk} style={{ fontSize: 10, lineHeight: 12, fontFamily: theme.f.strong }}>
               {String(badge)}
             </Txt>
           </View>
         ) : null}
       </View>
-    </Squish>
+    </Tap>
   );
 }
