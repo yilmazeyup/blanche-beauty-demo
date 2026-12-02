@@ -62,7 +62,7 @@ Pinyon Script logo. The rules and their sources are in the side-session research
 ## Real and demo
 
 The treatments, prices, addresses and Nijmegen opening hours are Blanche's own (blanchebeauty.nl, checked on 28 November
-2026: Thursday now until 17:00), and so are the photos of their work; the other photos are stock photos. Requests and
+2026; Thursday until 21:00 as blanchebeauty.nl lists it since 1 December), and so are the photos of their work; the other photos are stock photos. Requests and
 gift card orders from the website and the app are real: they reach the studio through Huidly, and the studio confirms or
 cancels them in the admin panel's "Aanvragen" (Huidly mails the client). Demo values, in the app only: Blanche Club,
 deals, passes and the aftercare products. Kinga's treatments and days are assumed (nails, every open day) until the
