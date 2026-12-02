@@ -1,4 +1,4 @@
-import { SHADES, studioHours, type CategoryId } from '@blanche/shared';
+import { studioHours, type CategoryId } from '@blanche/shared';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { hourOf } from '../data/format';
@@ -6,7 +6,7 @@ import { Stage, type Tip } from '../three/stage';
 import { phaseOf, stationOf, type Appt, type Station } from '../data/day';
 import { inStudio, type LiveEvent } from '../data/live';
 import { Accent, useI18n, type I18n } from '../i18n';
-import { OVERVIEW, StudioScene, type PlaceKind, type StationView, type Waiting } from '../three/studio';
+import { LEGEND, OVERVIEW, StudioScene, type PlaceKind, type StationView, type Waiting } from '../three/studio';
 import { ClientCard, RealClientCard } from './ClientCard';
 import { Head } from './ui';
 
@@ -159,13 +159,13 @@ export function StudioView({ appts, day, now, today, events, fast, stations }: P
         <div className="scene-host" ref={host} role="group" aria-label={t('studio.sub')}>
           <div className="scene-legend">
             <span>
-              <i style={{ background: SHADES.cherry.soft }} /> {t('studio.legend.busy')}
+              <i style={{ background: LEGEND.busy }} /> {t('studio.legend.busy')}
             </span>
             <span>
-              <i style={{ background: '#FFFFFF' }} /> {t('studio.legend.free')}
+              <i style={{ background: LEGEND.free }} /> {t('studio.legend.free')}
             </span>
             <span>
-              <i style={{ background: '#FFE58F' }} /> {t('studio.legend.wait')}
+              <i style={{ background: LEGEND.wait }} /> {t('studio.legend.wait')}
             </span>
           </div>
         </div>

@@ -1,9 +1,10 @@
-import { polishById, SHADES, type CategoryId } from '@blanche/shared';
+import { polishById, type CategoryId } from '@blanche/shared';
 import type { CSSProperties } from 'react';
 
 import { dueState, type DueClient } from '../data/clients';
 import type { DaySales } from '../data/live';
 import { Accent, useI18n } from '../i18n';
+import { PALETTE } from '../palette';
 import { Head } from './ui';
 
 const CRAFTS: CategoryId[] = ['nails', 'lashes', 'brows'];
@@ -47,7 +48,8 @@ export function Sales({ week, now }: { week: DaySales[]; now: Date }) {
   const max = Math.max(...totals, 1);
   const done = week.reduce((s, d) => s + CRAFTS.reduce((x, c) => x + d.crafts[c], 0) + d.shop, 0);
   const booked = week.reduce((s, d) => s + d.booked, 0);
-  const colour: Record<CategoryId | 'shop', string> = { nails: SHADES.cherry.ink, lashes: SHADES.lilac.ink, brows: SHADES.honey.ink, shop: '#141114' };
+  // The crafts in espresso, cacao and bordeaux, the gift cards in latte; what is still to come is drawn in fine lines.
+  const colour: Record<CategoryId | 'shop', string> = { nails: PALETTE.espresso, lashes: PALETTE.cacao, brows: PALETTE.bordeaux, shop: PALETTE.latte };
   return (
     <section id="sales" className="panel">
       <Head title={<Accent text={t('sales.title')} />} sub={t('sales.sub')}>

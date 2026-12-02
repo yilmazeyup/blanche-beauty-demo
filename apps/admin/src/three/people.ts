@@ -2,13 +2,13 @@ import * as THREE from 'three';
 
 import { pick, rng } from '../data/random';
 
-// Little people like toys on a shelf: round, glossy and colourful, in the studio's palette. A figure is about 1.65 tall;
-// the nail tables are 0.74 high and the stools 0.46.
+// Little people like toys on a shelf: round and soft, dressed in the studio's warm palette (crème, sand, latte, taupe,
+// cacao, olive, wine), never pastel. A figure is about 1.65 tall; the nail tables are 0.74 high and the stools 0.46.
 
 const SKIN = ['#F3DCCB', '#EBC7AE', '#D9A988', '#BC8762', '#8E6044', '#6A4632'];
 const HAIR = ['#24191A', '#3E2A22', '#6B4532', '#A06A45', '#D9B27C', '#8C3B3B', '#2D2433'];
-const TOPS = ['#FFC9DA', '#C9B8FF', '#FFE58F', '#BFE6D3', '#FF8DB3', '#9ED3F2', '#F6A97A', '#FFFFFF', '#E7D6FF'];
-const BOTTOMS = ['#2C2732', '#4D4A73', '#7C5D4F', '#3B5266', '#E8E2DA', '#1F1B22'];
+const TOPS = ['#F6F0E7', '#E3D4C1', '#C9B59C', '#A6805E', '#8A7565', '#6E5646', '#7A2434', '#5C6B47', '#D9CBBB', '#EDE3D4'];
+const BOTTOMS = ['#2E201A', '#4A342A', '#6E5646', '#3A2C25', '#E3D4C1', '#8A7565'];
 
 export type Hair = 'bun' | 'pony' | 'long' | 'bob';
 export type Look = { skin: string; hair: string; style: Hair; top: string; bottom: string };
@@ -72,7 +72,7 @@ export class Person {
     this.bottom = this.own(look.bottom, 0.6);
     this.skin = this.own(look.skin, 0.62);
     this.hair = this.own(look.hair, 0.45);
-    const shoes = this.own('#FFFFFF', 0.4);
+    const shoes = this.own('#F6F0E7', 0.4);
 
     const hips = mesh(kit.hips, this.bottom);
     hips.scale.set(1, 0.6, 0.8);

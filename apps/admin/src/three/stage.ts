@@ -100,7 +100,8 @@ export class Stage {
 
     const pmrem = new THREE.PMREMGenerator(this.renderer);
     this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-    this.scene.environmentIntensity = 0.55;
+    // Bright enough that the studio's crème and beige read as light, not grey.
+    this.scene.environmentIntensity = 0.7;
     pmrem.dispose();
 
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);

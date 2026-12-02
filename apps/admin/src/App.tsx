@@ -1,4 +1,4 @@
-import { addDays, dateKey, LOCALE_NAMES, LOCALES, sameDay, SHADES, startOfDay, studioHours, type Locale } from '@blanche/shared';
+import { addDays, dateKey, LOCALE_NAMES, LOCALES, sameDay, startOfDay, studioHours, type Locale } from '@blanche/shared';
 import { useMemo, type ReactNode } from 'react';
 
 import { useDemoClock } from './clock';
@@ -18,6 +18,7 @@ import { useHuidly } from './huidly/data';
 import { bookedOn, giftsOn, realAppts, realDay, realWeek } from './huidly/real';
 import { studioFace } from './huidly/time';
 import { Accent, I18nProvider, useI18n, useSetLocale } from './i18n';
+import { PALETTE } from './palette';
 
 /** Where the member app lives on the demo site, next to this panel. */
 const APP_URL = '../app/';
@@ -158,28 +159,28 @@ function Panel() {
           value={<CountUp value={booked} format={eur} />}
           sub={usual > 0 ? t('kpi.bookedSub', { weekday: weekday(viewDay) }) : t('kpi.bookedSubPlain')}
           delta={usual > 0 ? booked / usual - 1 : undefined}
-          chart={<Wave values={[...history, booked]} color={SHADES.cherry.ink} />}
+          chart={<Wave values={[...history, booked]} color={PALETTE.bordeaux} />}
         />
         <Kpi
           tone="lilac"
           label={t('kpi.appts')}
           value={<CountUp value={visits.length} format={num} />}
           sub={hours ? t('kpi.apptsSub', { n: running }) : t('kpi.closed')}
-          chart={<Pills values={perHour} current={today ? now.getHours() - 9 : -1} color={SHADES.lilac.ink} />}
+          chart={<Pills values={perHour} current={today ? now.getHours() - 9 : -1} color={PALETTE.espresso} />}
         />
         <Kpi
           tone="honey"
           label={t('kpi.requests')}
           value={<CountUp value={open.length} format={num} />}
           sub={fresh ? t('kpi.requestsNew', { n: fresh }) : open.length ? t('kpi.requestsWaiting') : t('kpi.requestsNone')}
-          chart={<Seats total={Math.max(open.length, 1)} busy={open.length} color={SHADES.honey.ink} />}
+          chart={<Seats total={Math.max(open.length, 1)} busy={open.length} color={PALETTE.cacao} />}
         />
         <Kpi
           tone="mint"
           label={t('kpi.gifts')}
           value={<CountUp value={giftTotal} format={eur} />}
           sub={t('kpi.giftsSub', { orders: tn('shop.orders', giftCount) })}
-          chart={<Pills values={weekGifts.map((d) => d.length)} current={(now.getDay() + 6) % 7} color="#14876A" />}
+          chart={<Pills values={weekGifts.map((d) => d.length)} current={(now.getDay() + 6) % 7} color={PALETTE.espresso} />}
         />
       </div>
 
