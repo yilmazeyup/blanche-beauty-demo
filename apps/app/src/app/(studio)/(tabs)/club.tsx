@@ -10,9 +10,10 @@ import { Rail, Screen, Section } from '@/components/Screen';
 import { Tag } from '@/components/Tag';
 import { useToast } from '@/components/Toast';
 import { Txt } from '@/components/Txt';
-import { DEALS, EARN, MEMBER, PACKS, REWARDS, STUDIO, TIERS, type Pack } from '@/data';
+import { DEALS, EARN, PACKS, REWARDS, STUDIO, TIERS, type Pack } from '@/data';
 import { useI18n } from '@/i18n';
 import { useLayout } from '@/layout';
+import { friendCode, useAccount } from '@/state/account';
 import { useStudio } from '@/studio';
 import { useTheme } from '@/theme';
 
@@ -202,6 +203,8 @@ function Earn() {
 function Friends() {
   const theme = useTheme();
   const { t } = useI18n();
+  const { me } = useAccount();
+  const code = friendCode(me);
   return (
     <View style={{ borderRadius: theme.r, padding: 24, gap: 14, backgroundColor: theme.c.ink, overflow: 'hidden' }}>
       <Txt variant="tag" color={theme.c.onInkMuted}>
@@ -225,7 +228,7 @@ function Friends() {
           }}
         >
           <Txt variant="bodyStrong" color={theme.c.onInk} style={{ letterSpacing: 2 }}>
-            {MEMBER.code}
+            {code}
           </Txt>
         </View>
         <Button
@@ -233,7 +236,7 @@ function Friends() {
           kind="light"
           size="md"
           icon="share"
-          onPress={() => Share.share({ message: t('club.shareText', { code: MEMBER.code }) }).catch(() => {})}
+          onPress={() => Share.share({ message: t('club.shareText', { code }) }).catch(() => {})}
         />
       </View>
     </View>

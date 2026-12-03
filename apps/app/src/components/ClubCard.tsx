@@ -1,7 +1,8 @@
 import { Text, View } from 'react-native';
 
-import { MEMBER, REWARDS } from '@/data';
+import { REWARDS } from '@/data';
 import { useI18n } from '@/i18n';
+import { memberName, useAccount } from '@/state/account';
 import { useStudio } from '@/studio';
 import { useTheme } from '@/theme';
 
@@ -15,6 +16,7 @@ export function ClubCard({ big }: { big?: boolean }) {
   const theme = useTheme();
   const { t, num } = useI18n();
   const { points, level } = useStudio();
+  const { me } = useAccount();
   const next = REWARDS.filter((r) => r.points > points).sort((a, b) => a.points - b.points)[0];
   const goal = level.next?.from ?? points;
   const progress = level.next ? Math.min(1, (points - level.tier.from) / (goal - level.tier.from)) : 1;
@@ -41,7 +43,7 @@ export function ClubCard({ big }: { big?: boolean }) {
             </Txt>
             <Txt variant="smallStrong">{t('club.points')}</Txt>
           </View>
-          <Txt variant="caption" color={theme.c.inkSoft} style={{ marginBottom: 8 }}>{`${MEMBER.firstName} ${MEMBER.lastName}`}</Txt>
+          <Txt variant="caption" color={theme.c.inkSoft} style={{ marginBottom: 8 }}>{memberName(me)}</Txt>
         </View>
         <View style={{ height: 2, backgroundColor: 'rgba(46, 32, 26, 0.14)' }}>
           <View style={{ width: `${progress * 100}%`, height: '100%', backgroundColor: theme.c.ink }} />

@@ -12,10 +12,10 @@ import { Screen } from '@/components/Screen';
 import { SignIn } from '@/components/SignIn';
 import { Tag } from '@/components/Tag';
 import { Txt } from '@/components/Txt';
-import { isServiceId, MEMBER, placeOf, serviceById, STUDIO, type Service } from '@/data';
+import { isServiceId, placeOf, serviceById, STUDIO, type Service } from '@/data';
 import { useI18n } from '@/i18n';
 import { huidlyTreatment, serviceOf } from '@/requests';
-import { firstName } from '@/state/account';
+import { firstName, friendCode, useAccount } from '@/state/account';
 import { whoGives } from '@/state/huidly';
 import { useMine } from '@/state/remote';
 import { pointsFor } from '@/studio';
@@ -261,6 +261,7 @@ function Requested({ appointment: a, service, params }: { appointment: RemoteApp
 /** Confirmed: the ticket with the exact time, who does it and the QR code to check in with. */
 function Confirmed({ appointment: a, service, params, name }: { appointment: RemoteAppointment; service: Service | undefined; params: Params; name: string }) {
   const theme = useTheme();
+  const { me } = useAccount();
   const { t, text, huidlyText, euro, dayLong } = useI18n();
   const who = useWho(a, service);
   const place = placeOf(a.location);
@@ -357,7 +358,7 @@ function Confirmed({ appointment: a, service, params, name }: { appointment: Rem
               label: t('confirm.share'),
               onPress: () =>
                 Share.share({
-                  message: t('confirm.shareText', { service: service ? text(service.name) : huidlyText(a.treatmentName, a.treatment), code: MEMBER.code }),
+                  message: t('confirm.shareText', { service: service ? text(service.name) : huidlyText(a.treatmentName, a.treatment), code: friendCode(me) }),
                 }).catch(() => {}),
             },
             { icon: 'instagram', label: 'Instagram', onPress: () => Linking.openURL(`https://www.instagram.com/${STUDIO.instagram}/`).catch(() => {}) },

@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type PropsWithChildren } from 'react';
 
 import { api, KEYS, onSignedOut, onStorage, storage, token, type Me } from '../api';
+import { MEMBER } from '../data';
 import { clearMine } from './mine';
 
 type AccountContext = {
@@ -96,3 +97,16 @@ export function useAccount(): AccountContext {
 
 /** "Lisa" from "Lisa de Vries". */
 export const firstName = (me: Me | null | undefined) => me?.name?.trim().split(/\s+/)[0] ?? '';
+
+/** The Club card's name: whoever is signed in, the demo member while nobody is. */
+export const memberName = (me: Me | null | undefined) => me?.name?.trim() || `${MEMBER.firstName} ${MEMBER.lastName}`;
+
+/** Her code for friends, from her first name ("EYUP-BLANCHE"); the demo member's while nobody is signed in. */
+export function friendCode(me: Me | null | undefined) {
+  const first = firstName(me)
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^A-Za-z]/g, '')
+    .toUpperCase();
+  return first ? `${first}-BLANCHE` : MEMBER.code;
+}
