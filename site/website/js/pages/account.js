@@ -12,9 +12,11 @@ const ORDER = { new: 'orNew', ready: 'orReady', shipped: 'orShipped', done: 'orD
 let mine = { appointments: null, orders: null, error: null };
 
 const today = () => new Date().toISOString().slice(0, 10);
+/** Appointment times are the studio's clock in Nijmegen, as in the app, wherever the visitor is. */
+const ZONE = 'Europe/Amsterdam';
 const when = (a) => {
   const f = (o) => new Intl.DateTimeFormat(LOCALE[state.lang], o);
-  if (a.status === 'confirmed' && a.start) return `${f({ weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(a.start))}, ${f({ hour: '2-digit', minute: '2-digit' }).format(new Date(a.start))}`;
+  if (a.status === 'confirmed' && a.start) return `${f({ weekday: 'long', day: 'numeric', month: 'long', timeZone: ZONE }).format(new Date(a.start))}, ${f({ hour: '2-digit', minute: '2-digit', timeZone: ZONE }).format(new Date(a.start))}`;
   return `${f({ weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(`${a.date}T12:00`))}, ${S(PARTS[a.part] ?? 'partAfternoon').toLowerCase()}`;
 };
 

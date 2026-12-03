@@ -19,3 +19,6 @@ ml/nails/cache*/
 ml/nails/runs/
 __pycache__/
 ml/nails/tools/
+
+# The explainer film's recordings and output (scripts/uitlegfilm/README.md)
+scripts/uitlegfilm/work/

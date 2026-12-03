@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1920, height=1080">
+<title>Blanche · film</title>
+<!-- The opening and the closing of the explainer film (record.mjs copies this page to _site/_film/ while recording):
+     Blanche's own studio clips beside the title, in the website's type and colours. #intro or #outro picks the words. -->
+<style>
+  @font-face { font-family: 'Noto Serif Display'; src: url('/website/fonts/NotoSerifDisplay-Regular.woff') format('woff'); font-weight: 400; }
+  @font-face { font-family: 'Noto Serif Display'; src: url('/website/fonts/NotoSerifDisplay-Italic.woff') format('woff'); font-weight: 400; font-style: italic; }
+  @font-face { font-family: 'Instrument Sans'; src: url('/website/fonts/InstrumentSans-400.woff2') format('woff2'); font-weight: 400; }
+  @font-face { font-family: 'Instrument Sans'; src: url('/website/fonts/InstrumentSans-600.woff2') format('woff2'); font-weight: 600; }
+  @font-face { font-family: 'Pinyon Script'; src: url('/website/fonts/PinyonScript_400Regular.ttf') format('truetype'); }
+  :root { --cream: #f6f0e7; --sand: #ede3d4; --espresso: #2e201a; --chocolate: #4a342a; --cacao: #6e5646; --hair: #d9cbbb; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: var(--cream); color: var(--espresso); }
+  body { display: grid; grid-template-columns: 700px 1fr; gap: 72px; align-items: center; padding: 0 96px 0 120px; font-family: 'Instrument Sans', sans-serif; }
+  .words > * { opacity: 0; transition: opacity 0.9s ease; }
+  .on .words > * { opacity: 1; }
+  .on .words > :nth-child(2) { transition-delay: 0.25s; }
+  .on .words > :nth-child(3) { transition-delay: 0.5s; }
+  .on .words > :nth-child(4) { transition-delay: 0.75s; }
+  .on .words > :nth-child(5) { transition-delay: 1s; }
+  .mark { line-height: 1; }
+  .mark b { display: block; font: 400 92px/1 'Pinyon Script', cursive; font-weight: 400; }
+  .mark small { display: block; margin: 6px 0 0 70px; font: 600 15px/1 'Instrument Sans', sans-serif; letter-spacing: 0.62em; text-transform: uppercase; color: var(--chocolate); }
+  .eyebrow { margin: 64px 0 22px; font: 600 15px/1.2 'Instrument Sans', sans-serif; letter-spacing: 0.2em; text-transform: uppercase; color: var(--cacao); }
+  h1 { margin: 0; font: 400 104px/1.02 'Noto Serif Display', Georgia, serif; letter-spacing: -0.015em; }
+  h1 em { font-style: italic; }
+  .lede { margin: 34px 0 0; max-width: 560px; font: 400 27px/1.5 'Instrument Sans', sans-serif; color: var(--chocolate); }
+  .address { margin: 40px 0 0; padding-top: 22px; border-top: 1px solid var(--hair); max-width: 560px; font: 600 17px/1.3 'Instrument Sans', sans-serif; letter-spacing: 0.08em; color: var(--espresso); }
+  .film { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  figure { margin: 0; opacity: 0; transition: opacity 1.2s ease; }
+  .on figure { opacity: 1; }
+  .on figure:nth-child(2) { transition-delay: 0.35s; }
+  .on figure:nth-child(3) { transition-delay: 0.7s; }
+  video { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; background: var(--sand); }
+  figcaption { margin-top: 12px; font: 600 13px/1.2 'Instrument Sans', sans-serif; letter-spacing: 0.16em; text-transform: uppercase; color: var(--cacao); }
+</style>
+</head>
+<body>
+<div class="words">
+  <div class="mark"><b>Blanche</b><small>Beauty</small></div>
+  <p class="eyebrow" data-k="eyebrow"></p>
+  <h1 data-k="title"></h1>
+  <p class="lede" data-k="lede"></p>
+  <p class="address" data-k="address"></p>
+</div>
+<div class="film">
+  <figure><video src="/website/video/studio-1.mp4" poster="/website/video/studio-1.jpg" muted loop playsinline preload="auto"></video><figcaption>De studio</figcaption></figure>
+  <figure><video src="/website/video/studio-2.mp4" poster="/website/video/studio-2.jpg" muted loop playsinline preload="auto"></video><figcaption>Brow lamination</figcaption></figure>
+  <figure><video src="/website/video/studio-3.mp4" poster="/website/video/studio-3.jpg" muted loop playsinline preload="auto"></video><figcaption>BIAB + gelkleur · True Red</figcaption></figure>
+</div>
+<script>
+  const WORDS = {
+    intro: { eyebrow: 'Nagels · Wimpers · Brows · Nijmegen', title: 'Zo werkt <em>Blanche</em>.', lede: 'De website, de app en het beheerscherm, in drie minuten.', address: '' },
+    outro: { eyebrow: 'Website · App · Beheerscherm', title: 'Eén menu, één <em>agenda</em>.', lede: 'Alles op Huidly, met dezelfde klanten. Veel plezier ermee!', address: 'blanche.savastana.com' },
+  };
+  const w = WORDS[location.hash.slice(1)] ?? WORDS.intro;
+  for (const el of document.querySelectorAll('[data-k]')) {
+    const v = w[el.dataset.k];
+    if (v) el.innerHTML = v;
+    else el.remove();
+  }
+  const videos = [...document.querySelectorAll('video')];
+  // The three clips start together, so the recording does not depend on when each one has loaded.
+  window.stage = {
+    ready: () => Promise.all(videos.map((v) => (v.readyState >= 3 ? true : new Promise((r) => v.addEventListener('canplay', r, { once: true }))))),
+    reveal() {
+      videos.forEach((v) => { v.currentTime = 0; v.play(); });
+      document.body.classList.add('on');
+      return true;
+    },
+  };
+</script>
+</body>
+</html>
