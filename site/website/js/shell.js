@@ -3,9 +3,12 @@
 import { account } from './account.js';
 import { $, LANGS, LANG_NAMES, S, appLink, data, esc, link, onUpdate, reveal, setLang, state, weekdayName } from './core.js';
 
-// Four plain labels and the booking button (research, 2 Dec 2026: at most four, plus "Boek nu").
+// Plain labels and the booking button. The research of 2 Dec 2026 said at most four; on 3 Dec the user asked for the
+// prices in the menu too, so "Prijzen" goes to the price list and "Behandelingen" to the offer on the home page, which
+// shows the treatments without prices (Hawin: prices one click away, not on the home page).
 const NAV = [
-  ['behandelingen/', 'navTreatments'],
+  ['#aanbod', 'navTreatments'],
+  ['behandelingen/', 'navPrices'],
   ['kleurstudio/', 'navShades'],
   ['cadeaubon/', 'navGift'],
   ['studio/', 'navStudio'],
@@ -46,8 +49,8 @@ function header() {
   const page = document.body.dataset.page;
   const me = account.current();
   const nav = NAV.map(([path, key]) => {
-    const current = (page === 'treatments' && key === 'navTreatments') || (page === 'shades' && key === 'navShades') || (page === 'giftcard' && key === 'navGift') || (page === 'about' && key === 'navStudio');
-    return `<a href="${href(path)}"${current ? ' aria-current="page"' : ''}>${S(key)}</a>`;
+    const current = (page === 'treatments' && key === 'navPrices') || (page === 'shades' && key === 'navShades') || (page === 'giftcard' && key === 'navGift') || (page === 'about' && key === 'navStudio');
+    return `<a href="${href(path)}"${key === 'navTreatments' ? ' class="nav-offer"' : ''}${current ? ' aria-current="page"' : ''}>${S(key)}</a>`;
   }).join('');
   const langs = LANGS.map((l) => `<option value="${l}"${l === state.lang ? ' selected' : ''}>${LANG_NAMES[l]}</option>`).join('');
   $('#top').innerHTML = `
@@ -111,7 +114,8 @@ function footer() {
       </div>
       <div class="foot-links">
         <p class="eyebrow">${S('footMore')}</p>
-        <a href="${link('behandelingen/')}">${S('navTreatments')}</a>
+        <a href="${href('#aanbod')}">${S('navTreatments')}</a>
+        <a href="${link('behandelingen/')}">${S('navPrices')}</a>
         <a href="${link('cadeaubon/')}">${S('navGift')}</a>
         <a href="${link('samenwerken/')}">${S('partnersEyebrow')}</a>
         <a href="${appLink('')}">${S('theApp')}</a>

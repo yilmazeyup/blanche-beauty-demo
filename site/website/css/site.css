@@ -156,6 +156,9 @@ main { display: block; min-height: 60vh; }
 }
 .scrolled .top { border-color: var(--hair); }
 .top-nav { display: flex; gap: clamp(16px, 1.8vw, 32px); }
+/* Five links need a wide screen: below 1440px the first one (Behandelingen, the offer on the home page) steps back from
+   the bar, so Prijzen and the rest stay on one line; it stays in the menu and the footer. */
+@media (max-width: 1439px) { .top-nav a.nav-offer { display: none; } }
 .top-nav a { font: 500 12px/1 var(--body); letter-spacing: 0.16em; text-transform: uppercase; text-decoration: none; padding: 8px 0; border-bottom: 1px solid transparent; }
 .top-nav a:hover, .top-nav a[aria-current] { border-color: var(--espresso); }
 .top-brand { text-decoration: none; justify-self: center; }

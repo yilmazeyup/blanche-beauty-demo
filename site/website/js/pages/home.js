@@ -384,9 +384,19 @@ function mount(main) {
 export function start() {
   const main = $('#main');
   listen(main);
+  let first = true;
   onUpdate(() => {
     main.innerHTML = [hero(), facts(), menu(), values(), shades(), looks(), gift(), app(), insta(), visit(), partners()].join('');
     mount(main);
     reveal(main);
+    // "Behandelingen" in the menu of another page opens this page at #aanbod: the section only exists once drawn, and
+    // the film and fonts above it still grow while they load, so the jump is made again once they have.
+    if (first && location.hash) {
+      const go = () => document.getElementById(location.hash.slice(1))?.scrollIntoView();
+      go();
+      document.fonts?.ready.then(go);
+      if (document.readyState !== 'complete') addEventListener('load', go, { once: true });
+    }
+    first = false;
   });
 }

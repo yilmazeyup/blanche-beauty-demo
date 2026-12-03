@@ -4,6 +4,7 @@
 const nl = {
   // Frame
   navTreatments: 'Behandelingen',
+  navPrices: 'Prijzen',
   navShades: 'Kleurstudio',
   navInspo: 'Inspiratie',
   navGift: 'Cadeaubon',
@@ -356,6 +357,7 @@ const nl = {
 
 const en = {
   navTreatments: 'Treatments',
+  navPrices: 'Prices',
   navShades: 'Shade studio',
   navInspo: 'Inspiration',
   navGift: 'Gift card',
@@ -699,6 +701,7 @@ const en = {
 // Arabic in feminine forms, as the member app speaks to its clients; خبيرة for stylist.
 const ar = {
   navTreatments: 'الخدمات',
+  navPrices: 'الأسعار',
   navShades: 'استوديو الألوان',
   navInspo: 'الإلهام',
   navGift: 'بطاقة هدية',
@@ -1042,6 +1045,7 @@ const ar = {
 // French with "tu", as the member app; a no-break space before ? ! : ; like the app.
 const fr = {
   navTreatments: 'Soins',
+  navPrices: 'Tarifs',
   navShades: 'Studio couleurs',
   navInspo: 'Inspiration',
   navGift: 'Carte cadeau',
@@ -1385,6 +1389,7 @@ const fr = {
 // German with "du", as the member app; Stylistin, Nail Art as the app writes it.
 const de = {
   navTreatments: 'Behandlungen',
+  navPrices: 'Preise',
   navShades: 'Farbstudio',
   navInspo: 'Inspiration',
   navGift: 'Gutschein',
@@ -1728,6 +1733,7 @@ const de = {
 // Italian with "tu", as the member app; stylist stays stylist.
 const it = {
   navTreatments: 'Trattamenti',
+  navPrices: 'Prezzi',
   navShades: 'Studio colori',
   navInspo: 'Ispirazione',
   navGift: 'Carta regalo',
