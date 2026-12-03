@@ -1,4 +1,4 @@
-// Blanche Beauty's website: the studio's own pages on Huidly's data (huidly.com/api/klant/blanche). What every page
+// Blanche's website: the studio's own pages on Huidly's data (huidly.com/api/klant/blanche). What every page
 // shares lives here: the language, the texts, the menu (Huidly's catalogue: a copy in data/catalog.json for the first
 // paint, then the live one), the site's own content (photos, steps, shades, looks) and small helpers.
 import { api } from './api.js';
@@ -164,3 +164,13 @@ export const saved = {
     return next.includes(id);
   },
 };
+
+/**
+ * Under a look: its colour (a swatch and the shade's name), and the length and shape of the nails in its photo, e.g.
+ * "● True Red · Kort · Ovaal" (data/content.json looks; the app shows the same, packages/shared/src/nails.ts).
+ */
+export function lookSpec(l) {
+  const shade = data.content.polish.find((p) => p.id === l.shade);
+  const bits = [shade ? L(shade.name) : '', l.length ? S(`length_${l.length}`) : '', l.shape ? S(`shape_${l.shape}`) : ''].filter(Boolean);
+  return `<p class="look-spec">${shade ? `<i style="background:${esc(shade.hex)}" aria-hidden="true"></i>` : ''}<span>${esc(bits.join(' · '))}</span></p>`;
+}

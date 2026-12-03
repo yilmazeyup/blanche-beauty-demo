@@ -132,6 +132,54 @@ export type Catalog = {
   delivery?: { fee: number; days: number; countries: string[] };
 };
 
+/**
+ * A day that can be booked: its parts, and (for a studio that books at once, as Blanche does since 3 Dec 2026) the free
+ * start times per part, every quarter of an hour, for the whole visit.
+ */
+export type AvailableDay = { date: string; parts: DayPart[]; times?: Partial<Record<DayPart, string[]>> };
+export type Availability = {
+  days: AvailableDay[];
+  /** Days the studio is open but nothing is left: there she can join the waiting list. */
+  full?: string[];
+  /** True: a picked time is confirmed at once. False or missing: a request the studio confirms with a time. */
+  instant?: boolean;
+  /** How long the visit takes, with the extras asked for. */
+  minutes?: number;
+  closed?: boolean;
+};
+
+export type WaitStatus = 'waiting' | 'offered' | 'done' | 'removed';
+/**
+ * Her place on the waiting list: one day (`kind: 'day'`, with the parts she ticked, all three when none) or every week
+ * on chosen weekdays and parts (`kind: 'weekly'`, 0 = Sunday). `offer` once the studio mailed her a time.
+ */
+export type WaitEntry = {
+  id: string;
+  status: WaitStatus;
+  treatment: string;
+  treatmentName?: HuidlyText | null;
+  location: string;
+  specialist?: string | null;
+  kind: 'day' | 'weekly';
+  date: string | null;
+  days: number[];
+  parts: DayPart[];
+  offer: { start: string; at?: string | null } | null;
+  note?: string;
+  createdAt?: string;
+  updatedAt?: string;
+};
+export type WaitRequest = {
+  treatment: string;
+  location: string;
+  kind: 'day' | 'weekly';
+  date?: string;
+  days?: number[];
+  parts: DayPart[];
+  specialist?: string;
+  note?: string;
+};
+
 export type GiftCardOffer = { id: string; price: number; value: number; name?: HuidlyText };
 /** An amount of the client's own, in whole euros: ordered as `cadeaubon-<euros>` and worth what it costs. */
 export type GiftRange = { min: number; max: number };
@@ -209,7 +257,8 @@ export function onSignedOut(fn: () => void) {
   };
 }
 
-async function call<T>(method: 'GET' | 'POST' | 'PATCH' | 'DELETE', path: string, payload?: unknown): Promise<T> {
+/** `fresh`: past the browser's cache (Huidly lets it keep free times for a minute), e.g. right after a time was taken. */
+async function call<T>(method: 'GET' | 'POST' | 'PATCH' | 'DELETE', path: string, payload?: unknown, fresh = false): Promise<T> {
   const headers: Record<string, string> = { Accept: 'application/json' };
   if (payload !== undefined) headers['Content-Type'] = 'application/json';
   const t = token.get();
@@ -221,6 +270,7 @@ async function call<T>(method: 'GET' | 'POST' | 'PATCH' | 'DELETE', path: string
       headers,
       body: payload === undefined ? undefined : JSON.stringify(payload),
       credentials: 'omit',
+      ...(fresh ? { cache: 'reload' as const } : {}),
     });
   } catch {
     throw new ApiError(0, { error: 'offline' });
@@ -263,17 +313,23 @@ export const api = {
   deleteMe: () => call<{ ok: true }>('DELETE', 'me'),
   // What the studio offers (no sign-in needed).
   catalog: () => call<Catalog>('GET', 'catalog'),
-  // `specialist`: only the days that one works (Hawin or Kinga), when the client chose who.
-  availability: (p: { treatment: string; location: string; from: string; to: string; specialist?: string }) =>
-    call<{ days: { date: string; parts: DayPart[] }[] }>('GET', `availability?${query(p)}`),
+  // `specialist`: only the days that one works (Hawin or Kinga), when the client chose who. `extras` (ids, "a,b") make
+  // the visit longer, so the free times fit it.
+  availability: (p: { treatment: string; location: string; from: string; to: string; specialist?: string; extras?: string }, fresh = false) =>
+    call<Availability>('GET', `availability?${query(p)}`, undefined, fresh),
   // `custom`: the range for an amount of the client's own, where the studio sells those (Blanche: € 10 to € 150).
   giftCards: () => call<{ giftCards: GiftCardOffer[]; custom?: GiftRange | null }>('GET', 'gift-cards'),
-  // Appointments: requests the studio confirms with an exact time.
+  // Appointments: booked at once for a free time (`start`, "HH:MM", with the `extras`), or requests the studio
+  // confirms with an exact time.
   appointments: () => call<{ appointments: RemoteAppointment[] }>('GET', 'appointments'),
   // `channel` tells the studio the request came from the app (Huidly stores it; the website sends nothing, which is "site").
-  requestAppointment: (a: { treatment: string; location: string; date: string; part: DayPart; specialist?: string; note?: string }) =>
+  requestAppointment: (a: { treatment: string; location: string; date: string; part: DayPart; start?: string; extras?: string[]; specialist?: string; note?: string }) =>
     call<{ appointment: RemoteAppointment }>('POST', 'appointments', { ...a, channel: 'app' }),
   cancelAppointment: (id: string) => call<{ appointment: RemoteAppointment }>('POST', `appointments/${encodeURIComponent(id)}/cancel`, {}),
+  // The waiting list: a full day, or a moment that suits her better; the studio mails her when a time comes free.
+  waitlist: () => call<{ waitlist: WaitEntry[] }>('GET', 'waitlist'),
+  joinWaitlist: (w: WaitRequest) => call<{ entry: WaitEntry }>('POST', 'waitlist', { ...w, channel: 'app' }),
+  leaveWaitlist: (id: string) => call<{ entry: WaitEntry }>('POST', `waitlist/${encodeURIComponent(id)}/leave`, {}),
   // Orders: gift cards, picked up and paid at the studio, or posted after a payment request.
   orders: () => call<{ orders: RemoteOrder[] }>('GET', 'orders'),
   placeOrder: (o: OrderRequest) => call<{ order: RemoteOrder }>('POST', 'orders', o),
@@ -292,6 +348,10 @@ export const ERROR_KEY: Record<string, BlancheKey> = {
   'too-late': 'err.tooLate',
   'address-invalid': 'err.address',
   'signin-needed': 'err.signIn',
+  'slot-taken': 'err.slotTaken',
+  'time-needed': 'err.timeNeeded',
+  'days-needed': 'err.daysNeeded',
+  'parts-needed': 'err.partsNeeded',
   offline: 'err.offline',
 };
 
@@ -312,4 +372,9 @@ export const dayOf = (iso: string) => new Date(`${iso}T12:00:00`);
  * phone set to another time zone (a countdown uses the real moment instead).
  */
 export const studioTime = (start: string) => /T(\d{2}:\d{2})/.exec(start)?.[1] ?? '';
+/** The part of the day a start time ("14:30") falls in, as Huidly names it. */
+export const partAt = (time: string): DayPart => {
+  const m = Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
+  return m < 12 * 60 ? 'morning' : m < 17 * 60 ? 'afternoon' : 'evening';
+};
 export const studioDay = (start: string) => dayOf(start.slice(0, 10));

@@ -11,7 +11,7 @@ import { Photo } from '@/components/Photo';
 import { Rail, Screen, useModalTop } from '@/components/Screen';
 import { Tag } from '@/components/Tag';
 import { Txt } from '@/components/Txt';
-import { LOOKS, polishById, serviceById, stylistById, type Look } from '@/data';
+import { LENGTH_NAMES, LOOKS, polishById, serviceById, SHAPE_NAMES, stylistById, type Look } from '@/data';
 import { useI18n } from '@/i18n';
 import { useLayout } from '@/layout';
 import { useDemo } from '@/state/demo';
@@ -82,6 +82,7 @@ export default function InspoScreen() {
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
             <Tag label={text(service.name)} bg={theme.c.field} />
             <Tag label={shade.name} bg={theme.c.field} icon="polish" />
+            <Tag label={`${text(LENGTH_NAMES[look.length])} · ${text(SHAPE_NAMES[look.shape])}`} bg={theme.c.field} icon="hand" />
             {look.by ? <Tag label={stylistById(look.by).name} bg={theme.c.field} icon="user" /> : null}
           </View>
         </View>

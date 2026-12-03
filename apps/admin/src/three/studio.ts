@@ -148,10 +148,7 @@ function scriptSign(text: string, color: string): THREE.Mesh {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.font = '210px "Pinyon Script", cursive';
-    ctx.fillText(text, 512, 150);
-    // BEAUTY spaced out under the script, as in the website's logo.
-    ctx.font = '500 46px "Instrument Sans", sans-serif';
-    ctx.fillText('B   E   A   U   T   Y', 530, 290);
+    ctx.fillText(text, 512, 175);
     texture.needsUpdate = true;
   };
   draw();

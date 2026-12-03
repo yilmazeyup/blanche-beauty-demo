@@ -54,7 +54,7 @@ export function Intro({ onDone }: { onDone: () => void }) {
     <Animated.View style={[StyleSheet.absoluteFill, { zIndex: 100, opacity: out.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) }]}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Blanche Beauty"
+        accessibilityLabel="Blanche"
         onPress={finish}
         style={[StyleSheet.absoluteFill, { backgroundColor: theme.c.paper, alignItems: 'center', justifyContent: 'center' }]}
       >
@@ -84,21 +84,6 @@ export function Intro({ onDone }: { onDone: () => void }) {
               </Text>
             </Animated.View>
           </View>
-          <Animated.Text
-            style={{
-              marginTop: -SCRIPT * 0.12,
-              marginStart: SCRIPT * 0.16,
-              fontFamily: 'InstrumentSans_500Medium',
-              fontSize: SCRIPT * 0.24,
-              lineHeight: SCRIPT * 0.32,
-              letterSpacing: SCRIPT * 0.16,
-              color: theme.c.ink,
-              opacity: beauty,
-              transform: [{ translateY: beauty.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }],
-            }}
-          >
-            BEAUTY
-          </Animated.Text>
           <Animated.View
             style={{ marginTop: 30, opacity: tagline, transform: [{ translateY: tagline.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }] }}
           >

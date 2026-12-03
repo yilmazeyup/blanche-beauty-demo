@@ -1,13 +1,13 @@
-import { LOOKS, polishById, type CategoryId } from '@blanche/shared';
+import { LENGTH_NAMES, LOOKS, polishById, SHAPE_NAMES, type CategoryId } from '@blanche/shared';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { clientFile } from '../data/clients';
 import type { Appt } from '../data/day';
-import { readNote, useHuidly, type LiveRequest } from '../huidly/data';
+import { bookedOnline, readNote, useHuidly, type LiveRequest } from '../huidly/data';
 import { studioFace } from '../huidly/time';
 import { useI18n } from '../i18n';
 import { photoUrl } from '../photos';
-import { Icon } from './Icon';
+import { Icon, SHAPE_ICON } from './Icon';
 
 const CRAFT_CLASS: Record<CategoryId, string> = { nails: 'nails', lashes: 'lashes', brows: 'brows' };
 
@@ -152,7 +152,7 @@ export function RealClientCard({ appt, request: r, onClose }: { appt: Appt; requ
         <div>
           <h3>{name}</h3>
           <p>
-            {t('card.asked', { when: `${dateShort(asked)} ${clock(asked)}` })} · {t(r.channel === 'app' ? 'req.viaApp' : 'req.viaSite')}
+            {t(bookedOnline(r) ? 'card.booked' : 'card.asked', { when: `${dateShort(asked)} ${clock(asked)}` })} · {t(r.channel === 'app' ? 'req.viaApp' : 'req.viaSite')}
           </p>
         </div>
       </div>
@@ -191,12 +191,23 @@ export function RealClientCard({ appt, request: r, onClose }: { appt: Appt; requ
         ) : null}
       </div>
 
-      {note.extras.length || note.look || note.moment || note.words ? (
+      {note.extras.length || note.look || note.length || note.shape || note.moment || note.words ? (
         <div className="real-wish">
           <span className="eyebrow">{t('card.wish')}</span>
           {note.extras.length ? (
             <p>
               <Icon name="wand" size={14} /> {note.extras.map((x) => (x.known ? say(x.known.name, x.name) : x.name)).join(', ')}
+            </p>
+          ) : null}
+          {note.length || note.shape ? (
+            <p>
+              <Icon name={note.shape?.id ? SHAPE_ICON[note.shape.id] : 'ruler'} size={15} stroke={1.7} />{' '}
+              {[
+                note.length ? `${t('req.length')}: ${note.length.id ? say(LENGTH_NAMES[note.length.id], note.length.name) : note.length.name}` : '',
+                note.shape ? `${t('req.shape')}: ${note.shape.id ? say(SHAPE_NAMES[note.shape.id], note.shape.name) : note.shape.name}` : '',
+              ]
+                .filter(Boolean)
+                .join(' · ')}
             </p>
           ) : null}
           {note.moment ? (

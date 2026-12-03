@@ -16,7 +16,7 @@ const MESSAGES: Record<Locale, Messages> = { nl, en, ar, fr, de, it };
 const INTL: Record<Locale, string> = { nl: 'nl-NL', en: 'en-GB', ar: 'ar-u-nu-latn', fr: 'fr-FR', de: 'de-DE', it: 'it-IT' };
 
 export type Arg = string | number | Date;
-type PluralBase = 'studio.waiting' | 'shop.orders';
+type PluralBase = 'studio.waiting' | 'shop.orders' | 'wait.fits';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -32,6 +32,8 @@ function makeI18n(locale: Locale) {
   const monthYear = new Intl.DateTimeFormat(intl, { month: 'long', year: 'numeric' });
   const weekday = new Intl.DateTimeFormat(intl, { weekday: 'long' });
   const weekdayShort = new Intl.DateTimeFormat(intl, { weekday: 'short' });
+  const or = new Intl.ListFormat(intl, { type: 'disjunction' });
+  const and = new Intl.ListFormat(intl, { type: 'conjunction' });
   const clock = (date: Date) => `${pad(date.getHours())}:${pad(date.getMinutes())}`;
   const resolve = (arg: Arg) => (arg instanceof Date ? clock(arg) : String(arg));
   const t = (key: MessageKey, args?: Record<string, Arg>) =>
@@ -56,6 +58,10 @@ function makeI18n(locale: Locale) {
     monthYear: (date: Date) => monthYear.format(date),
     weekday: (date: Date) => weekday.format(date),
     weekdayShort: (date: Date) => weekdayShort.format(date).replace(/\./g, ''),
+    /** "ochtend of middag", "morning or afternoon". */
+    orList: (items: string[]) => or.format(items),
+    /** "di en do", "Tue and Thu". */
+    andList: (items: string[]) => and.format(items),
     greeting: (date: Date) => t(date.getHours() < 12 ? 'top.greeting.morning' : date.getHours() < 18 ? 'top.greeting.afternoon' : 'top.greeting.evening'),
   };
 }

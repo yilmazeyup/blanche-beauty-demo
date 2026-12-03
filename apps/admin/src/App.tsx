@@ -11,12 +11,12 @@ import { Refills, Sales } from './components/Panels';
 import { Requests } from './components/Requests';
 import { StudioView } from './components/Studio';
 import { CountUp, Head, Pills, Seats, ToastProvider, Wave } from './components/ui';
+import { Waitlist, waitingCounts } from './components/Waitlist';
 import { phaseOf, STATIONS, studioViewDay } from './data/day';
 import { happenedBy } from './data/live';
 import { useHuidlyTeam } from './huidly/client';
 import { useHuidly } from './huidly/data';
 import { bookedOn, giftsOn, realAppts, realDay, realWeek } from './huidly/real';
-import { studioFace } from './huidly/time';
 import { Accent, I18nProvider, useI18n, useSetLocale } from './i18n';
 import { PALETTE } from './palette';
 
@@ -77,21 +77,22 @@ function Panel() {
   const hours = studioHours(viewDay);
   const perHour = Array.from({ length: 13 }, (_, i) => visits.filter((a) => a.start.getHours() === 9 + i).length);
   const open = hy.requests.filter((r) => r.status === 'requested');
-  const fresh = open.filter((r) => sameDay(studioFace(r.createdAt), now)).length;
+  // The waiting list: who waits, and who of them fits a free time right now (since 3 Dec 2026 clients book at once, so
+  // this takes the overview's place of the open requests; those still show in the menu and in their section).
+  const waiting = waitingCounts(hy.waitlist);
   const monday = addDays(startOfDay(now), -((now.getDay() + 6) % 7));
   const weekGifts = Array.from({ length: 7 }, (_, i) => giftsOn(addDays(monday, i), hy.orders, now));
   const giftCount = weekGifts.reduce((sum, d) => sum + d.length, 0);
   const giftTotal = weekGifts.flat().reduce((sum, o) => sum + o.total, 0);
   const week = useMemo(() => realWeek(now, now, all, hy.orders), [dayKey, now, all, hy.orders]);
 
-  const nav = ['studio', 'agenda', 'requests', 'refills', 'sales', 'shop'] as const;
+  const nav = ['studio', 'agenda', 'requests', 'waitlist', 'refills', 'sales', 'shop'] as const;
 
   return (
     <div className="page">
       <header className="top">
         <div className="brand">
           <span className="script">Blanche</span>
-          <span className="beauty">BEAUTY</span>
           <span className="brand-chip">{t('top.studio')}</span>
         </div>
         <div className="clock">
@@ -136,6 +137,7 @@ function Panel() {
           <button key={id} className="tab" onClick={() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
             {t(`nav.${id}`)}
             {id === 'requests' && open.length ? <b className="tab-count">{open.length}</b> : null}
+            {id === 'waitlist' && waiting.waiting ? <b className="tab-count">{waiting.waiting}</b> : null}
           </button>
         ))}
       </nav>
@@ -170,10 +172,18 @@ function Panel() {
         />
         <Kpi
           tone="honey"
-          label={t('kpi.requests')}
-          value={<CountUp value={open.length} format={num} />}
-          sub={fresh ? t('kpi.requestsNew', { n: fresh }) : open.length ? t('kpi.requestsWaiting') : t('kpi.requestsNone')}
-          chart={<Seats total={Math.max(open.length, 1)} busy={open.length} color={PALETTE.cacao} />}
+          label={t('kpi.wait')}
+          value={<CountUp value={waiting.waiting} format={num} />}
+          sub={
+            waiting.fit
+              ? t('kpi.waitFit', { n: waiting.fit })
+              : waiting.offered
+                ? t('kpi.waitOffered', { n: waiting.offered })
+                : waiting.waiting
+                  ? t('kpi.waitWaiting')
+                  : t('kpi.waitNone')
+          }
+          chart={<Seats total={Math.min(Math.max(waiting.waiting, 1), 8)} busy={Math.min(waiting.fit, 8)} color={PALETTE.cacao} />}
         />
         <Kpi
           tone="mint"
@@ -190,6 +200,7 @@ function Panel() {
       </div>
       <Agenda appts={appts} day={viewDay} now={now} today={today} stations={STATIONS} />
       <Requests />
+      <Waitlist />
       <div className="grid-two">
         <Refills due={live.due} />
         <Sales week={week} now={now} />

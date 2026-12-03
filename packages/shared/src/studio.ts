@@ -1,7 +1,7 @@
 import type { L10n } from './locales';
 import type { ServiceId } from './catalog';
 
-// Where Blanche Beauty works and how to reach it, from blanchebeauty.nl and pureclinics.nl (October 2026) and the studio's
+// Where Blanche works and how to reach it, from blanchebeauty.nl and pureclinics.nl (October 2026) and the studio's
 // own answers (2 December 2026): one place, inside Pure Clinics in Nijmegen.
 
 export type StudioLocationId = 'nijmegen';
@@ -16,21 +16,21 @@ export const LOCATIONS_BLANCHE: StudioLocation[] = [
     city: 'Nijmegen',
     address: 'Sint Annastraat 1',
     postcode: '6524 EA',
-    // Opening hours as listed on blanchebeauty.nl.
+    // Opening hours as on Blanche's Salonized page (3 Dec 2026, confirmed by the user).
     hours: {
-      0: { open: 12, close: 17 },
+      0: { open: 9, close: 18 },
       1: null,
       2: { open: 9, close: 21 },
       3: { open: 9, close: 21 },
-      4: { open: 9, close: 21 },
+      4: { open: 9, close: 20 },
       5: null,
-      6: { open: 9, close: 17 },
+      6: { open: 9, close: 18 },
     },
   },
 ];
 
 export const STUDIO = {
-  name: 'Blanche Beauty',
+  name: 'Blanche',
   /** Inside Pure Clinics, the skin clinic of the same family. */
   inside: 'Pure Clinics',
   phone: '06 39 04 95 60',
@@ -43,8 +43,8 @@ export const STUDIO = {
   website: 'www.blanchebeauty.nl',
   /** The rating on the studio's Salonized page. */
   rating: 5,
-  /** Free to move or cancel until this many hours before, as at Pure Clinics. */
-  cancelHours: 48,
+  /** Free to move or cancel until this many hours before (Hawin, 3 Dec 2026: 24 hours). */
+  cancelHours: 24,
 };
 
 export function locationBlanche(id: StudioLocationId): StudioLocation {

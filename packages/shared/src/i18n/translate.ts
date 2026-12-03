@@ -18,7 +18,7 @@ function fill(template: string, vars?: BlancheVars): string {
   return template.replace(/\{(\w+)\}/g, (match, name: string) => (vars[name] === undefined ? match : String(vars[name])));
 }
 
-/** The member app's texts for Blanche Beauty, in the six languages of the demo. */
+/** The member app's texts for Blanche, in the six languages of the demo. */
 export function blancheText(locale: Locale, key: BlancheKey, vars?: BlancheVars): string {
   return fill(MESSAGES[locale][key] ?? nl[key], vars);
 }

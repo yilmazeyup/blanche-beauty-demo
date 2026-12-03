@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Linking, View } from 'react-native';
 
-import { api, asApiError, dayOf, STATUS_KEY, studioDay, type ApiError, type Me, type RemoteAppointment, type RemoteOrder } from '@/api';
+import { api, asApiError, dayOf, PART_KEY, STATUS_KEY, studioDay, studioTime, type ApiError, type Me, type RemoteAppointment, type RemoteOrder, type WaitEntry } from '@/api';
 import { Button, IconButton } from '@/components/Button';
 import { Field, Notice } from '@/components/Field';
 import { Icon, type IconName } from '@/components/Icon';
@@ -23,6 +23,7 @@ import { useAccount } from '@/state/account';
 import { useGiftCards, whoGives } from '@/state/huidly';
 import { putAppointment, putOrder } from '@/state/mine';
 import { useMine } from '@/state/remote';
+import { putWait, useWaitlist } from '@/state/waitlist';
 import { useStudio } from '@/studio';
 import { useTheme } from '@/theme';
 
@@ -62,6 +63,7 @@ export default function MineScreen() {
         <View style={wide ? { flexDirection: 'row', gap: 28, alignItems: 'flex-start' } : { gap: 32 }}>
           <View style={{ flex: wide ? 1 : undefined, gap: 32 }}>
             <Upcoming mine={mine} />
+            <Waiting />
             <History mine={mine} />
             <Orders mine={mine} />
           </View>
@@ -195,6 +197,93 @@ function Upcoming({ mine }: { mine: Mine }) {
       <Txt variant="caption" color={theme.c.muted}>
         {t('book.policy')}
       </Txt>
+    </Section>
+  );
+}
+
+/**
+ * Her waiting list: a full day she hopes for, or weekdays and parts of the day that suit her, as she left them on the
+ * booking screen. A time the studio offered her shows with a button to book exactly that; she can leave the list.
+ */
+function Waiting() {
+  const theme = useTheme();
+  const { t, text, huidlyText, dayShort, weekday } = useI18n();
+  const toast = useToast();
+  const { me, entries } = useWaitlist();
+  const [busy, setBusy] = useState<string | null>(null);
+  const [failed, setFailed] = useState<{ id: string; error: ApiError } | null>(null);
+  if (!me || !entries.length) return null;
+  // 4 January 2026 is a Sunday: the short weekday names in her language, Monday first as the studio's week reads.
+  const dayName = (d: number) => weekday(new Date(2026, 0, 4 + d));
+  const week = [1, 2, 3, 4, 5, 6, 0];
+  const partsOf = (w: WaitEntry) =>
+    w.parts.length === 0 || w.parts.length === 3 ? t('me.waitAllDay') : w.parts.map((p) => t(PART_KEY[p]).toLowerCase()).join(' / ');
+  const wishOf = (w: WaitEntry) =>
+    w.kind === 'day' && w.date
+      ? `${dayShort(dayOf(w.date))} · ${partsOf(w)}`
+      : `${t('me.waitEvery', { days: week.filter((d) => w.days.includes(d)).map(dayName).join(', ') })} · ${partsOf(w)}`;
+
+  const leave = async (w: WaitEntry) => {
+    setBusy(w.id);
+    setFailed(null);
+    try {
+      const r = await api.leaveWaitlist(w.id);
+      if (r?.entry) putWait(me.id, r.entry);
+      toast(t('me.waitLeft'));
+    } catch (e) {
+      setFailed({ id: w.id, error: asApiError(e) });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  return (
+    <Section title={t('me.waitlist')} sub={t('me.waitlistSub')}>
+      {entries.map((w) => {
+        const service = serviceOf(w.treatment);
+        const name = service ? text(service.name) : huidlyText(w.treatmentName ?? undefined, w.treatment);
+        const offer = w.status === 'offered' && w.offer?.start ? w.offer.start : null;
+        return (
+          <View key={w.id} style={{ gap: 12, padding: 16, borderRadius: theme.r, backgroundColor: theme.c.sand }}>
+            <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
+              <View style={{ width: 42, height: 42, borderRadius: theme.r, backgroundColor: theme.c.field, alignItems: 'center', justifyContent: 'center' }}>
+                <Icon name="clock" size={20} />
+              </View>
+              <View style={{ flex: 1, gap: 3 }}>
+                <Txt variant="bodyStrong" numberOfLines={1}>
+                  {name}
+                </Txt>
+                <Txt variant="small" color={theme.c.inkSoft}>
+                  {wishOf(w)}
+                </Txt>
+                <Tag
+                  caps
+                  label={offer ? t('me.waitOffered', { when: `${dayShort(studioDay(offer))} ${studioTime(offer)}` }) : t('me.waitWaiting')}
+                  bg={offer ? theme.c.okSoft : theme.c.field}
+                  color={offer ? theme.c.ok : theme.c.ink}
+                  style={{ marginTop: 4, alignSelf: 'flex-start' }}
+                />
+              </View>
+            </View>
+            {failed?.id === w.id ? <Notice error={failed.error} /> : null}
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {offer && service ? (
+                <Button
+                  label={t('me.waitBook')}
+                  size="sm"
+                  onPress={() =>
+                    router.push({
+                      pathname: '/afspraak/[serviceId]',
+                      params: { serviceId: service.id, locatie: w.location, datum: offer.slice(0, 10), tijd: studioTime(offer) },
+                    })
+                  }
+                />
+              ) : null}
+              <Button label={t('me.waitLeave')} kind="outline" size="sm" disabled={busy === w.id} onPress={() => void leave(w)} />
+            </View>
+          </View>
+        );
+      })}
     </Section>
   );
 }

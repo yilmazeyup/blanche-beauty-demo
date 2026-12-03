@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { Linking, View } from 'react-native';
 
 import { Button, IconButton } from '@/components/Button';
+import { CafeTeaser } from '@/components/Cafe';
 import { ClubCard } from '@/components/ClubCard';
 import { DealTile } from '@/components/DealTile';
 import { Icon } from '@/components/Icon';
@@ -43,7 +44,6 @@ export default function HomeScreen() {
       {refill ? <Refill refill={refill} /> : null}
       <StoryRail />
       <Crafts />
-      <Band />
       <View style={wide ? { flexDirection: 'row', gap: 24 } : { gap: 34 }}>
         <View style={{ flex: wide ? 1.1 : undefined }}>
           <ShadeStudio />
@@ -63,6 +63,7 @@ export default function HomeScreen() {
       </View>
       <Reviews />
       <Instagram />
+      <CafeTeaser />
       <Visit />
     </Screen>
   );
@@ -278,32 +279,6 @@ function Crafts() {
         </View>
       )}
     </Section>
-  );
-}
-
-/**
- * What the studio does, in the serif's italic between two lines, standing still. One line of text that wraps only after
- * a dot, so a line never starts with one and no name is broken in two.
- */
-function Band() {
-  const theme = useTheme();
-  const { t } = useI18n();
-  const words = t('home.band').split(' · ');
-  return (
-    <View style={{ paddingVertical: 20, borderTopWidth: 1, borderTopColor: theme.c.ink, borderBottomWidth: 1, borderBottomColor: theme.c.line }}>
-      <Txt variant="heading" align="center" style={{ fontFamily: theme.f.italic, fontSize: 23, lineHeight: 34 }}>
-        {words.map((w, i) => (
-          <Txt key={i} variant="heading" style={{ fontFamily: theme.f.italic, fontSize: 23, lineHeight: 34 }}>
-            {w.replace(/ /g, '\u00A0')}
-            {i < words.length - 1 ? (
-              <Txt variant="heading" color={theme.c.lineStrong} style={{ fontSize: 23, lineHeight: 34 }}>
-                {'\u00A0\u00A0·   '}
-              </Txt>
-            ) : null}
-          </Txt>
-        ))}
-      </Txt>
-    </View>
   );
 }
 

@@ -1,6 +1,7 @@
 // Behandelingen & prijzen: the whole menu by craft, as the studio keeps it in Huidly: what each one is, how long it takes
 // and lasts, the price, and the nail art that goes on top.
 import { $, L, S, data, esc, img, link, money, onUpdate, photoOf, reveal, treatments } from '../core.js';
+import { plansSection, plansTab } from '../plans.js';
 
 const row = (t) => `
   <article class="menu-row">
@@ -43,10 +44,11 @@ export function start() {
         <p class="eyebrow">${S('navPrices')}</p>
         <h1 class="display">${S('menuTitle')}</h1>
         <p class="lede">${S('menuText')}</p>
-        <nav class="tabs" aria-label="${esc(S('navTreatments'))}">${data.catalog.categories.map((c) => `<a href="#${c.id}">${esc(L(c.name))}</a>`).join('')}</nav>
+        <nav class="tabs" aria-label="${esc(S('navTreatments'))}">${data.catalog.categories.map((c) => `<a href="#${c.id}">${esc(L(c.name))}</a>`).join('')}${plansTab()}</nav>
         <p class="vat">${S('vatIncl')}</p>
       </section>
-      ${data.catalog.categories.map(group).join('')}`;
+      ${data.catalog.categories.map(group).join('')}
+      ${plansSection()}`;
     reveal(main);
     if (first && location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
     first = false;

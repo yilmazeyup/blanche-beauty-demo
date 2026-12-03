@@ -1,7 +1,8 @@
 import { router } from 'expo-router';
-import { Share, View } from 'react-native';
+import { Linking, Share, View } from 'react-native';
 
 import { Button } from '@/components/Button';
+import { CafeTeaser } from '@/components/Cafe';
 import { ClubCard } from '@/components/ClubCard';
 import { DealTile } from '@/components/DealTile';
 import { Icon, type IconName } from '@/components/Icon';
@@ -10,7 +11,7 @@ import { Rail, Screen, Section } from '@/components/Screen';
 import { Tag } from '@/components/Tag';
 import { useToast } from '@/components/Toast';
 import { Txt } from '@/components/Txt';
-import { DEALS, EARN, PACKS, REWARDS, STUDIO, TIERS, type Pack } from '@/data';
+import { DEALS, EARN, PACKS, PLANS, PLANS_TEXT, REWARDS, STUDIO, TIERS, type Pack, type Plan } from '@/data';
 import { useI18n } from '@/i18n';
 import { useLayout } from '@/layout';
 import { friendCode, useAccount } from '@/state/account';
@@ -20,7 +21,7 @@ import { useTheme } from '@/theme';
 /** Blanche Club: the card, the levels, rewards to swap points for, ways to earn, deals and prepaid passes. */
 export default function ClubScreen() {
   const theme = useTheme();
-  const { t } = useI18n();
+  const { t, text } = useI18n();
   const { wide } = useLayout();
   return (
     <Screen tabs width="page" gap={34}>
@@ -50,6 +51,15 @@ export default function ClubScreen() {
           ))}
         </Rail>
       </Section>
+      <Section title={text(PLANS_TEXT.title)} sub={text(PLANS_TEXT.sub)}>
+        <View style={wide ? { flexDirection: 'row', gap: 14, alignItems: 'stretch' } : { gap: 12 }}>
+          {PLANS.map((plan) => (
+            <View key={plan.id} style={{ flex: wide ? 1 : undefined }}>
+              <PlanCard plan={plan} />
+            </View>
+          ))}
+        </View>
+      </Section>
       <Section title={t('club.packs')} sub={t('club.packsSub')}>
         <View style={wide ? { flexDirection: 'row', gap: 14 } : { gap: 12 }}>
           {PACKS.map((pack) => (
@@ -59,6 +69,7 @@ export default function ClubScreen() {
           ))}
         </View>
       </Section>
+      <CafeTeaser />
     </Screen>
   );
 }
@@ -238,6 +249,56 @@ function Friends() {
           icon="share"
           onPress={() => Share.share({ message: t('club.shareText', { code }) }).catch(() => {})}
         />
+      </View>
+    </View>
+  );
+}
+
+/**
+ * A subscription: what it holds, its rhythm and terms, the price a month next to what the same visits cost. Nothing is on
+ * sale yet (a proposal), so the button asks the studio about it on WhatsApp instead of putting it in the cart.
+ */
+function PlanCard({ plan }: { plan: Plan }) {
+  const theme = useTheme();
+  const { text, euro } = useI18n();
+  const ask = () => {
+    const message = text(PLANS_TEXT.askMessage).replace('{name}', text(plan.name));
+    Linking.openURL(`https://wa.me/${STUDIO.phoneLink.replace(/\D/g, '')}?text=${encodeURIComponent(message)}`).catch(() => {});
+  };
+  return (
+    <View style={{ flex: 1, borderRadius: theme.r, padding: 18, gap: 14, backgroundColor: theme.c.field, borderWidth: 1, borderColor: theme.c.line }}>
+      <View style={{ gap: 6 }}>
+        <Tag label={text(PLANS_TEXT.proposal)} caps outline color={theme.c.muted} />
+        <Txt variant="title">{text(plan.name)}</Txt>
+        <Txt variant="small" color={theme.c.inkSoft}>
+          {text(plan.body)}
+        </Txt>
+      </View>
+      <View style={{ gap: 6, paddingTop: 12, borderTopWidth: 1, borderTopColor: theme.c.line }}>
+        {[plan.rhythm, ...PLANS_TEXT.perks].map((perk, i) => (
+          <View key={i} style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+            <Icon name="check" size={15} color={theme.c.inkSoft} />
+            <Txt variant="small" color={theme.c.inkSoft} style={{ flexShrink: 1 }}>
+              {text(perk)}
+            </Txt>
+          </View>
+        ))}
+      </View>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10, marginTop: 'auto' }}>
+        <View style={{ flex: 1, minWidth: 150, gap: 2 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}>
+            <Txt variant="price" style={{ fontSize: 28, lineHeight: 34 }}>
+              {euro(plan.price)}
+            </Txt>
+            <Txt variant="small" color={theme.c.muted}>
+              {text(PLANS_TEXT.perMonth)}
+            </Txt>
+          </View>
+          <Txt variant="caption" color={theme.c.muted}>
+            {text(PLANS_TEXT.usually).replace('{p}', euro(plan.was))}
+          </Txt>
+        </View>
+        <Button label={text(PLANS_TEXT.ask)} kind="outline" size="sm" icon="chat" onPress={ask} />
       </View>
     </View>
   );

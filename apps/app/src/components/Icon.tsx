@@ -50,7 +50,8 @@ export type IconName =
   | 'settings'
   | 'help'
   | 'play'
-  | 'qr';
+  | 'qr'
+  | 'cup';
 
 // Arrows and chevrons point the other way in right-to-left layouts.
 const DIRECTIONAL: IconName[] = ['back', 'arrow', 'chevron'];
@@ -252,6 +253,14 @@ function shapes(color: string): Record<IconName, ReactNode> {
         <Rect x={13.5} y={4} width={6.5} height={6.5} rx={1.5} />
         <Rect x={4} y={13.5} width={6.5} height={6.5} rx={1.5} />
         <Path d="M14 14h2.5v2.5H14zM17.5 17.5H20V20h-2.5zM14 19.5h1.5M19.5 14v1.5" />
+      </>
+    ),
+    // A cup with a little steam: Blanche Café.
+    cup: (
+      <>
+        <Path d="M4.5 9.5h11.5v4.8a5.2 5.2 0 0 1-5.2 5.2h-1.1a5.2 5.2 0 0 1-5.2-5.2z" />
+        <Path d="M16 11h1.4a2.6 2.6 0 0 1 0 5.2H16" />
+        <Path d="M8.5 3.6c-.9 1.1.9 2 0 3.2M12 3.6c-.9 1.1.9 2 0 3.2" />
       </>
     ),
   };

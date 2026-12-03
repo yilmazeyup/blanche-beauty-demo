@@ -380,6 +380,8 @@
    "service": "biab-color",
    "addOns": [],
    "shade": "truered",
+   "length": "short",
+   "shape": "oval",
    "by": "hawin",
    "own": true
   },
@@ -393,6 +395,8 @@
     "mixed"
    ],
    "shade": "ballet",
+   "length": "long",
+   "shape": "almond",
    "own": true
   },
   {
@@ -404,6 +408,8 @@
     "sparkle"
    ],
    "shade": "ballet",
+   "length": "medium",
+   "shape": "almond",
    "by": "hawin",
    "own": true
   },
@@ -416,6 +422,8 @@
     "chrome"
    ],
    "shade": "silver",
+   "length": "long",
+   "shape": "almond",
    "own": true
   },
   {
@@ -425,6 +433,8 @@
    "service": "biab-color",
    "addOns": [],
    "shade": "peony",
+   "length": "short",
+   "shape": "squoval",
    "by": "hawin",
    "own": true
   },
@@ -437,6 +447,8 @@
     "mixed"
    ],
    "shade": "butter",
+   "length": "short",
+   "shape": "oval",
    "own": true
   },
   {
@@ -448,6 +460,8 @@
     "french"
    ],
    "shade": "milk",
+   "length": "short",
+   "shape": "round",
    "own": true
   },
   {
@@ -459,6 +473,8 @@
     "mixed"
    ],
    "shade": "sky",
+   "length": "short",
+   "shape": "oval",
    "own": true
   },
   {
@@ -468,6 +484,8 @@
    "service": "biab-nude",
    "addOns": [],
    "shade": "milk",
+   "length": "medium",
+   "shape": "square",
    "by": "hawin",
    "own": true
   },
@@ -480,6 +498,8 @@
     "polka"
    ],
    "shade": "ballet",
+   "length": "medium",
+   "shape": "square",
    "own": true
   },
   {
@@ -492,6 +512,8 @@
     "mixed"
    ],
    "shade": "glazed",
+   "length": "short",
+   "shape": "oval",
    "own": true
   },
   {
@@ -503,6 +525,8 @@
     "polka"
    ],
    "shade": "bubble",
+   "length": "short",
+   "shape": "round",
    "own": true
   },
   {
@@ -514,6 +538,8 @@
     "stripes"
    ],
    "shade": "ballet",
+   "length": "medium",
+   "shape": "square",
    "own": true
   },
   {
@@ -523,11 +549,13 @@
    "service": "biab-color",
    "addOns": [],
    "shade": "lilac",
+   "length": "long",
+   "shape": "almond",
    "own": true
   }
  ],
  "studio": {
-  "name": "Blanche Beauty",
+  "name": "Blanche",
   "inside": "Pure Clinics",
   "phone": "06 39 04 95 60",
   "phoneLink": "+31639049560",

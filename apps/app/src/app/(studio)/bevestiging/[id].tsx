@@ -21,8 +21,23 @@ import { useMine } from '@/state/remote';
 import { pointsFor } from '@/studio';
 import { useTheme } from '@/theme';
 
-/** `service`, `location`, `date`, `part`, `price` and the chosen `specialist` come along from the booking screen, right after sending. */
-type Params = { id: string; service?: string; location?: string; date?: string; part?: string; price?: string; specialist?: string };
+/**
+ * `service`, `location`, `date`, `part`, `price` and the chosen `specialist` come along from the booking screen, right
+ * after sending; a time booked at once also brings `status: 'confirmed'`, its `start` and `minutes`, and `instant`.
+ */
+type Params = {
+  id: string;
+  service?: string;
+  location?: string;
+  date?: string;
+  part?: string;
+  price?: string;
+  specialist?: string;
+  status?: string;
+  start?: string;
+  minutes?: string;
+  instant?: string;
+};
 
 /** The same id always draws the same check-in pattern. */
 const seedOf = (id: string) => {
@@ -47,16 +62,18 @@ export default function ConfirmationScreen() {
   const found = mine.appointments?.find((a) => a.id === params.id);
   // Straight after sending, the booking screen's choice stands in until Huidly's list has it.
   const asked = params.service && isServiceId(params.service) ? serviceById(params.service) : undefined;
+  const confirmedNow = params.status === 'confirmed' && !!params.start;
   const standIn: RemoteAppointment | null =
     !found && asked && params.date && params.part
       ? {
           id: params.id,
-          status: 'requested',
+          status: confirmedNow ? 'confirmed' : 'requested',
           treatment: huidlyTreatment(asked),
           location: params.location ?? 'nijmegen',
           specialist: params.specialist ?? null,
           date: params.date,
           part: params.part as DayPart,
+          ...(confirmedNow ? { start: params.start, minutes: Number(params.minutes) || null } : {}),
         }
       : null;
   const appointment = found ?? standIn;
@@ -271,12 +288,13 @@ function Confirmed({ appointment: a, service, params, name }: { appointment: Rem
     <Screen gap={24} enter={false}>
       <FadeIn delay={80}>
         <View style={{ alignItems: 'center', gap: 10, paddingTop: 10 }}>
-          <Tag label={t('confirm.confirmedTag')} caps bg={theme.c.okSoft} color={theme.c.ok} icon="check" style={{ alignSelf: 'center' }} />
+          {/* Booked at once (instant): her time stands, and the mail with it is on its way. */}
+          <Tag label={params.instant ? t('confirm.instantTag') : t('confirm.confirmedTag')} caps bg={theme.c.okSoft} color={theme.c.ok} icon="check" style={{ alignSelf: 'center' }} />
           <Txt variant="mega" align="center">
             {name ? t('confirm.title', { name }) : t('confirm.titlePlain')}
           </Txt>
           <Txt variant="body" align="center" color={theme.c.inkSoft}>
-            {t('confirm.confirmedBody')}
+            {params.instant ? t('confirm.instantBody') : t('confirm.confirmedBody')}
           </Txt>
         </View>
       </FadeIn>

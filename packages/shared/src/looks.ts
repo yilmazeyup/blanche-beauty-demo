@@ -1,6 +1,7 @@
 import type { L10n } from './locales';
 import type { AddOnId, ServiceId } from './catalog';
 import type { BlanchePhoto } from './photos';
+import type { NailLength, NailShape } from './nails';
 import type { StylistId } from './team';
 
 const t = (nl: string, en: string, ar: string, fr: string, de: string, it: string): L10n => ({ nl, en, ar, fr, de, it });
@@ -21,6 +22,9 @@ export type Look = {
   addOns: AddOnId[];
   /** Gel colour from the colour wall (POLISH). */
   shade: string;
+  /** How long and in what shape the nails are in the photo (estimated from it on 3 Dec 2026; the studio can change them). */
+  length: NailLength;
+  shape: NailShape;
   /** Who made it, where that is known. */
   by?: StylistId;
   /** One of the studio's own sets. */
@@ -28,20 +32,20 @@ export type Look = {
 };
 
 export const LOOKS: Look[] = [
-  { id: 'look-red', name: 'True Red', photo: 'nails-red', service: 'biab-color', addOns: [], shade: 'truered', by: 'hawin', own: true },
-  { id: 'look-cherry-french', name: 'Cherry French', photo: 'nails-art', service: 'biab-nude', addOns: ['french', 'mixed'], shade: 'ballet', own: true },
-  { id: 'look-sparkle', name: 'Blanche’s Sparkle', photo: 'nails-sparkle', service: 'biab-nude', addOns: ['sparkle'], shade: 'ballet', by: 'hawin', own: true },
-  { id: 'look-chrome-drops', name: 'Chrome Drops', photo: 'nails-chrome', service: 'biab-color', addOns: ['chrome'], shade: 'silver', own: true },
-  { id: 'look-peony', name: 'Peony', photo: 'nails-peony', service: 'biab-color', addOns: [], shade: 'peony', by: 'hawin', own: true },
-  { id: 'look-cat-club', name: 'Cat Club', photo: 'nails-cat', service: 'biab-nude', addOns: ['mixed'], shade: 'butter', own: true },
-  { id: 'look-classic-french', name: 'Classic French', photo: 'nails-french', service: 'biab-nude', addOns: ['french'], shade: 'milk', own: true },
-  { id: 'look-blue-aura', name: 'Blue Aura', photo: 'nails-blue', service: 'biab-color', addOns: ['mixed'], shade: 'sky', own: true },
-  { id: 'look-laguna', name: 'Laguna', photo: 'nails-nude', service: 'biab-nude', addOns: [], shade: 'milk', by: 'hawin', own: true },
-  { id: 'look-domino-dots', name: 'Domino Dots', photo: 'nails-domino', service: 'biab-nude', addOns: ['polka'], shade: 'ballet', own: true },
-  { id: 'look-molten-chrome', name: 'Molten Chrome', photo: 'nails-molten', service: 'biab-nude', addOns: ['chrome', 'mixed'], shade: 'glazed', own: true },
-  { id: 'look-strawberry-dots', name: 'Strawberry Dots', photo: 'nails-strawberry', service: 'biab-color', addOns: ['polka'], shade: 'bubble', own: true },
-  { id: 'look-pastel-waves', name: 'Pastel Waves', photo: 'nails-pastel', service: 'biab-nude', addOns: ['stripes'], shade: 'ballet', own: true },
-  { id: 'look-lilac-haze', name: 'Lilac Haze', photo: 'nails-mauve', service: 'biab-color', addOns: [], shade: 'lilac', own: true },
+  { id: 'look-red', name: 'True Red', photo: 'nails-red', service: 'biab-color', addOns: [], shade: 'truered', length: 'short', shape: 'oval', by: 'hawin', own: true },
+  { id: 'look-cherry-french', name: 'Cherry French', photo: 'nails-art', service: 'biab-nude', addOns: ['french', 'mixed'], shade: 'ballet', length: 'long', shape: 'almond', own: true },
+  { id: 'look-sparkle', name: 'Blanche’s Sparkle', photo: 'nails-sparkle', service: 'biab-nude', addOns: ['sparkle'], shade: 'ballet', length: 'medium', shape: 'almond', by: 'hawin', own: true },
+  { id: 'look-chrome-drops', name: 'Chrome Drops', photo: 'nails-chrome', service: 'biab-color', addOns: ['chrome'], shade: 'silver', length: 'long', shape: 'almond', own: true },
+  { id: 'look-peony', name: 'Peony', photo: 'nails-peony', service: 'biab-color', addOns: [], shade: 'peony', length: 'short', shape: 'squoval', by: 'hawin', own: true },
+  { id: 'look-cat-club', name: 'Cat Club', photo: 'nails-cat', service: 'biab-nude', addOns: ['mixed'], shade: 'butter', length: 'short', shape: 'oval', own: true },
+  { id: 'look-classic-french', name: 'Classic French', photo: 'nails-french', service: 'biab-nude', addOns: ['french'], shade: 'milk', length: 'short', shape: 'round', own: true },
+  { id: 'look-blue-aura', name: 'Blue Aura', photo: 'nails-blue', service: 'biab-color', addOns: ['mixed'], shade: 'sky', length: 'short', shape: 'oval', own: true },
+  { id: 'look-laguna', name: 'Laguna', photo: 'nails-nude', service: 'biab-nude', addOns: [], shade: 'milk', length: 'medium', shape: 'square', by: 'hawin', own: true },
+  { id: 'look-domino-dots', name: 'Domino Dots', photo: 'nails-domino', service: 'biab-nude', addOns: ['polka'], shade: 'ballet', length: 'medium', shape: 'square', own: true },
+  { id: 'look-molten-chrome', name: 'Molten Chrome', photo: 'nails-molten', service: 'biab-nude', addOns: ['chrome', 'mixed'], shade: 'glazed', length: 'short', shape: 'oval', own: true },
+  { id: 'look-strawberry-dots', name: 'Strawberry Dots', photo: 'nails-strawberry', service: 'biab-color', addOns: ['polka'], shade: 'bubble', length: 'short', shape: 'round', own: true },
+  { id: 'look-pastel-waves', name: 'Pastel Waves', photo: 'nails-pastel', service: 'biab-nude', addOns: ['stripes'], shade: 'ballet', length: 'medium', shape: 'square', own: true },
+  { id: 'look-lilac-haze', name: 'Lilac Haze', photo: 'nails-mauve', service: 'biab-color', addOns: [], shade: 'lilac', length: 'long', shape: 'almond', own: true },
 ];
 
 export const lookById = (id: string) => LOOKS.find((l) => l.id === id);

@@ -1,5 +1,5 @@
 /**
- * Blanche Beauty's shade studio for the website: a real hand photo with each nail painted in the chosen gel colour, and the
+ * Blanche's shade studio for the website: a real hand photo with each nail painted in the chosen gel colour, and the
  * studio's colour wall as swatches to pick from. A port of the app's shade studio (apps/app/src/components/TryOn.tsx and
  * apps/app/src/app/(studio)/kleurstudio.tsx). No dependencies and no network calls: the page passes in the photo's URL and
  * the shades (data/content.json → polish). The look lives in css/kleurstudio.css.

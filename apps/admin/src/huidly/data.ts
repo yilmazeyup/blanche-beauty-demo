@@ -1,16 +1,17 @@
-import { ADD_ONS, LOOKS, POLISH, type L10n, type Look, type PolishShade } from '@blanche/shared';
+import { ADD_ONS, LENGTH_NL, LOOKS, POLISH, SHAPE_NL, type L10n, type Look, type NailLength, type NailShape, type PolishShade } from '@blanche/shared';
 import { useEffect, useSyncExternalStore } from 'react';
 
 import { currentTeam, jsonInit, onTeam, publicCall, teamCall } from './client';
 import { minutesOf, studioFace, timeOf } from './time';
 
-// What Huidly holds for Blanche: the online requests for an appointment, the gift card orders and the catalogue. One copy
-// for every part of the panel: the Aanvragen panel, the agenda, the 3D studio, the live feed, the week and the gift cards
-// all read it. The panel opens straight on the studio's page without signing in (user, 30 Nov 2026): then it reads
-// `GET paneel`, where every client has only her first name and a key that stays the same for her. Once the team has
-// signed in with a code by e-mail (./client.ts), it reads `beheer/requests` and `beheer/orders` with the full details
-// and can answer. Loaded at once, every 30 seconds while the panel is open and when the tab comes back; an answer the
-// team gives here updates it at once.
+// What Huidly holds for Blanche: the online appointments (booked at once since 3 Dec 2026; older ones were requests the
+// studio confirmed), the waiting list, the gift card orders and the catalogue. One copy for every part of the panel: the
+// appointments, the waiting list, the agenda, the 3D studio, the live feed, the week and the gift cards all read it. The
+// panel opens straight on the studio's page without signing in (user, 30 Nov 2026): then it reads `GET paneel`, where
+// every client has only her first name and a key that stays the same for her. Once the team has signed in with a code by
+// e-mail (./client.ts), it reads `beheer/requests`, `beheer/orders` and `beheer/waitlist` with the full details and can
+// act. Loaded at once, every 30 seconds while the panel is open and when the tab comes back; what the team does here
+// updates it at once.
 
 export type Part = 'morning' | 'afternoon' | 'evening';
 /** Without signing in only `name` (the first name) and `key`; signed in, the e-mail address and phone too. */
@@ -32,12 +33,47 @@ export type LiveRequest = {
   minutes: number | null;
   /** What the studio wrote with its answer. */
   message: string | null;
-  cancelledBy: 'customer' | 'clinic' | null;
+  /** `clash`: two clients took the same time at the same moment and Huidly gave it to the first; the panel leaves those out. */
+  cancelledBy: 'customer' | 'clinic' | 'clash' | null;
+  /** `online` when the client booked a free time and it was confirmed at once (when Huidly sends it; see bookedOnline). */
+  confirmedBy?: string | null;
   createdAt: string;
   updatedAt?: string;
   client: Person;
   channel: 'site' | 'app';
 };
+
+export type WaitStatus = 'waiting' | 'offered' | 'done' | 'removed';
+/** A day with the free times that fit a wish; `freed`: that time came free because an appointment was cancelled. */
+export type WaitMatch = { date: string; times: { time: string; freed: boolean }[] };
+
+/**
+ * Someone on the waiting list: for one day (`kind: day`, that date in the parts she picked) or every week (`kind:
+ * weekly`, weekdays 0 = Sunday and parts). `offer` once the studio mailed her a time. `matches` only while she waits.
+ */
+export type WaitEntry = {
+  id: string;
+  status: WaitStatus;
+  treatment: string;
+  treatmentName: L10n | null;
+  location: string;
+  specialist: string | null;
+  kind: 'day' | 'weekly';
+  date: string | null;
+  days: number[];
+  parts: Part[];
+  offer: { start: string; at: string | null } | null;
+  /** Her own words; only for the team. */
+  note?: string;
+  createdAt: string;
+  updatedAt?: string;
+  client: Person;
+  channel: 'site' | 'app';
+  matches: WaitMatch[];
+};
+
+/** An appointment cancelled in the last two weeks whose time is still to come. */
+export type FreedTime = { id: string; treatment: string; start: string; minutes: number | null; specialist: string | null; cancelledBy: string | null };
 
 export type OrderStatus = 'new' | 'ready' | 'shipped' | 'done' | 'cancelled';
 
@@ -76,13 +112,21 @@ export type HuidlyState = {
   status: 'loading' | 'ready' | 'error';
   requests: LiveRequest[];
   orders: LiveOrder[];
+  waitlist: WaitEntry[];
+  freed: FreedTime[];
   catalog: Catalog | null;
 };
 
 // ── One copy for the whole panel ──────────────────────────────────────────
 
 let catalog: Catalog | null = null;
-let state: HuidlyState = { status: 'loading', requests: [], orders: [], catalog: null };
+let state: HuidlyState = { status: 'loading', requests: [], orders: [], waitlist: [], freed: [], catalog: null };
+
+/** Two clients who took the same time at the same moment: the second never had the appointment, so it is not shown. */
+const shown = (requests: LiveRequest[]) => requests.filter((r) => r.cancelledBy !== 'clash');
+/** The waiting list as Huidly gives it; an older Huidly without one gives nothing. */
+type Waiting = { waitlist?: WaitEntry[]; freed?: FreedTime[] };
+const noWaiting: Waiting = { waitlist: [], freed: [] };
 /** Raised on every change made here and on every new connection: a load that started before it is thrown away. */
 let version = 0;
 let loading: { run: Promise<void>; version: number } | null = null;
@@ -99,12 +143,16 @@ function load(): Promise<void> {
   const run = (async () => {
     try {
       const signedIn = currentTeam() !== null;
-      const [requests, orders] = signedIn
-        ? await Promise.all([teamCall<{ requests: LiveRequest[] }>('/requests'), teamCall<{ orders: LiveOrder[] }>('/orders')]).then(([r, o]) => [r.requests, o.orders] as const)
-        : await publicCall<{ requests: LiveRequest[]; orders: LiveOrder[] }>('/paneel').then((p) => [p.requests, p.orders] as const);
+      const [requests, orders, waiting] = signedIn
+        ? await Promise.all([
+            teamCall<{ requests: LiveRequest[] }>('/requests'),
+            teamCall<{ orders: LiveOrder[] }>('/orders'),
+            teamCall<Waiting>('/waitlist').catch(() => noWaiting),
+          ]).then(([r, o, w]) => [r.requests, o.orders, w] as const)
+        : await publicCall<{ requests: LiveRequest[]; orders: LiveOrder[] } & Waiting>('/paneel').then((p) => [p.requests, p.orders, p] as const);
       if (!catalog) catalog = await publicCall<Catalog>('/catalog').catch(() => null);
       if (v !== version) return;
-      set({ status: 'ready', requests, orders, catalog });
+      set({ status: 'ready', requests: shown(requests), orders, waitlist: waiting.waitlist ?? [], freed: waiting.freed ?? [], catalog });
     } catch {
       // Keep showing what Huidly gave last; without it, say Huidly cannot be reached.
       if (v === version && state.status !== 'ready') set({ ...state, status: 'error' });
@@ -123,7 +171,7 @@ onTeam(() => {
   if (key === teamKey) return;
   teamKey = key;
   version += 1;
-  set({ status: 'loading', requests: [], orders: [], catalog });
+  set({ status: 'loading', requests: [], orders: [], waitlist: [], freed: [], catalog });
   if (users > 0) void load();
 });
 
@@ -179,6 +227,22 @@ export async function answerRequest(id: string, body: Answer): Promise<LiveReque
   return request;
 }
 
+export type WaitAction = { action: 'offer'; date: string; time: string; message?: string } | { action: 'remove' } | { action: 'waiting' };
+
+/**
+ * Offers someone on the waiting list a time (Huidly mails it to her with a button to book it; whoever books it first
+ * gets it), takes her off the list, or lets an offered one wait again. The panel shows the new status at once and loads
+ * the list again for the free times that fit.
+ */
+export async function moveWaiting(id: string, body: WaitAction): Promise<WaitEntry> {
+  const { entry } = await teamCall<{ entry: Omit<WaitEntry, 'matches'> & { matches?: WaitMatch[] } }>(`/waitlist/${encodeURIComponent(id)}`, jsonInit('POST', body));
+  const next: WaitEntry = { ...entry, matches: entry.matches ?? [] };
+  version += 1;
+  set({ ...state, waitlist: state.waitlist.map((w) => (w.id === id ? { ...w, ...next } : w)) });
+  void load();
+  return next;
+}
+
 /** Moves a gift card order along (Huidly mails the client when it is ready, shipped or cancelled). */
 export async function moveOrder(id: string, status: OrderStatus): Promise<LiveOrder> {
   const { order } = await teamCall<{ order: LiveOrder }>(`/orders/${encodeURIComponent(id)}`, jsonInit('POST', { status }));
@@ -188,6 +252,14 @@ export async function moveOrder(id: string, status: OrderStatus): Promise<LiveOr
 }
 
 // ── Reading a request ─────────────────────────────────────────────────────
+
+/**
+ * Booked online at once: the client picked a free time and Huidly confirmed it straight away (Blanche since 3 Dec 2026).
+ * Huidly says so with `confirmedBy: online` where it sends that; otherwise such an appointment is the one that was
+ * confirmed when it was made (made and last changed at the same moment), while the studio confirms a request later.
+ */
+export const bookedOnline = (r: LiveRequest) =>
+  r.status === 'confirmed' && Boolean(r.start) && (r.confirmedBy ? r.confirmedBy === 'online' : Boolean(r.updatedAt) && r.updatedAt === r.createdAt);
 
 /**
  * Who gives a request: the specialist on it (the client's choice, or the one the studio confirmed it with), else the
@@ -283,22 +355,34 @@ export type NoteParts = {
   extras: { name: string; known: { id: string; name: L10n; price: number; minutes: number; from?: boolean } | null }[];
   colour: { name: string; shade: PolishShade | null } | null;
   look: { name: string; known: Look | null } | null;
+  /** Nail length and shape as the site and app write them ("Lengte: kort", "Vorm: square"); `id` null for a word the panel does not know. */
+  length: { name: string; id: NailLength | null } | null;
+  shape: { name: string; id: NailShape | null } | null;
   moment: 'quiet' | 'chat' | null;
   /** The client's own words. */
   words: string;
 };
 
+/** The Dutch words for a length and a shape, back to their ids; "kort rond" and "coffin" are how the live try-on wrote them. */
+const LENGTH_OF: Record<string, NailLength> = Object.fromEntries(Object.entries(LENGTH_NL).map(([id, word]) => [word, id as NailLength]));
+const SHAPE_OF: Record<string, NailShape> = {
+  ...Object.fromEntries(Object.entries(SHAPE_NL).map(([id, word]) => [word, id as NailShape])),
+  'kort rond': 'round',
+  coffin: 'coffin',
+};
+
 /**
- * Splits a request's note as Blanche's website writes it ("Extra’s: Chrome · Kleur: Peony · Look: True Red · Moment:
- * liever rustig · her own words") into its parts, so the panel can show the colour as a swatch and the look as a photo.
+ * Splits a request's note as Blanche's website writes it ("Extra’s: Chrome · Kleur: Peony · Look: True Red · Lengte:
+ * kort · Vorm: square · Moment: liever rustig · her own words") into its parts, so the panel can show the colour as a
+ * swatch, the look as a photo and the nails' length and shape as chips.
  */
 export function readNote(note: string, c: Catalog | null): NoteParts {
-  const out: NoteParts = { extras: [], colour: null, look: null, moment: null, words: '' };
+  const out: NoteParts = { extras: [], colour: null, look: null, length: null, shape: null, moment: null, words: '' };
   const words: string[] = [];
   for (const raw of note.split(' · ')) {
     const part = raw.trim();
     if (!part) continue;
-    const m = /^(Extra[’']s|Kleur|Look|Moment):\s*(.+)$/i.exec(part);
+    const m = /^(Extra[’']s|Kleur|Look|Lengte|Vorm|Moment):\s*(.+)$/i.exec(part);
     if (!m) {
       words.push(part);
       continue;
@@ -314,6 +398,10 @@ export function readNote(note: string, c: Catalog | null): NoteParts {
       out.colour = { name: value, shade: POLISH.find((p) => p.name.toLowerCase() === value.toLowerCase()) ?? null };
     } else if (label === 'look') {
       out.look = { name: value, known: LOOKS.find((l) => l.name.toLowerCase() === value.toLowerCase()) ?? null };
+    } else if (label === 'lengte') {
+      out.length = { name: value, id: LENGTH_OF[value.toLowerCase()] ?? null };
+    } else if (label === 'vorm') {
+      out.shape = { name: value, id: SHAPE_OF[value.toLowerCase()] ?? null };
     } else if (/rustig/i.test(value)) out.moment = 'quiet';
     else if (/praat/i.test(value)) out.moment = 'chat';
     else words.push(part);

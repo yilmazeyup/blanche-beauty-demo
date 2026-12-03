@@ -15,6 +15,7 @@ export const errorText = (e) =>
       'phone-invalid': 'errPhone',
       'date-invalid': 'errDate',
       'too-late': 'errTooLate',
+      'slot-taken': 'slotTaken',
       offline: 'errOffline',
     }[e?.code] ?? 'errGeneric',
   );

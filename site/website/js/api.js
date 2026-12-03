@@ -88,10 +88,14 @@ export const api = {
   catalog: () => call('GET', 'catalog'),
   availability: (p) => call('GET', `availability?${q(p)}`),
   giftCards: () => call('GET', 'gift-cards'),
-  // Appointments (requests the studio confirms with an exact time)
+  // Appointments: Blanche books at once, a free time from /availability is confirmed right away (start: "HH:MM")
   appointments: () => call('GET', 'appointments'),
   requestAppointment: (a) => call('POST', 'appointments', a),
   cancelAppointment: (id) => call('POST', `appointments/${encodeURIComponent(id)}/cancel`, {}),
+  // The waiting list: a day, or weekdays and parts of the day; the studio mails when a spot comes free
+  waitlist: () => call('GET', 'waitlist'),
+  joinWaitlist: (w) => call('POST', 'waitlist', w),
+  leaveWaitlist: (id) => call('POST', `waitlist/${encodeURIComponent(id)}/leave`, {}),
   // Orders (gift cards)
   orders: () => call('GET', 'orders'),
   placeOrder: (o) => call('POST', 'orders', o),

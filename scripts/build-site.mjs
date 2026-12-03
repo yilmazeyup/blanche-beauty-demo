@@ -30,7 +30,7 @@ const page = '_site/app/index.html';
 const html = fs
   .readFileSync(page, 'utf8')
   .replace('<head>', '<head><meta name="robots" content="noindex, nofollow" />')
-  .replace('</head>', '<style>html,body{background:#F6F0E7}</style></head>');
+  .replace('</head>', '<style>html,body{background:#FFFDF8}</style></head>');
 fs.writeFileSync(page, html);
 fs.copyFileSync(page, '_site/404.html');
 fs.writeFileSync('_site/.nojekyll', '');

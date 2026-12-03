@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Blanche Beauty",
+    "name": "Blanche",
     "slug": "blanche-beauty-demo",
     "scheme": "blanchebeauty",
     "version": "0.1.0",
@@ -21,7 +21,7 @@
     },
     "web": {
       "favicon": "./assets/favicon.png",
-      "name": "Blanche Beauty",
+      "name": "Blanche",
       "shortName": "Blanche",
       "themeColor": "#F6F0E7",
       "backgroundColor": "#F6F0E7"

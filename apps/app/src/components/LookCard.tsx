@@ -1,11 +1,12 @@
 import { router } from 'expo-router';
 import { View } from 'react-native';
 
-import { polishById, serviceById, stylistById, type Look } from '@/data';
+import { LENGTH_NAMES, polishById, serviceById, SHAPE_NAMES, stylistById, type Look } from '@/data';
 import { useI18n } from '@/i18n';
 import { useDemo } from '@/state/demo';
 import { useTheme } from '@/theme';
 
+import { NailShapeMark } from './Chips';
 import { Icon } from './Icon';
 import { Tap } from './Motion';
 import { Photo } from './Photo';
@@ -13,7 +14,8 @@ import { Txt } from './Txt';
 
 /**
  * A finished set from the studio, as the website's looks: the photo, square, with a heart to keep it; under it the name in
- * the serif, the shade and who made it, the treatment it is made with, and a bordeaux link to book exactly this look.
+ * the serif, the shade and who made it, the nails' length and shape (with a small drawn nail), the treatment it is made
+ * with, and a bordeaux link to book exactly this look.
  */
 export function LookCard({ look, width = 176 }: { look: Look; width?: number }) {
   const theme = useTheme();
@@ -36,6 +38,14 @@ export function LookCard({ look, width = 176 }: { look: Look; width?: number }) 
               <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: shade.hex, borderWidth: 1, borderColor: 'rgba(64, 39, 42, 0.18)' }} />
               <Txt variant="caption" color={theme.c.muted} numberOfLines={1} style={{ flex: 1 }}>
                 {look.by ? `${shade.name} · ${stylistById(look.by).name}` : shade.name}
+              </Txt>
+            </View>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
+              <View style={{ width: 12, alignItems: 'center' }}>
+                <NailShapeMark shape={look.shape} color={theme.c.muted} size={13} />
+              </View>
+              <Txt variant="caption" color={theme.c.muted} numberOfLines={1} style={{ flex: 1 }}>
+                {`${text(LENGTH_NAMES[look.length])} · ${text(SHAPE_NAMES[look.shape])}`}
               </Txt>
             </View>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 6 }}>

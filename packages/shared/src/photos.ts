@@ -1,5 +1,5 @@
 /**
- * Photos of Blanche Beauty's work, studio and products. The files live in each app (Metro needs static requires);
+ * Photos of Blanche's work, studio and products. The files live in each app (Metro needs static requires);
  * this list keeps the keys the same everywhere. Sources: apps/app/assets/photos/CREDITS.md.
  */
 export const BLANCHE_PHOTOS = [

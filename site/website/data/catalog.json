@@ -1,7 +1,7 @@
 {
  "business": {
   "slug": "blanche",
-  "name": "Blanche Beauty",
+  "name": "Blanche",
   "phone": "06 39 04 95 60",
   "email": "klantenserviceblanche@gmail.com",
   "kvk": "42230051",
@@ -17,8 +17,8 @@
    "inside": "Pure Clinics",
    "hours": {
     "0": {
-     "open": "12:00",
-     "close": "17:00"
+     "open": "09:00",
+     "close": "18:00"
     },
     "1": null,
     "2": {
@@ -31,12 +31,12 @@
     },
     "4": {
      "open": "09:00",
-     "close": "21:00"
+     "close": "20:00"
     },
     "5": null,
     "6": {
      "open": "09:00",
-     "close": "17:00"
+     "close": "18:00"
     }
    }
   }

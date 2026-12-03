@@ -2,17 +2,17 @@ import { Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { useTheme } from '@/theme';
 
-type Props = { size?: number; color?: string; style?: StyleProp<ViewStyle>; beauty?: boolean };
+type Props = { size?: number; color?: string; style?: StyleProp<ViewStyle> };
 
 /**
- * The Blanche Beauty logo, set from type as on the website: "Blanche" in a copperplate script over BEAUTY in widely spaced
- * capitals, espresso on crème. `size` is the height of the script line; BEAUTY follows it.
+ * The Blanche logo, set from type as on the website: "Blanche" in a copperplate script (since 3 Dec 2026 without the
+ * BEAUTY line: the studio is called Blanche). `size` is the height of the script line.
  */
-export function Wordmark({ size = 44, color, style, beauty = true }: Props) {
+export function Wordmark({ size = 44, color, style }: Props) {
   const theme = useTheme();
   const ink = color ?? theme.c.ink;
   return (
-    <View accessibilityRole="image" accessibilityLabel="Blanche Beauty" style={[{ alignItems: 'center', direction: 'ltr' }, style]}>
+    <View accessibilityRole="image" accessibilityLabel="Blanche" style={[{ alignItems: 'center', direction: 'ltr' }, style]}>
       <Text
         style={{
           fontFamily: 'PinyonScript_400Regular',
@@ -26,22 +26,6 @@ export function Wordmark({ size = 44, color, style, beauty = true }: Props) {
       >
         Blanche
       </Text>
-      {beauty ? (
-        <Text
-          style={{
-            fontFamily: 'InstrumentSans_500Medium',
-            fontSize: size * 0.25,
-            lineHeight: size * 0.3,
-            letterSpacing: size * 0.16,
-            color: ink,
-            marginTop: -size * 0.16,
-            // The spacing also follows the last letter; the same room before the first keeps the word centred.
-            marginStart: size * 0.16,
-          }}
-        >
-          BEAUTY
-        </Text>
-      ) : null}
     </View>
   );
 }

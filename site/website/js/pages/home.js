@@ -4,10 +4,11 @@
 // top). How Blanche works ("Stil of kletsen?" first), the colours of the season on a real hand, looks, gift cards, the
 // app, Instagram, the visit, and working together.
 import { api } from '../api.js';
-import { $, L, LOCALE, S, appLink, byId, data, esc, hoursOn, img, inSentence, link, listOf, money, onUpdate, reveal, saved, state, treatments, weekdayName } from '../core.js';
+import { $, appLink, byId, data, esc, hoursOn, img, inSentence, L, link, listOf, LOCALE, lookSpec, money, onUpdate, reveal, S, saved, state, treatments, weekdayName } from '../core.js';
 import { coat } from '../fx.js';
 import { palette, tryOn } from '../kleurstudio.js';
 import { arrow, brand, placeCard } from '../shell.js';
+import { cafeBand } from './cafe.js';
 
 /** The colours of the season (Dutch magazines, autumn and winter 2026–27): bordeaux, espresso, mocha, latte, milky, red. */
 const SEASON = ['cherry', 'espresso', 'mocha', 'latte', 'milk', 'truered'];
@@ -57,13 +58,12 @@ function hero() {
     <section class="intro">
       <div class="intro-head">
         <p class="eyebrow">${S('heroEyebrow')}</p>
-        <h1 class="display">${S('heroTitle')}</h1>
+        <h1 class="hero-name">Blanche</h1>
       </div>
       <div class="film" role="group" aria-label="${esc(S('filmLabel'))}">${FILM.map((t) => tile(t, 'wide')).join('')}${tile(REEL, 'narrow')}
         <button type="button" class="film-toggle" data-film-toggle>${S('filmPause')}</button>
       </div>
       <div class="intro-foot">
-        <p class="lede">${S('heroText')}</p>
         <div class="actions">
           <a class="btn btn-cherry" href="${link('afspraak/')}" data-hero-book>${S('bookNow')}</a>
           <a class="btn btn-line" href="${link('behandelingen/')}">${S('seePrices')}</a>
@@ -167,6 +167,7 @@ function looks() {
         <button type="button" class="heart${on ? ' on' : ''}" data-save="${l.id}" aria-pressed="${on}" aria-label="${esc(S('saveLook'))}"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></button>
         <div class="look-text">
           <h3>${esc(L(l.name))}</h3>
+          ${lookSpec(l)}
           <p>${esc(L(t?.name))}</p>
         </div>
       </article>`;
@@ -362,7 +363,7 @@ function mount(main) {
     const io = new IntersectionObserver(
       (entries) => {
         if (!entries.some((e) => e.isIntersecting)) return;
-        frame.innerHTML = `<iframe title="Blanche Beauty app" src="${appLink(`?intro=0&lang=${state.lang}`)}" loading="lazy"></iframe>`;
+        frame.innerHTML = `<iframe title="Blanche app" src="${appLink(`?intro=0&lang=${state.lang}`)}" loading="lazy"></iframe>`;
         io.disconnect();
       },
       { rootMargin: '400px' },
@@ -386,7 +387,7 @@ export function start() {
   listen(main);
   let first = true;
   onUpdate(() => {
-    main.innerHTML = [hero(), facts(), menu(), values(), shades(), looks(), gift(), app(), insta(), visit(), partners()].join('');
+    main.innerHTML = [hero(), facts(), menu(), values(), shades(), looks(), gift(), app(), insta(), visit(), cafeBand(), partners()].join('');
     mount(main);
     reveal(main);
     // "Behandelingen" in the menu of another page opens this page at #aanbod: the section only exists once drawn, and

@@ -1,0 +1,84 @@
+/* Blanche Café's own page (3 Dec 2026): the coffee corner next to the studio, a name of its own in the Blanche family.
+   Same paper, type and hairlines as the studio's pages; its own touch is one warm crema (the stamps and the fine rules of
+   its mark, never text) and a latte paper for the stamp card. No photos yet: the menu is set like a printed card. Its mark
+   and the band on the home page are in site.css; everything else of the page is here. */
+
+:root { --crema: #c9a27e; --latte: #f4ebe1; }
+
+/* ── The opening: the mark and the stamp card ───────────────────────────── */
+
+.cafe-head { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: clamp(28px, 5vw, 96px); align-items: center; padding: clamp(40px, 5vw, 88px) var(--gutter) clamp(40px, 4.5vw, 72px); }
+.cafe-title { margin: 6px 0 0; font-weight: 400; }
+.cafe-mark.big { font-size: clamp(5rem, 2.2rem + 8vw, 11rem); }
+.cafe-intro .lede { margin-top: 28px; }
+
+.stamp-card { position: relative; padding: clamp(26px, 3vw, 42px); background: var(--latte); }
+.stamp-card::after { content: ''; position: absolute; inset: 12px; border: 1px dashed rgba(64, 39, 42, 0.22); pointer-events: none; }
+.stamp-card > * { position: relative; }
+.stamp-card-top { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+.stamp-card-top .eyebrow { margin: 0; }
+.stamp-card-line { margin: 18px 0 28px; font: 400 clamp(28px, 2.5vw, 38px)/1.15 var(--serif); text-wrap: balance; }
+.stamp-card-line em { font-style: italic; }
+:root[lang='ar'] .stamp-card-line { line-height: 1.4; }
+:root[lang='ar'] .stamp-card-line em { font-style: normal; }
+.stamps { list-style: none; margin: 0; padding: 0; display: flex; gap: clamp(8px, 1.1vw, 14px); }
+.stamps li { flex: 1; max-width: 76px; aspect-ratio: 1; display: grid; place-items: center; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--line-strong); color: var(--line-strong); }
+.stamps li svg { width: 46%; height: auto; }
+.stamps li.on { background: var(--crema); box-shadow: none; color: var(--espresso); }
+.stamps li.last span { font: 400 clamp(24px, 2.2vw, 32px)/1 var(--serif); color: var(--espresso); }
+.stamp-card-foot { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin: 28px 0 0; font-size: 14px; color: var(--cacao); }
+.cafe-mark.small { font-size: 28px; }
+
+/* ── Four facts on a hairline ───────────────────────────────────────────── */
+
+.cafe-facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0 var(--gutter); border-top: 1px solid var(--espresso); border-bottom: 1px solid var(--hair); }
+.cafe-facts > div { display: grid; gap: 6px; align-content: start; padding: 22px 24px 24px; border-inline-start: 1px solid var(--hair); }
+.cafe-facts > div:first-child { border-inline-start: 0; padding-inline-start: 0; }
+.cafe-facts b { font: 400 clamp(21px, 1.7vw, 25px)/1.2 var(--serif); }
+.cafe-facts span { font-size: 15px; color: var(--chocolate); }
+
+/* ── The menu, set like a printed card ──────────────────────────────────── */
+
+.cafe-menu { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(24px, 4vw, 72px); }
+.cafe-group h3 { margin: 0; padding-bottom: 12px; border-bottom: 1px solid var(--espresso); font: 600 12px/1.3 var(--body); letter-spacing: 0.18em; text-transform: uppercase; color: var(--cacao); }
+:root[lang='ar'] .cafe-group h3 { letter-spacing: 0; font-size: 14px; }
+.cafe-list li { min-height: 58px; }
+.cafe-list li > span:first-child { font: 400 clamp(20px, 1.5vw, 23px)/1.2 var(--serif); }
+.cafe-list b { font-weight: 500; }
+#kaart .band-head .tag { align-self: center; }
+
+/* ── The stamp card, explained on espresso ──────────────────────────────── */
+
+.cafe-stamps { margin-top: clamp(72px, 8vw, 128px); padding-bottom: clamp(64px, 7vw, 112px); }
+.cafe-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid rgba(255, 253, 248, 0.35); }
+.cafe-steps li { padding: 26px clamp(16px, 2vw, 32px) 0; border-inline-start: 1px solid rgba(255, 253, 248, 0.18); }
+.cafe-steps li:first-child { border-inline-start: 0; padding-inline-start: 0; }
+.cafe-steps h3 { margin: 16px 0 8px; font: 400 clamp(24px, 2vw, 30px)/1.15 var(--serif); }
+.cafe-steps p { margin: 0; max-width: 40ch; color: #ede2de; }
+.cafe-stamps .actions { margin-top: 44px; }
+
+/* ── Where and when ─────────────────────────────────────────────────────── */
+
+.cafe-visit { align-items: center; }
+.cafe-visit .place h3 { margin-top: 2px; }
+.cafe-note { max-width: 76ch; padding-top: 22px; border-top: 1px solid var(--hair); }
+
+@media (max-width: 1180px) {
+  .cafe-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cafe-facts > div:nth-child(3) { border-inline-start: 0; padding-inline-start: 0; }
+  .cafe-facts > div:nth-child(n + 3) { border-top: 1px solid var(--hair); }
+}
+@media (max-width: 900px) {
+  .cafe-head, .cafe-menu { grid-template-columns: minmax(0, 1fr); }
+  .cafe-head { padding-top: 28px; }
+  .cafe-mark.big { font-size: clamp(4.4rem, 2rem + 12vw, 6.5rem); }
+  .cafe-steps { grid-template-columns: minmax(0, 1fr); }
+  .cafe-steps li, .cafe-steps li:first-child { border-inline-start: 0; padding-inline-start: 0; }
+  .cafe-steps li + li { margin-top: 10px; border-top: 1px solid rgba(255, 253, 248, 0.18); }
+}
+@media (max-width: 600px) {
+  .cafe-facts { grid-template-columns: minmax(0, 1fr); }
+  .cafe-facts > div, .cafe-facts > div:nth-child(3) { border-inline-start: 0; padding-inline-start: 0; }
+  .cafe-facts > div + div { border-top: 1px solid var(--hair); }
+  .stamp-card-foot { flex-direction: column; align-items: flex-start; }
+}

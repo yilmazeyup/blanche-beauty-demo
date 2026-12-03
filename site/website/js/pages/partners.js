@@ -13,7 +13,7 @@ const COPY = {
     propose: 'Stuur je voorstel',
     pressLink: 'Persfeiten',
     aboutTitle: 'Over *Blanche*.',
-    about: 'Blanche Beauty is de studio van Hawin, midden in Nijmegen, in het pand van Pure Clinics. Hier draait alles om verzorgde nagels, wimpers en brows: BIAB, Korean lash lift en brow lamination. Rustig, precies en met de prijs vooraf. De website en de eigen app van Blanche zijn er in zes talen.',
+    about: 'Blanche is de studio van Hawin, midden in Nijmegen, in het pand van Pure Clinics. Hier draait alles om verzorgde nagels, wimpers en brows: BIAB, Korean lash lift en brow lamination. Rustig, precies en met de prijs vooraf. De website en de eigen app van Blanche zijn er in zes talen.',
     withTitle: 'Met wie we *samenwerken*.',
     with: [
       ['Creators', 'Beauty-, lifestyle- en studentencreators uit Nijmegen en omgeving. Kleine accounts zijn ook welkom.'],
@@ -49,7 +49,7 @@ const COPY = {
     propose: 'Send your proposal',
     pressLink: 'Press facts',
     aboutTitle: 'About *Blanche*.',
-    about: 'Blanche Beauty is Hawin’s studio in the heart of Nijmegen, inside Pure Clinics. It is all about polished nails, lashes and brows: BIAB, Korean lash lift and brow lamination. Calm, precise, and with the price up front. Blanche’s website and its own app come in six languages.',
+    about: 'Blanche is Hawin’s studio in the heart of Nijmegen, inside Pure Clinics. It is all about polished nails, lashes and brows: BIAB, Korean lash lift and brow lamination. Calm, precise, and with the price up front. Blanche’s website and its own app come in six languages.',
     withTitle: 'Who we *work with*.',
     with: [
       ['Creators', 'Beauty, lifestyle and student creators from Nijmegen and around. Small accounts are welcome too.'],
@@ -85,7 +85,7 @@ const COPY = {
     propose: 'أرسلوا اقتراحكم',
     pressLink: 'معلومات للصحافة',
     aboutTitle: 'عن *Blanche*.',
-    about: 'Blanche Beauty هو استوديو Hawin في قلب Nijmegen، داخل مبنى Pure Clinics. كل شيء هنا يدور حول أظافر ورموش وحواجب معتنى بها: BIAB وKorean lash lift وbrow lamination. بهدوء ودقة، والسعر واضح مسبقًا. موقع Blanche وتطبيقها متاحان بست لغات.',
+    about: 'Blanche هو استوديو Hawin في قلب Nijmegen، داخل مبنى Pure Clinics. كل شيء هنا يدور حول أظافر ورموش وحواجب معتنى بها: BIAB وKorean lash lift وbrow lamination. بهدوء ودقة، والسعر واضح مسبقًا. موقع Blanche وتطبيقها متاحان بست لغات.',
     withTitle: 'مع من *نتعاون*.',
     with: [
       ['صنّاع المحتوى', 'صنّاع محتوى الجمال وأسلوب الحياة والطلاب في Nijmegen وما حولها. الحسابات الصغيرة مرحّب بها أيضًا.'],
@@ -121,7 +121,7 @@ const COPY = {
     propose: 'Envoyer votre proposition',
     pressLink: 'Infos presse',
     aboutTitle: 'À propos de *Blanche*.',
-    about: 'Blanche Beauty est le studio de Hawin, au cœur de Nijmegen, dans les locaux de Pure Clinics. Tout tourne autour d’ongles, de cils et de sourcils soignés : BIAB, Korean lash lift et brow lamination. Au calme, avec précision, et le prix annoncé d’avance. Le site et l’application de Blanche existent en six langues.',
+    about: 'Blanche est le studio de Hawin, au cœur de Nijmegen, dans les locaux de Pure Clinics. Tout tourne autour d’ongles, de cils et de sourcils soignés : BIAB, Korean lash lift et brow lamination. Au calme, avec précision, et le prix annoncé d’avance. Le site et l’application de Blanche existent en six langues.',
     withTitle: 'Avec qui nous *collaborons*.',
     with: [
       ['Créateurs', 'Créateurs beauté, lifestyle et étudiants de Nijmegen et des environs. Les petits comptes sont aussi les bienvenus.'],
@@ -157,7 +157,7 @@ const COPY = {
     propose: 'Vorschlag senden',
     pressLink: 'Pressefakten',
     aboutTitle: 'Über *Blanche*.',
-    about: 'Blanche Beauty ist Hawins Studio mitten in Nijmegen, im Haus von Pure Clinics. Hier dreht sich alles um gepflegte Nägel, Wimpern und Brauen: BIAB, Korean lash lift und Brow Lamination. Ruhig, präzise und mit dem Preis vorab. Website und App von Blanche gibt es in sechs Sprachen.',
+    about: 'Blanche ist Hawins Studio mitten in Nijmegen, im Haus von Pure Clinics. Hier dreht sich alles um gepflegte Nägel, Wimpern und Brauen: BIAB, Korean lash lift und Brow Lamination. Ruhig, präzise und mit dem Preis vorab. Website und App von Blanche gibt es in sechs Sprachen.',
     withTitle: 'Mit wem wir *zusammenarbeiten*.',
     with: [
       ['Creators', 'Beauty-, Lifestyle- und Studierenden-Creators aus Nijmegen und Umgebung. Auch kleine Accounts sind willkommen.'],
@@ -193,7 +193,7 @@ const COPY = {
     propose: 'Invia la tua proposta',
     pressLink: 'Info stampa',
     aboutTitle: 'Chi è *Blanche*.',
-    about: 'Blanche Beauty è lo studio di Hawin nel cuore di Nijmegen, nella sede di Pure Clinics. Qui tutto ruota attorno a unghie, ciglia e sopracciglia curate: BIAB, Korean lash lift e brow lamination. Con calma, con precisione e con il prezzo chiaro fin dall’inizio. Il sito e l’app di Blanche sono disponibili in sei lingue.',
+    about: 'Blanche è lo studio di Hawin nel cuore di Nijmegen, nella sede di Pure Clinics. Qui tutto ruota attorno a unghie, ciglia e sopracciglia curate: BIAB, Korean lash lift e brow lamination. Con calma, con precisione e con il prezzo chiaro fin dall’inizio. Il sito e l’app di Blanche sono disponibili in sei lingue.',
     withTitle: 'Con chi *collaboriamo*.',
     with: [
       ['Creator', 'Creator di beauty, lifestyle e studenti di Nijmegen e dintorni. Anche i profili piccoli sono i benvenuti.'],
@@ -239,7 +239,7 @@ function page() {
   const mail = business.email ? `mailto:${business.email}?subject=${encodeURIComponent(c.subject)}` : '';
   const score = r ? new Intl.NumberFormat(LOCALE[state.lang], { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(r.score) : '';
   const facts = [
-    'Blanche Beauty',
+    'Blanche',
     esc(c.what),
     esc(fill(c.where, { a: `${place?.address ?? ''} ${place?.city ?? ''}` })),
     esc(c.team),
@@ -261,7 +261,7 @@ function page() {
     <section class="band two-col">
       <figure class="partners-photo" data-reveal><img src="${img('nails-sparkle')}" alt="" loading="lazy" /></figure>
       <div data-reveal>
-        <p class="eyebrow">Blanche Beauty</p>
+        <p class="eyebrow">Blanche</p>
         <h2 class="title">${accent(c.aboutTitle)}</h2>
         <p class="lede">${esc(c.about)}</p>
       </div>
@@ -281,7 +281,7 @@ function page() {
       </div>
     </section>
     <section class="band" id="pers">
-      <div class="band-head" data-reveal><p class="eyebrow">${esc(c.pressTitle)}</p><h2 class="title">Blanche <em>Beauty</em>.</h2></div>
+      <div class="band-head" data-reveal><p class="eyebrow">${esc(c.pressTitle)}</p><h2 class="title"><em>Blanche</em>.</h2></div>
       <dl class="press-facts" data-reveal>${c.labels.map((l, i) => (facts[i] ? `<div><dt>${esc(l)}</dt><dd>${facts[i]}</dd></div>` : '')).join('')}</dl>
     </section>
     <section class="band">
@@ -301,6 +301,6 @@ export function start() {
   onUpdate(() => {
     main.innerHTML = page();
     reveal(main);
-    document.title = `${S('partnersEyebrow')} · Blanche Beauty`;
+    document.title = `${S('partnersEyebrow')} · Blanche`;
   });
 }

@@ -5,6 +5,7 @@ import { hourOf } from '../data/format';
 import { Stage, type Tip } from '../three/stage';
 import { phaseOf, stationOf, type Appt, type Station } from '../data/day';
 import { inStudio, type LiveEvent } from '../data/live';
+import { bookedOnline } from '../huidly/data';
 import { Accent, useI18n, type I18n } from '../i18n';
 import { LEGEND, OVERVIEW, StudioScene, type PlaceKind, type StationView, type Waiting } from '../three/studio';
 import { ClientCard, RealClientCard } from './ClientCard';
@@ -130,8 +131,8 @@ export function StudioView({ appts, day, now, today, events, fast, stations }: P
       else if (e.kind === 'booking') scene.current.booked(e.appt.station, t('agenda.new'));
       else if (e.kind === 'order') scene.current.order(`+ ${eur(e.order.total)}`);
       else if (e.kind === 'tag' && e.appt) scene.current.tagged(e.appt.station);
-      else if (e.kind === 'request' && e.request.status === 'requested' && now.getTime() - e.at.getTime() < 10 * 60000)
-        scene.current.booked(stationOf(e.request.specialist).index, t('ev.requestFloat'));
+      else if (e.kind === 'request' && (e.request.status === 'requested' || bookedOnline(e.request)) && now.getTime() - e.at.getTime() < 10 * 60000)
+        scene.current.booked(stationOf(e.request.specialist).index, t(bookedOnline(e.request) ? 'ev.bookedFloat' : 'ev.requestFloat'));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [events]);

@@ -1,5 +1,6 @@
-// Mijn Blanche: your requests and appointments as the studio confirmed them, your gift card orders and your details,
-// with a nudge for a fresh set once your BIAB has grown out. Signed in through Huidly with an e-mail code.
+// Mijn Blanche: your appointments (booked at once since 3 Dec 2026; older requests as the studio confirmed them), what
+// you wait for on the waiting list, your gift card orders and your details, with a nudge for a fresh set once your BIAB
+// has grown out. Signed in through Huidly with an e-mail code.
 import { account } from '../account.js';
 import { api } from '../api.js';
 import { $, L, LOCALE, S, appLink, byId, colon, esc, img, link, locationOf, money, onUpdate, state } from '../core.js';
@@ -9,7 +10,7 @@ import { errorText, signIn } from '../signin.js';
 const PARTS = { morning: 'partMorning', afternoon: 'partAfternoon', evening: 'partEvening' };
 const STATUS = { requested: 'stRequested', confirmed: 'stConfirmed', cancelled: 'stCancelled' };
 const ORDER = { new: 'orNew', ready: 'orReady', shipped: 'orShipped', done: 'orDone', cancelled: 'stCancelled' };
-let mine = { appointments: null, orders: null, error: null };
+let mine = { appointments: null, orders: null, waitlist: null, error: null };
 
 const today = () => new Date().toISOString().slice(0, 10);
 /** Appointment times are the studio's clock in Nijmegen, as in the app, wherever the visitor is. */
@@ -48,6 +49,33 @@ function appointments() {
           ${a.note ? `<p class="fine">${esc(a.note)}</p>` : ''}
           ${a.message ? `<p class="studio-says">${S('studioSays')}${colon()} ${esc(a.message)}</p>` : ''}</div>
         ${upcoming ? `<button type="button" class="link" data-cancel="${esc(a.id)}">${S('cancel')}</button>` : ''}
+      </li>`;
+    })
+    .join('')}</ul>`;
+}
+
+/** What she waits for: a day or weekdays, the parts of the day, and a time the studio offered her by mail. */
+function waiting() {
+  if (!mine.waitlist?.length) return '';
+  const lang = LOCALE[state.lang];
+  const weekday = new Intl.DateTimeFormat(lang, { weekday: 'long' });
+  const and = new Intl.ListFormat(lang, { type: 'conjunction' });
+  const or = new Intl.ListFormat(lang, { type: 'disjunction' });
+  const longDay = (day) => new Intl.DateTimeFormat(lang, { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(`${day}T12:00`));
+  return `<h2 class="title small">${S('waitMine')}</h2><ul class="list">${mine.waitlist
+    .map((w) => {
+      const parts = or.format(w.parts.map((p) => S(PARTS[p]).toLowerCase()));
+      // 4 January 2026 is a Sunday: weekday 0.
+      const days = and.format(w.days.map((d) => weekday.format(new Date(2026, 0, 4 + d, 12))));
+      const wish = w.kind === 'day' && w.date ? `${longDay(w.date)} · ${parts}` : `${S('waitEvery', { d: days })} · ${parts}`;
+      const offered = w.offer?.start
+        ? `<p class="studio-says">${S('waitOffered', { w: esc(S('atTime', { d: longDay(w.offer.start.slice(0, 10)), t: w.offer.start.slice(11, 16) })) })} <a class="link" href="${link(`afspraak/?${new URLSearchParams({ behandeling: w.treatment, locatie: w.location, datum: w.offer.start.slice(0, 10), tijd: w.offer.start.slice(11, 16) })}`)}">${S('bookShort')}</a></p>`
+        : '';
+      return `<li class="item">
+        <div><span class="status st-requested">${S('waitTitle')}</span>
+          <h3>${esc(L(w.treatmentName) || L(byId[w.treatment]?.name))}</h3>
+          <p>${esc(wish)}</p>${offered}</div>
+        <button type="button" class="link" data-leave="${esc(w.id)}">${S('waitLeave')}</button>
       </li>`;
     })
     .join('')}</ul>`;
@@ -99,6 +127,7 @@ function draw() {
       <div class="account-col">
         <h2 class="title small">${S('yourAppointments')}</h2>
         ${appointments()}
+        ${waiting()}
         <h2 class="title small" id="bestellingen">${S('yourOrders')}</h2>
         ${orders()}
       </div>
@@ -123,10 +152,10 @@ async function load() {
   draw();
   if (!account.current()) return;
   try {
-    const [a, o] = await Promise.all([api.appointments(), api.orders()]);
-    mine = { appointments: a.appointments ?? [], orders: o.orders ?? [], error: null };
+    const [a, o, w] = await Promise.all([api.appointments(), api.orders(), api.waitlist().catch(() => ({ waitlist: [] }))]);
+    mine = { appointments: a.appointments ?? [], orders: o.orders ?? [], waitlist: w.waitlist ?? [], error: null };
   } catch (e) {
-    mine = { appointments: [], orders: [], error: errorText(e) };
+    mine = { appointments: [], orders: [], waitlist: [], error: errorText(e) };
   }
   draw();
 }
@@ -138,6 +167,12 @@ export function start() {
     if (c && confirm(S('cancelSure'))) {
       c.disabled = true;
       await api.cancelAppointment(c.dataset.cancel).catch((err) => alert(errorText(err)));
+      load();
+    }
+    const lv = e.target.closest('[data-leave]');
+    if (lv) {
+      lv.disabled = true;
+      await api.leaveWaitlist(lv.dataset.leave).catch((err) => alert(errorText(err)));
       load();
     }
     const co = e.target.closest('[data-cancel-order]');
@@ -164,7 +199,7 @@ export function start() {
     }
   });
   account.onChange(() => {
-    if (!account.current()) mine = { appointments: null, orders: null, error: null };
+    if (!account.current()) mine = { appointments: null, orders: null, waitlist: null, error: null };
     draw();
   });
   onUpdate(draw);

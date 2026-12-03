@@ -1,9 +1,10 @@
-import { placeOf } from '@blanche/shared';
+import { LENGTH_NAMES, placeOf, SHAPE_NAMES } from '@blanche/shared';
 import { useMemo, useState } from 'react';
 
 import { HuidlyError, useHuidlyTeam } from '../huidly/client';
 import {
   answerRequest,
+  bookedOnline,
   minutesFor,
   partSpan,
   placeFor,
@@ -21,7 +22,7 @@ import { dayDate, studioFace, studioIso } from '../huidly/time';
 import { Accent, useI18n, type MessageKey } from '../i18n';
 import { photoUrl } from '../photos';
 import { SignInForm } from './Connect';
-import { Icon } from './Icon';
+import { Icon, SHAPE_ICON } from './Icon';
 import { Head, useToast } from './ui';
 
 /** Keeps a Latin name or address in one piece inside Arabic text. */
@@ -33,35 +34,51 @@ const ERRORS: Record<string, MessageKey> = {
   offline: 'hy.err.offline',
 };
 
+type View = 'open' | 'upcoming' | 'all';
+
 /**
- * Aanvragen: the requests for an appointment from Blanche's website and app, as they come in at Huidly. Blanche's data
- * is not in Huidly's own program, so the studio answers them here: confirm with the exact start time within the part of
- * the day the client asked for, with Hawin or Kinga (the client's choice, or whom the team picks), or cancel; both with
- * an optional message, and Huidly mails the client. Open requests come first; one answered here stays in view with its
- * new status.
+ * Online afspraken: what clients booked on Blanche's website and app, as it comes in at Huidly. Since 3 Dec 2026 a client
+ * books a free time and it is confirmed at once ("Online geboekt"); the studio can cancel one here with a message, and
+ * Huidly mails the client. A request from before, still waiting for a time, is answered here as before: confirm with the
+ * exact start time within the part of the day asked for, with Hawin or Kinga, or cancel. Open requests come first when
+ * there are any, otherwise the appointments still to come; one answered here stays in view with its new status.
  */
 export function Requests() {
   const { t } = useI18n();
   const hy = useHuidly();
-  const [view, setView] = useState<'open' | 'all'>('open');
+  const [picked, setPicked] = useState<View | null>(null);
   const [answered, setAnswered] = useState<Set<string>>(() => new Set());
   const open = hy.requests.filter((r) => r.status === 'requested').length;
+  const now = studioFace(new Date()).getTime();
+  const coming = (r: LiveRequest) => r.status === 'confirmed' && Boolean(r.start) && studioFace(r.start as string).getTime() > now;
+  const upcoming = hy.requests.filter(coming).length;
+  const view: View = picked ?? (open ? 'open' : 'upcoming');
   const list = useMemo(() => {
+    if (view === 'upcoming') {
+      const shown = hy.requests.filter((r) => coming(r) || answered.has(r.id));
+      // Soonest first; what was just cancelled here stays at its place in time.
+      return [...shown].sort((a, b) => (a.start ?? a.date).localeCompare(b.start ?? b.date));
+    }
     const first = (r: LiveRequest) => (r.status === 'requested' || answered.has(r.id) ? 0 : 1);
     const shown = view === 'open' ? hy.requests.filter((r) => first(r) === 0) : hy.requests;
     return [...shown].sort((a, b) => first(a) - first(b));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hy.requests, view, answered]);
+
+  const seg = (id: View, label: string) => (
+    <button className={view === id ? 'is-on' : ''} aria-pressed={view === id} onClick={() => setPicked(id)}>
+      {label}
+    </button>
+  );
+  const empty: MessageKey = view === 'open' ? 'req.emptyOpen' : view === 'upcoming' ? 'req.emptyUpcoming' : 'req.empty';
 
   return (
     <section id="requests" className="panel requests-panel">
       <Head title={<Accent text={t('req.title')} />} sub={t('req.sub')}>
         <div className="req-seg" role="group" aria-label={t('req.title')}>
-          <button className={view === 'open' ? 'is-on' : ''} aria-pressed={view === 'open'} onClick={() => setView('open')}>
-            {t('req.open', { n: open })}
-          </button>
-          <button className={view === 'all' ? 'is-on' : ''} aria-pressed={view === 'all'} onClick={() => setView('all')}>
-            {t('req.all')}
-          </button>
+          {open || view === 'open' ? seg('open', t('req.open', { n: open })) : null}
+          {seg('upcoming', t('req.upcoming', { n: upcoming }))}
+          {seg('all', t('req.all'))}
         </div>
       </Head>
       {hy.status === 'loading' ? <p className="muted">{t('req.loading')}</p> : null}
@@ -73,7 +90,7 @@ export function Requests() {
           </button>
         </p>
       ) : null}
-      {hy.status === 'ready' && !list.length ? <p className="muted req-empty">{t(view === 'open' ? 'req.emptyOpen' : 'req.empty')}</p> : null}
+      {hy.status === 'ready' && !list.length ? <p className="muted req-empty">{t(empty)}</p> : null}
       {list.length ? (
         <ol className="req-list">
           {list.map((r) => (
@@ -109,6 +126,8 @@ function RequestCard({ r, all, catalog, onAnswered }: { r: LiveRequest; all: Liv
   const upcoming = start ? start.getTime() > studioFace(new Date()).getTime() : true;
   const client = r.client.name || r.client.email || '·';
   const first = client.split(/\s+/)[0];
+  // Booked online at once: no request to answer, just an appointment the studio can still cancel.
+  const online = bookedOnline(r);
 
   const send = async (body: Answer) => {
     setBusy(true);
@@ -130,12 +149,12 @@ function RequestCard({ r, all, catalog, onAnswered }: { r: LiveRequest; all: Liv
 
   const tone = r.status === 'requested' ? 'chip-new' : r.status === 'confirmed' ? 'chip-mint' : 'chip-off';
   return (
-    <li className={`req state-${r.status} craft-${treatment?.category ?? 'nails'}`}>
+    <li className={`req state-${r.status}${online ? ' is-online' : ''} craft-${treatment?.category ?? 'nails'}`}>
       <div className="req-top">
-        <span className={`chip ${tone}`}>{t(`req.status.${r.status}`)}</span>
+        <span className={`chip ${tone}`}>{t(online ? 'req.status.booked' : `req.status.${r.status}`)}</span>
         {r.status === 'cancelled' && r.cancelledBy === 'customer' ? <span className="req-meta">{t('req.byClient')}</span> : null}
         <span className="req-meta">
-          {t('req.received', { when: `${dateShort(received)} ${clock(received)}` })} · {t(r.channel === 'app' ? 'req.viaApp' : 'req.viaSite')}
+          {t(online ? 'req.booked' : 'req.received', { when: `${dateShort(received)} ${clock(received)}` })} · {t(r.channel === 'app' ? 'req.viaApp' : 'req.viaSite')}
         </span>
       </div>
 
@@ -179,7 +198,7 @@ function RequestCard({ r, all, catalog, onAnswered }: { r: LiveRequest; all: Liv
         </div>
       </div>
 
-      {note.extras.length || note.colour || note.look || note.moment || note.words ? (
+      {note.extras.length || note.colour || note.look || note.length || note.shape || note.moment || note.words ? (
         <div className="req-note">
           {note.extras.length ? (
             <span className="note-chip">
@@ -200,6 +219,20 @@ function RequestCard({ r, all, catalog, onAnswered }: { r: LiveRequest; all: Liv
               {note.look.known ? <img src={photoUrl(note.look.known.photo)} alt="" /> : <Icon name="heart" size={14} />}
               <em>{t('req.look')}</em>
               {note.look.name}
+            </span>
+          ) : null}
+          {note.length ? (
+            <span className="note-chip">
+              <Icon name="ruler" size={14} />
+              <em>{t('req.length')}</em>
+              {note.length.id ? say(LENGTH_NAMES[note.length.id], note.length.name) : note.length.name}
+            </span>
+          ) : null}
+          {note.shape ? (
+            <span className="note-chip">
+              <Icon name={note.shape.id ? SHAPE_ICON[note.shape.id] : 'polish'} size={15} stroke={1.7} />
+              <em>{t('req.shape')}</em>
+              {note.shape.id ? say(SHAPE_NAMES[note.shape.id], note.shape.name) : note.shape.name}
             </span>
           ) : null}
           {note.moment ? (

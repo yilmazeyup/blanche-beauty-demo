@@ -2,7 +2,7 @@ import type { L10n } from './locales';
 import type { BlanchePhoto } from './photos';
 import type { StudioLocationId } from './studio';
 
-// Blanche Beauty's menu as published on blanchebeauty.nl/services and in its Salonized booking (October 2026): BIAB and
+// Blanche's menu as published on blanchebeauty.nl/services and in its Salonized booking (October 2026): BIAB and
 // nail art, a manicure, BIAB on toes, brow lamination and shaping, and the Korean lash lift. Names and prices are the
 // studio's; durations are its booking lengths. The brows-and-lashes combination is a demo deal.
 

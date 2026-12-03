@@ -1,4 +1,5 @@
 import { type LiveEvent } from '../data/live';
+import { bookedOnline, specialistFor, useHuidly, type Catalog } from '../huidly/data';
 import { dayDate, studioFace } from '../huidly/time';
 import { useI18n, type I18n } from '../i18n';
 import { giftName } from './GiftOrders';
@@ -9,13 +10,22 @@ export type ActionItem = { id: string; at: Date; kind: 'reminders'; n: number };
 
 export type FeedEntry = LiveEvent | ActionItem;
 
-function render(e: FeedEntry, i18n: I18n): { icon: IconName; tone: string; title: string; detail: string; amount?: string; real?: boolean } {
+function render(e: FeedEntry, i18n: I18n, catalog: Catalog | null): { icon: IconName; tone: string; title: string; detail: string; amount?: string; real?: boolean } {
   const { t, text, eur, dateShort, clock } = i18n;
   switch (e.kind) {
     case 'request': {
-      // A real request from Huidly; the line under it follows what the studio did with it since.
+      // A real request from Huidly; the line under it follows what the studio did with it since. Booked online at once
+      // (since 3 Dec 2026), it is a booking with its time and stylist.
       const r = e.request;
       const start = r.start ? studioFace(r.start) : null;
+      if (bookedOnline(r) && start) {
+        return {
+          icon: 'calendar',
+          tone: e.service.category,
+          title: t('ev.booked', { client: e.client, service: text(e.service.name) }),
+          detail: t('ev.bookedDetail', { day: dateShort(start), time: clock(start), name: specialistFor(r, catalog).name }),
+        };
+      }
       return {
         icon: 'inbox',
         tone: e.service.category,
@@ -78,6 +88,7 @@ function render(e: FeedEntry, i18n: I18n): { icon: IconName; tone: string; title
 export function Feed({ items }: { items: FeedEntry[] }) {
   const i18n = useI18n();
   const { t, clock } = i18n;
+  const { catalog } = useHuidly();
   return (
     <section className="panel feed-panel" aria-live="polite">
       <header className="feed-head">
@@ -88,7 +99,7 @@ export function Feed({ items }: { items: FeedEntry[] }) {
       {items.length === 0 ? <p className="muted">{t('feed.empty')}</p> : null}
       <ol className="feed">
         {items.map((e) => {
-          const r = render(e, i18n);
+          const r = render(e, i18n, catalog);
           return (
             <li key={e.id} className={`tone-${r.tone} ${r.real ? 'is-real' : ''}`}>
               <span className="feed-icon">

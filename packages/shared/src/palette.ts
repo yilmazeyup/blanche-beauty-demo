@@ -1,5 +1,5 @@
 /**
- * Blanche Beauty's colours: the logo's black ink on white, and a polish shade per craft. `ink` carries white text,
+ * Blanche's colours: the logo's black ink on white, and a polish shade per craft. `ink` carries white text,
  * `soft` is the wash behind it, `on` is the text colour that reads on `ink`.
  */
 export const SHADES = {

@@ -1,6 +1,6 @@
 // One treatment: what it is, how a visit goes, how long it lasts, the nail art that goes with it, aftercare and the
 // questions people ask, with the booking button close by.
-import { $, L, S, addOnsOf, byId, categoryName, data, esc, img, link, money, onUpdate, params, photoOf, reveal, treatments } from '../core.js';
+import { $, addOnsOf, byId, categoryName, data, esc, img, L, link, lookSpec, money, onUpdate, params, photoOf, reveal, S, treatments } from '../core.js';
 import { arrow } from '../shell.js';
 
 const STICKER = { nails: 'cherry', lashes: 'lilac', brows: 'honey' };
@@ -10,16 +10,15 @@ export function start() {
   const main = $('#main');
   onUpdate(() => {
     const t = byId[params.get('id')] ?? treatments()[0];
-    document.title = `${L(t.name)} · Blanche Beauty`;
+    document.title = `${L(t.name)} · Blanche`;
     const steps = data.content.steps[t.category] ?? [];
     const care = data.content.aftercare[t.category] ?? [];
     const extras = addOnsOf(t);
     const others = treatments().filter((x) => x.category === t.category && x.id !== t.id);
     // The studio's named sets made with this treatment (data/content.json looks), each booked exactly like that.
     const looks = data.content.looks.filter((l) => l.service === t.id);
-    const shadeName = (id) => L(data.content.polish.find((p) => p.id === id)?.name);
-    /** Under a look: its colour (unless the look is named after it) and its nail art, e.g. "Liquid Silver · Chrome". */
-    const lookLine = (l) => [shadeName(l.shade) !== L(l.name) ? shadeName(l.shade) : '', ...l.addOns.map((id) => L(extras.find((x) => x.id === id)?.name))].filter(Boolean).join(' · ');
+    /** Under a look, after its colour, length and shape (lookSpec): its nail art, e.g. "Chrome · Mixed art". */
+    const lookLine = (l) => l.addOns.map((id) => L(extras.find((x) => x.id === id)?.name)).filter(Boolean).join(' · ');
     const facts = [
       [S('duration'), S('minutes', { m: t.minutes })],
       [S('price'), money(t.priceFrom)],
@@ -61,7 +60,7 @@ export function start() {
                .map(
                  (l, i) => `<article class="look" data-reveal style="--i: ${i}">
                    <a class="look-photo" href="${link(`afspraak/?behandeling=${l.service}&kleur=${l.shade}&look=${l.id}`)}"><img src="${img(l.photo)}" alt="" loading="lazy" /></a>
-                   <div class="look-text"><h3>${esc(L(l.name))}</h3><p>${esc(lookLine(l))}</p></div>
+                   <div class="look-text"><h3>${esc(L(l.name))}</h3>${lookSpec(l)}${lookLine(l) ? `<p>${esc(lookLine(l))}</p>` : ''}</div>
                  </article>`,
                )
                .join('')}</div></section>`

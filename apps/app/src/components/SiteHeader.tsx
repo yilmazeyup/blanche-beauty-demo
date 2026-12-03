@@ -40,7 +40,7 @@ export function SiteHeader() {
           gap: 28,
         }}
       >
-        <Tap onPress={() => router.navigate('/')} accessibilityLabel="Blanche Beauty" haptic={false}>
+        <Tap onPress={() => router.navigate('/')} accessibilityLabel="Blanche" haptic={false}>
           <Wordmark size={34} />
         </Tap>
         <View style={{ flex: 1, flexDirection: 'row', justifyContent: 'center', gap: 28 }}>

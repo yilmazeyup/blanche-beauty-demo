@@ -1,4 +1,4 @@
-/* Blanche Beauty · studio panel. Classic and calm, like the website and the app since Hawin asked on 2 Dec 2026 for fewer
+/* Blanche · studio panel. Classic and calm, like the website and the app since Hawin asked on 2 Dec 2026 for fewer
    colours (beige, dark bordeaux, dark brown): crème for the page, sand for cards and bands, espresso for text and dark
    surfaces, one dark bordeaux for the main actions (never on espresso or brown), olive for what is confirmed or connected.
    Noto Serif Display for titles and numbers, Instrument Sans for the rest, the script only in the logo. 2 px corners,
@@ -2032,6 +2032,192 @@ em.accent {
   padding: 10px 0 4px;
 }
 
+/* Booked online at once (since 3 Dec 2026): an appointment like any confirmed one, behind a hairline. */
+.req.is-online .req-top .chip-mint {
+  box-shadow: inset 0 0 0 1px rgba(76, 90, 60, 0.28);
+}
+
+/* ---------- Wachtlijst: who waits, the free times that fit her, and what came free ---------- */
+
+.wait-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(20px, 2.4vw, 36px);
+  align-items: start;
+}
+
+.wait-layout.has-freed {
+  grid-template-columns: minmax(0, 1fr) clamp(280px, 24vw, 380px);
+}
+
+.wait-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 520px), 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+/* Who still waits is a sand card, as an open request is; the rest stays behind a hairline. */
+.req.wait.state-waiting {
+  background: var(--sand);
+  box-shadow: none;
+}
+
+.req.wait.state-removed {
+  opacity: 0.72;
+}
+
+.req.wait.state-waiting .req-form {
+  box-shadow: none;
+}
+
+.wait-matches {
+  display: grid;
+  gap: 10px;
+  padding-top: 14px;
+  border-top: 1px solid var(--hair);
+}
+
+.req.wait.state-waiting .wait-matches {
+  border-top-color: var(--line-strong);
+}
+
+.wait-day {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+}
+
+.wait-day > b {
+  padding-top: 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--chocolate);
+  white-space: nowrap;
+}
+
+.wait-times {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.wait-time {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 34px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--cream);
+  box-shadow: inset 0 0 0 1px var(--hair);
+  color: var(--espresso);
+  font: 600 12.5px/1 var(--body);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease-out,
+    color 0.15s ease-out,
+    box-shadow 0.15s ease-out;
+}
+
+.wait-time:hover,
+.wait-time.is-on {
+  background: var(--espresso);
+  box-shadow: none;
+  color: var(--on-ink);
+}
+
+/* A time that came free because someone cancelled: the one to offer first. */
+.wait-time.is-freed {
+  box-shadow: inset 0 0 0 1px var(--bordeaux);
+}
+
+.wait-time em {
+  font-style: normal;
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--bordeaux);
+}
+
+.wait-time:hover em,
+.wait-time.is-on em {
+  color: var(--on-ink-soft);
+}
+
+.wait-none {
+  margin: 0;
+  font-size: 13px;
+}
+
+.wait-ask {
+  margin: 0;
+  font: 400 19px/1.3 var(--serif);
+  color: var(--espresso);
+}
+
+/* What came free: a quiet column next to the list. */
+.wait-freed {
+  position: sticky;
+  top: 100px;
+  display: grid;
+  gap: 10px;
+  padding: 18px 20px 20px;
+  border-radius: var(--radius);
+  box-shadow: inset 0 0 0 1px var(--hair);
+}
+
+.wait-freed h3 {
+  margin: 0;
+  font: 400 22px/1.2 var(--serif);
+}
+
+.wait-freed > p {
+  margin: 0;
+  font-size: 13px;
+}
+
+.wait-freed ol {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  display: grid;
+}
+
+.wait-freed li {
+  display: grid;
+  gap: 3px;
+  padding: 12px 0;
+  border-top: 1px solid var(--hair);
+  font-size: 13px;
+}
+
+.wait-freed li b {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.wait-freed li span {
+  color: var(--chocolate);
+}
+
+.wait-freed li small {
+  color: var(--cacao);
+  font-size: 12px;
+}
+
+.wait-freed li.has-fit small {
+  color: var(--bordeaux);
+  font-weight: 600;
+}
+
 /* Hawin's and Kinga's rows in the agenda and their places in the 3D studio */
 
 .agenda-who small {
@@ -2249,6 +2435,7 @@ em.accent {
 :root[lang='ar'] .area-tag,
 :root[lang='ar'] .req-seg button,
 :root[lang='ar'] .note-chip em,
+:root[lang='ar'] .wait-time em,
 :root[lang='ar'] .block em,
 :root[lang='ar'] .agenda-who small,
 :root[lang='ar'] .station-tag .src,
@@ -2292,8 +2479,12 @@ em.accent {
 
 @media (max-width: 1180px) {
   .grid-studio,
-  .grid-two {
+  .grid-two,
+  .wait-layout.has-freed {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .wait-freed {
+    position: static;
   }
   .feed-panel {
     max-height: 460px;
@@ -2425,6 +2616,13 @@ em.accent {
   .req-grid,
   .req-form {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .wait-day {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+  .wait-day > b {
+    padding-top: 0;
   }
   .gift-order {
     grid-template-columns: minmax(0, 1fr) auto;

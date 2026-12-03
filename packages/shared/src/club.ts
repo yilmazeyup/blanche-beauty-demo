@@ -292,3 +292,102 @@ export const PACKS: Pack[] = [
     shade: 'honey',
   },
 ];
+
+/**
+ * Subscriptions next to the passes (the user, 3 Dec 2026: "Passes ile birlikte beauty tarafına abonelik özelliği"): a
+ * steady rhythm for a fixed price a month, cancelled any month. Built from the real menu (BIAB + gel colour € 55 with
+ * polka dots or chrome € 5; Korean lash lift + tint € 65, brow lamination € 50, brow shaping € 20; Blanche's Sparkle set
+ * € 15); `was` is what the same visits cost a month at those prices. The prices are a proposal ("voorstel"): nothing is
+ * on sale yet, so the app only lets a client ask the studio about one. The website shows the same plans on its prices
+ * page (site/website/js/plans.js).
+ */
+export type Plan = { id: string; name: L10n; body: L10n; rhythm: L10n; price: number; was: number; service: ServiceId };
+
+export const PLANS: Plan[] = [
+  {
+    id: 'biab-month',
+    name: t('BIAB elke maand', 'BIAB every month', 'BIAB كل شهر', 'BIAB chaque mois', 'BIAB jeden Monat', 'BIAB ogni mese'),
+    body: t(
+      'Elke maand je BIAB, nude of met gelkleur, met simpele nail art erbij: polka dots of chrome.',
+      'Your BIAB every month, nude or with a gel colour, with simple nail art included: polka dots or chrome.',
+      'جلسة BIAB كل شهر، نود أو بلون جل، مع فن أظافر بسيط: نقاط أو كروم.',
+      'Ton BIAB chaque mois, nude ou avec couleur gel, avec un nail art simple inclus : pois ou chrome.',
+      'Jeden Monat dein BIAB, nude oder mit Gel-Farbe, mit einfacher Nail Art dazu: Polka Dots oder Chrome.',
+      'Ogni mese il tuo BIAB, nude o con colore gel, con nail art semplice inclusa: pois o chrome.',
+    ),
+    rhythm: t('1 afspraak per maand', '1 appointment a month', 'موعد واحد كل شهر', '1 rendez-vous par mois', '1 Termin im Monat', '1 appuntamento al mese'),
+    price: 52,
+    was: 60,
+    service: 'biab-color',
+  },
+  {
+    id: 'lash-brow',
+    name: t('Lash & brow ritme', 'Lash & brow rhythm', 'إيقاع الرموش والحواجب', 'Rythme cils & sourcils', 'Lash & Brow Rhythmus', 'Ritmo ciglia & sopracciglia'),
+    body: t(
+      'Om de twee maanden Korean lash lift met verven én brow lamination; in de maand ertussen brow shaping.',
+      'Every two months a Korean lash lift with tint and a brow lamination; brow shaping in the month between.',
+      'كل شهرين رفع رموش كوري مع صبغة وتثبيت حواجب، وفي الشهر الذي بينهما تشكيل الحواجب.',
+      'Tous les deux mois, rehaussement coréen avec teinture et brow lamination ; le mois entre les deux, restructuration des sourcils.',
+      'Alle zwei Monate Korean Lash Lift mit Färben und Brow Lamination; im Monat dazwischen Brow Shaping.',
+      'Ogni due mesi laminazione ciglia coreana con tintura e laminazione sopracciglia; nel mese in mezzo, brow shaping.',
+    ),
+    rhythm: t('1 afspraak per maand', '1 appointment a month', 'موعد واحد كل شهر', '1 rendez-vous par mois', '1 Termin im Monat', '1 appuntamento al mese'),
+    price: 59,
+    was: 67.5,
+    service: 'lash-lift-tint',
+  },
+  {
+    id: 'complete',
+    name: t('Blanche compleet', 'Blanche complete', 'Blanche الكامل', 'Blanche complet', 'Blanche komplett', 'Blanche completo'),
+    body: t(
+      'BIAB elke maand én het lash & brow ritme, met elk kwartaal Blanche’s Sparkle set erbij.',
+      'BIAB every month and the lash & brow rhythm, with Blanche’s Sparkle set every quarter.',
+      'BIAB كل شهر مع إيقاع الرموش والحواجب، ومجموعة Blanche’s Sparkle كل ثلاثة أشهر.',
+      'BIAB chaque mois et le rythme cils & sourcils, avec le Sparkle set de Blanche chaque trimestre.',
+      'BIAB jeden Monat und der Lash & Brow Rhythmus, dazu jedes Quartal Blanche’s Sparkle Set.',
+      'BIAB ogni mese e il ritmo ciglia & sopracciglia, con lo Sparkle set di Blanche ogni trimestre.',
+    ),
+    rhythm: t('1 of 2 afspraken per maand', '1 or 2 appointments a month', 'موعد أو موعدان كل شهر', '1 ou 2 rendez-vous par mois', '1 oder 2 Termine im Monat', '1 o 2 appuntamenti al mese'),
+    price: 109,
+    was: 132.5,
+    service: 'biab-color',
+  },
+];
+
+/** The words around the plans (the app's Club tab). */
+export const PLANS_TEXT = {
+  title: t('Abonnementen', 'Subscriptions', 'الاشتراكات', 'Abonnements', 'Abos', 'Abbonamenti'),
+  sub: t(
+    'Een vast ritme voor een vaste prijs per maand, maandelijks opzegbaar. Een voorstel: nog niet te koop.',
+    'A steady rhythm for a fixed price a month, cancel any month. A proposal: not on sale yet.',
+    'إيقاع ثابت بسعر شهري ثابت، يمكن إلغاؤه في أي شهر. مقترح: غير متاح للشراء بعد.',
+    'Un rythme régulier pour un prix fixe par mois, résiliable chaque mois. Une proposition : pas encore en vente.',
+    'Ein fester Rhythmus zu einem festen Monatspreis, monatlich kündbar. Ein Vorschlag: noch nicht zu kaufen.',
+    'Un ritmo fisso a un prezzo fisso al mese, disdetta ogni mese. Una proposta: non ancora in vendita.',
+  ),
+  proposal: t('Voorstel', 'Proposal', 'مقترح', 'Proposition', 'Vorschlag', 'Proposta'),
+  perMonth: t('per maand', 'a month', 'شهريًا', 'par mois', 'im Monat', 'al mese'),
+  /** {p}: what the same visits cost a month at the menu's prices. */
+  usually: t('normaal {p}', 'usually {p}', 'عادةً {p}', 'normalement {p}', 'sonst {p}', 'di solito {p}'),
+  perks: [
+    t('Maandelijks opzegbaar', 'Cancel any month', 'يمكن إلغاؤه في أي شهر', 'Résiliable chaque mois', 'Monatlich kündbar', 'Disdetta ogni mese'),
+    t(
+      'Je vaste dag en tijd houden we voor je vrij',
+      'We keep your regular day and time for you',
+      'نحجز لك يومك ووقتك المعتادين',
+      'On te garde ton jour et ton heure habituels',
+      'Wir halten dir deinen festen Tag und deine Uhrzeit frei',
+      'Teniamo per te il tuo giorno e il tuo orario fissi',
+    ),
+  ],
+  ask: t('Vraag ernaar', 'Ask about it', 'اسألي عنه', 'Se renseigner', 'Nachfragen', 'Chiedi info'),
+  /** The WhatsApp message a client sends when she asks about a plan; {name} is the plan. */
+  askMessage: t(
+    'Hoi Blanche, ik heb interesse in het abonnement “{name}”.',
+    'Hi Blanche, I’m interested in the “{name}” subscription.',
+    'مرحبًا Blanche، أنا مهتمة باشتراك «{name}».',
+    'Bonjour Blanche, l’abonnement « {name} » m’intéresse.',
+    'Hallo Blanche, ich interessiere mich für das Abo „{name}“.',
+    'Ciao Blanche, mi interessa l’abbonamento “{name}”.',
+  ),
+};

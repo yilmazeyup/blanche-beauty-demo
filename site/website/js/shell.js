@@ -19,7 +19,7 @@ const TITLES = { treatments: 'navTreatments', booking: 'bookEyebrow', shades: 'n
 const globe = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg>`;
 const person = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1.2-4 4.2-6 8-6s6.8 2 8 6"/></svg>`;
 export const arrow = `<svg class="arrow" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>`;
-export const brand = (cls = '') => `<span class="brand ${cls}" role="img" aria-label="Blanche Beauty"><span class="script">Blanche</span><span class="beauty">BEAUTY</span></span>`;
+export const brand = (cls = '') => `<span class="brand ${cls}" role="img" aria-label="Blanche"><span class="script">Blanche</span></span>`;
 
 /** Hours of a place as lines, Monday first: "Dinsdag 09:00–21:00". */
 export function hoursList(place) {
@@ -117,6 +117,7 @@ function footer() {
         <a href="${href('#aanbod')}">${S('navTreatments')}</a>
         <a href="${link('behandelingen/')}">${S('navPrices')}</a>
         <a href="${link('cadeaubon/')}">${S('navGift')}</a>
+        <a href="${link('cafe/')}">Blanche Café</a>
         <a href="${link('samenwerken/')}">${S('partnersEyebrow')}</a>
         <a href="${appLink('')}">${S('theApp')}</a>
         <a href="${link('account/')}">${S('myBlanche')}</a>
@@ -124,7 +125,7 @@ function footer() {
       </div>
     </div>
     <div class="foot-fine">
-      <span>© ${new Date().getFullYear()} Blanche Beauty · ${esc(first?.address ?? '')} ${esc(first?.city ?? '')}</span>
+      <span>© ${new Date().getFullYear()} Blanche · ${esc(first?.address ?? '')} ${esc(first?.city ?? '')}</span>
       ${business.kvk ? `<span>${S('kvk', { n: esc(business.kvk) })}</span>` : ''}
       <span>${S('vatShort')}</span>
       <span>${S('poweredBy')}</span>
@@ -188,7 +189,7 @@ export function shell() {
     $('.skip').textContent = S('skip');
     // The tab's title in the visitor's language (a treatment page names the treatment itself).
     const key = TITLES[document.body.dataset.page];
-    if (key) document.title = `${S(key)} · Blanche Beauty`;
+    if (key) document.title = `${S(key)} · Blanche`;
   });
   account.onChange(header);
   bookBar();

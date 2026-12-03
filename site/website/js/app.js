@@ -15,6 +15,7 @@ const PAGES = {
   about: () => import('./pages/about.js'),
   privacy: () => import('./pages/privacy.js'),
   partners: () => import('./pages/partners.js'),
+  cafe: () => import('./pages/cafe.js'),
 };
 
 shell();

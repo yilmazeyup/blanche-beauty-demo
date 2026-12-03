@@ -55,36 +55,54 @@ function byOpeningHours(location: string, from: Date, days: number): Map<string,
   return out;
 }
 
-const cache = new Map<string, Promise<Map<string, DayPart[]>>>();
+/** What Huidly gave for a treatment: the parts per day, the free times per part (a studio that books at once), the full days. */
+type Open = {
+  open: Map<string, DayPart[]>;
+  times: Map<string, Partial<Record<DayPart, string[]>>>;
+  full: Set<string>;
+  /** A picked time is confirmed at once (Blanche); otherwise a request the studio confirms with a time. */
+  instant: boolean;
+};
+
+const cache = new Map<string, Promise<Open>>();
 
 /**
- * The days and parts of the day that can be asked for, from tomorrow on for four weeks, as Huidly's /availability gives
- * them: the place is open and somebody who gives the treatment works there (or the one specialist the client chose).
- * Without an answer: the opening hours.
+ * The days that can be booked, from tomorrow on for four weeks, as Huidly's /availability gives them: the place is
+ * open and somebody who gives the treatment works there (or the one specialist the client chose), with the free start
+ * times per part of the day where the studio books at once, for the whole visit (`extras`: ids, "a,b", make it longer).
+ * Days the place is open but full are listed apart: there she can join the waiting list. Without an answer: the
+ * opening hours, as a request.
  */
-export function useAvailability(treatment: string, location: string, specialist?: string, days = DAYS_AHEAD) {
+export function useAvailability(treatment: string, location: string, specialist?: string, extras = '', days = DAYS_AHEAD) {
   const from = useMemo(() => addDays(startOfDay(new Date()), 1), []);
-  const key = `${treatment}|${location}|${specialist ?? ''}|${isoDay(from)}|${days}`;
+  const key = `${treatment}|${location}|${specialist ?? ''}|${extras}|${isoDay(from)}|${days}`;
   const [round, setRound] = useState(0);
-  const [result, setResult] = useState<{ key: string; open: Map<string, DayPart[]>; error: ApiError | null } | null>(null);
+  const [result, setResult] = useState<({ key: string; error: ApiError | null } & Open) | null>(null);
 
   useEffect(() => {
     let live = true;
     if (!cache.has(key)) {
-      const p = api
-        .availability({ treatment, location, from: isoDay(from), to: isoDay(addDays(from, days - 1)), specialist })
-        .then((r) => new Map((r?.days ?? []).map((d) => [d.date, d.parts.filter((x) => DAY_PARTS.includes(x))])));
+      // After a reload (a time was just taken) past the browser's cache, which keeps Huidly's answer for a minute.
+      const p = api.availability({ treatment, location, from: isoDay(from), to: isoDay(addDays(from, days - 1)), specialist, extras }, round > 0).then(
+        (r): Open => ({
+          open: new Map((r?.days ?? []).map((d) => [d.date, d.parts.filter((x) => DAY_PARTS.includes(x))])),
+          times: new Map((r?.days ?? []).filter((d) => d.times).map((d) => [d.date, d.times ?? {}])),
+          full: new Set(r?.full ?? []),
+          instant: r?.instant === true,
+        }),
+      );
       cache.set(key, p);
       p.catch(() => cache.delete(key));
     }
     cache.get(key)!.then(
-      (open) => live && setResult({ key, open, error: null }),
-      (e: unknown) => live && setResult({ key, open: byOpeningHours(location, from, days), error: asApiError(e) }),
+      (open) => live && setResult({ key, ...open, error: null }),
+      (e: unknown) =>
+        live && setResult({ key, open: byOpeningHours(location, from, days), times: new Map(), full: new Set(), instant: false, error: asApiError(e) }),
     );
     return () => {
       live = false;
     };
-  }, [key, treatment, location, specialist, from, days, round]);
+  }, [key, treatment, location, specialist, extras, from, days, round]);
 
   const reload = useCallback(() => {
     cache.delete(key);
@@ -96,6 +114,11 @@ export function useAvailability(treatment: string, location: string, specialist?
     from,
     /** Parts per day (YYYY-MM-DD); null while loading. */
     open: current?.open ?? null,
+    /** Free start times per part, per day ("09:15"), where the studio books at once. */
+    times: current?.times ?? null,
+    /** Open days with nothing left. */
+    full: current?.full ?? null,
+    instant: current?.instant ?? false,
     /** Set when Huidly did not answer and the opening hours stand in. */
     error: current?.error ?? null,
     reload,

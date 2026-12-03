@@ -1,10 +1,13 @@
 import {
   formatEuro,
   isServiceId,
+  nailNote,
   serviceById,
   type AddOn,
   type Deal,
   type Look,
+  type NailLength,
+  type NailShape,
   type PolishShade,
   type Reward,
   type Service,
@@ -68,14 +71,17 @@ export function refillFrom(list: RemoteAppointment[] | null | undefined, now = n
 export type Moment = 'quiet' | 'chat' | '';
 
 /**
- * What the studio reads with a request, in Dutch, the studio's language, whatever the app's language:
- * "Extra’s: … · Kleur: … · Look: … · Deal: … · Moment: … · <own note>", at most 500 characters. A deal or a Club
- * reward goes in here too; the studio prices the extras when it confirms.
+ * What the studio reads with a booking, in Dutch, the studio's language, whatever the app's language:
+ * "Extra’s: … · Kleur: … · Lengte: … · Vorm: … · Look: … · Deal: … · Moment: … · <own note>", at most 500 characters.
+ * A deal or a Club reward goes in here too; the studio prices the extras.
  */
 export function noteFor(p: {
   service: Service;
   extras: AddOn[];
   shade?: PolishShade | null;
+  /** The nails' length and shape (nail treatments only). */
+  length?: NailLength | null;
+  shape?: NailShape | null;
   look?: Look | null;
   deal?: Deal | null;
   reward?: Reward | null;
@@ -85,6 +91,7 @@ export function noteFor(p: {
   const lines: string[] = [];
   if (p.extras.length) lines.push(`Extra’s: ${p.extras.map((a) => a.name.nl).join(', ')}`);
   if (p.shade) lines.push(`Kleur: ${p.shade.name}`);
+  if (p.service.category === 'nails') lines.push(...nailNote(p.length, p.shape));
   if (p.look) lines.push(`Look: ${p.look.name}`);
   if (p.deal) {
     const asked = huidlyTreatment(p.service) !== p.service.id ? ` (${p.service.name.nl})` : '';
