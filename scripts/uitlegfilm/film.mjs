@@ -1,9 +1,13 @@
-// Blanche's explainer film for /hulp/ (Dutch voice, Dutch and English subtitles), made again on 3 Dec 2026 after the
-// classic redesign: the old film (28 Oct) still showed the pink-and-white look, Uden and the made-up team.
+// Blanche's explainer film for /hulp/ (Dutch voice, Dutch and English subtitles). Made again on 3 Dec 2026 after the
+// classic redesign (the first film, 28 Oct, still showed the pink-and-white look, Uden and the made-up team), and again
+// the same evening after the meeting with Hawin: the brand is "Blanche", a booking is confirmed at once (a day, a part of
+// the day, a free time), there is a waiting list, and nails have a length and a shape.
 //
 // One story, recorded against the local Huidly (?api=local, HUIDLY_DEV=1) so nothing reaches huidly.com:
-// the website (signed out) → the app (Lotte, a sample client, signs in with a code and asks for a new set with Kinga)
-// → the admin panel, het beheerscherm (her request comes in and is confirmed) → the app again (now a confirmed appointment) → the end.
+// the website (signed out: the studio, prices, a treatment with its sets, booking, the waiting list, gift cards, the
+// shade studio) → the app (Lotte, a sample client, signs in with a code and books a new set with Kinga) → the admin
+// panel, het beheerscherm (her booking is in; the waiting list with a freed time, offered by mail) → the app again (her
+// appointment) → the end.
 //
 // Per scene: `text` is what the subtitles show and the voice reads, `say` only where the voice needs another spelling,
 // `en` the English subtitle (as many sentences as `text`), `chapter` where a chapter of the help page starts,
@@ -19,8 +23,8 @@ export const film = {
       chapter: 'welcome',
       open: '/_film/stage.html#intro',
       settle: 3500,
-      text: 'Welkom bij Blanche: nagels, wimpers en brows in Nijmegen. In drie minuten zie je hoe een klant boekt, op de website en in de app, en hoe jij haar aanvraag bevestigt.',
-      en: 'Welcome to Blanche: nails, lashes and brows in Nijmegen. In three minutes you will see how a client books, on the website and in the app, and how you confirm her request.',
+      text: 'Welkom bij Blanche: nagels, wimpers en brows in Nijmegen. In drie minuten zie je hoe een klant boekt, op de website en in de app, en wat jij daarvan ziet in het beheerscherm.',
+      en: 'Welcome to Blanche: nails, lashes and brows in Nijmegen. In three minutes you will see how a client books, on the website and in the app, and what you see of it in the admin panel.',
       steps: [{ hideCursor: true }, { wait: 1200 }, { eval: 'window.stage.reveal()' }, { wait: 3000 }],
     },
     {
@@ -28,36 +32,62 @@ export const film = {
       open: '/website/?api=local',
       settle: 4500,
       label: { eyebrow: 'De website', title: 'Je eigen *studio*' },
-      text: 'De website begint met je eigen studio, in filmpjes van je Instagram. Daaronder staat het aanbod: nagels door Hawin en Kinga, wimpers en brows door Hawin.',
-      en: 'The website opens with your own studio, in clips from your Instagram. Below it is what you offer: nails by Hawin and Kinga, lashes and brows by Hawin.',
-      steps: [{ rest: [1500, 640], ms: 10 }, { wait: 4200 }, { scrollBy: 560, ms: 1800 }, { wait: 600 }, { point: { css: '.intro-foot .lede' } }, { wait: 2200 }, { unring: true }],
+      text: 'De website begint met een grote Blanche en je eigen studio, in filmpjes van je Instagram. Daaronder staat het aanbod: nagels, wimpers en brows.',
+      en: 'The website opens with a big Blanche and your own studio, in clips from your Instagram. Below it is what you offer: nails, lashes and brows.',
+      steps: [{ rest: [1500, 640], ms: 10 }, { wait: 1200 }, { point: { css: '.hero-name' }, after: 1800 }, { unring: true }, { wait: 2600 }, { scroll: { css: '#aanbod' }, block: 'start', ms: 1800 }, { wait: 1800 }],
     },
     {
       label: { eyebrow: 'De website', title: 'Prijzen, één *klik* verder' },
       text: 'De prijzen staan niet op de voorpagina. Wie ze wil zien, klikt op Bekijk prijzen: dan staat het hele menu er, met de tijd en de prijs.',
       en: 'Prices are not on the front page. Anyone who wants them clicks on See prices: then the whole menu is there, with the time and the price.',
-      steps: [{ scrollBy: 820, ms: 1800 }, { wait: 1600 }, { scrollBy: -820, ms: 1500 }, { wait: 300 }, { shot: '3a' }, { click: 'Bekijk prijzen', ring: true, after: 2800 }, { shot: '3b' }, { scrollBy: 420, ms: 1600 }, { wait: 1000 }],
+      steps: [{ scrollBy: -2400, ms: 1500 }, { wait: 300 }, { shot: '3a' }, { click: 'Bekijk prijzen', ring: true, after: 2800 }, { shot: '3b' }, { scrollBy: 420, ms: 1600 }, { wait: 1000 }],
     },
     {
       label: { eyebrow: 'De website', title: 'Elke behandeling *apart*' },
-      text: 'Elke behandeling heeft een eigen pagina: hoe het gaat, hoe lang het mooi blijft, en welke nail art je erbij kunt nemen.',
-      en: 'Every treatment has its own page: how it works, how long it stays beautiful, and which nail art you can add.',
-      steps: [{ click: { css: 'a.menu-row-main', text: 'BIAB + gelkleur', starts: true }, ring: true, after: 2800 }, { scrollBy: 640, ms: 2200 }, { wait: 1400 }, { scrollBy: 640, ms: 2200 }, { wait: 1000 }],
+      text: 'Elke behandeling heeft een eigen pagina: hoe het gaat, hoe lang het mooi blijft, en de sets van de studio zelf, elk met de kleur, de lengte en de vorm.',
+      en: "Every treatment has its own page: how it works, how long it stays beautiful, and the studio's own sets, each with its colour, length and shape.",
+      steps: [{ click: { css: 'a.menu-row-main', text: 'BIAB + gelkleur', starts: true }, ring: true, after: 2600 }, { scrollBy: 640, ms: 2000 }, { wait: 900 }, { scroll: { css: '.looks-band' }, block: 'center', ms: 2000 }, { wait: 600 }, { point: { css: '.looks-band .look-spec', nth: 0 }, after: 2000 }, { unring: true }],
     },
     {
       open: '/website/afspraak/?api=local&behandeling=biab-color',
       settle: 3500,
-      label: { eyebrow: 'De website', title: 'Een *aanvraag*' },
-      text: 'Een afspraak is op de website een aanvraag. Je klant kiest de behandeling en eventueel nail art, dan een dag en een dagdeel. Ze laat ook weten of ze liever rustig zit, of gezellig wil kletsen.',
-      en: 'On the website, an appointment is a request. Your client chooses the treatment and any nail art, then a day and a part of the day. She also says whether she would rather sit quietly or have a chat.',
-      steps: [{ rest: [1500, 520], ms: 10 }, { wait: 800 }, { click: 'Chrome', ring: true, after: 1300 }, { click: { css: 'label.day:not(.closed)', nth: 1 }, ring: true, after: 1300 }, { click: { css: '#b-parts label', text: 'Middag', exact: false }, ring: true, after: 1300 }, { click: { css: '#b-moment label', text: 'Gezellig kletsen', exact: false }, ring: true, after: 1500 }],
+      label: { eyebrow: 'De website', title: 'Meteen *boeken*' },
+      text: 'Boeken gaat in een paar klikken. Je klant kiest de behandeling, eventueel nail art, en de lengte en vorm van haar nagels. Dan een dag, een dagdeel en een vrije tijd.',
+      en: 'Booking takes a few clicks. Your client chooses the treatment, any nail art, and the length and shape of her nails. Then a day, a part of the day and a free time.',
+      steps: [
+        { rest: [1500, 520], ms: 10 },
+        { wait: 700 },
+        { click: 'Chrome', ring: true, after: 1000 },
+        { click: { css: '.nail-pick label', text: 'Middel' }, ring: true, after: 900 },
+        { click: { css: '.nail-pick label', text: 'Amandel' }, ring: true, after: 1000 },
+        { scroll: { css: '#b-when' }, block: 'start', ms: 1400 },
+        { wait: 900 },
+        { click: { css: 'label.day:not(.closed):not(.full)', nth: 1 }, ring: true, after: 1200 },
+        { click: { css: '#b-slot label', text: 'Middag', exact: false }, ring: true, after: 1100 },
+        { click: { css: '#b-slot .times label', nth: 4 }, ring: true, after: 1300 },
+      ],
     },
     {
-      label: { eyebrow: 'De website', title: 'De studio kiest de *tijd*' },
-      text: 'De precieze tijd kiest de studio. En gratis verzetten of annuleren kan tot 24 uur van tevoren.',
-      say: 'De precieze tijd kiest de studio. En gratis verzetten of annuleren kan tot vierentwintig uur van tevoren.',
-      en: 'The studio chooses the exact time. And moving or cancelling is free until 24 hours before.',
-      steps: [{ point: { text: 'Gratis verzetten', exact: false }, after: 2600 }, { unring: true }, { wait: 800 }],
+      label: { eyebrow: 'De website', title: 'Meteen *vast*' },
+      text: 'Ze laat nog weten of ze liever rustig zit of gezellig wil kletsen, en met één klik staat de afspraak meteen vast. Gratis verzetten of annuleren kan tot 24 uur van tevoren.',
+      say: 'Ze laat nog weten of ze liever rustig zit of gezellig wil kletsen, en met één klik staat de afspraak meteen vast. Gratis verzetten of annuleren kan tot vierentwintig uur van tevoren.',
+      en: 'She also says whether she would rather sit quietly or have a chat, and with one click the appointment is confirmed at once. Moving or cancelling is free until 24 hours before.',
+      steps: [{ click: { css: '#b-moment label', text: 'Gezellig kletsen', exact: false }, ring: true, after: 1400 }, { point: { text: 'Gratis verzetten', exact: false }, after: 2600 }, { unring: true }, { wait: 600 }],
+    },
+    {
+      label: { eyebrow: 'De website', title: 'De *wachtlijst*' },
+      text: 'Past geen enkele tijd, of is de dag vol? Dan zet ze zich op de wachtlijst: voor die ene dag, of voor vaste dagen, zoals elke dinsdag en donderdag in de avond. Komt er een plek vrij, dan krijgt ze een mail.',
+      en: 'No time that fits, or is the day full? Then she joins the waiting list: for that one day, or for set days, like every Tuesday and Thursday evening. When a spot opens up, she gets an e-mail.',
+      steps: [
+        { click: { css: '[data-wait-toggle]' }, ring: true, after: 1300 },
+        { click: { css: '.wait-box label', text: 'gekozen dagen', exact: false }, ring: true, after: 1200 },
+        { click: { css: '.wait-days label', text: 'di' }, ring: true, after: 700 },
+        { click: { css: '.wait-days label', text: 'do' }, ring: true, after: 700 },
+        { click: { css: '.wait-box label', text: 'Ochtend' }, after: 500 },
+        { click: { css: '.wait-box label', text: 'Middag' }, after: 900 },
+        { point: { css: '[data-wait-join]' }, after: 1800 },
+        { unring: true },
+      ],
     },
     {
       open: '/website/cadeaubon/?api=local',
@@ -109,9 +139,14 @@ export const film = {
     {
       phone: true,
       side: { eyebrow: 'De app', title: 'Bij *wie*?', text: 'Hawin, Kinga, of geen voorkeur.' },
-      text: 'Boeken gaat zoals op de website, maar hier kiest ze ook bij wie: Hawin, Kinga, of geen voorkeur. Eén tik op Aanvragen, en de aanvraag is binnen.',
-      en: 'Booking works as on the website, but here she also chooses who: Hawin, Kinga, or no preference. One tap on Request, and the request is in.',
-      steps: [{ click: 'Kinga', ring: true, after: 1600 }, { click: { text: 'Middag', exact: false }, ring: true, after: 1200 }, { click: 'Aanvragen', ring: true, after: 2600 }],
+      text: 'Boeken gaat zoals op de website. Hier kiest ze ook bij wie: Hawin, Kinga, of geen voorkeur. Dan een dag, een dagdeel en een tijd. Eén tik op Boek nu, en de afspraak staat vast.',
+      en: 'Booking works as on the website. Here she also chooses who: Hawin, Kinga, or no preference. Then a day, a part of the day and a time. One tap on Book now, and the appointment is confirmed.',
+      steps: [
+        { click: 'Kinga', ring: true, after: 1400 },
+        { click: { text: 'Middag', exact: false }, ring: true, after: 1200 },
+        { click: { text: '13:00' }, block: 'center', ring: true, after: 1200 },
+        { click: 'Boek nu', ring: true, after: 2800 },
+      ],
     },
     {
       chapter: 'studio',
@@ -130,16 +165,30 @@ export const film = {
       steps: [{ scroll: { css: '#agenda' }, block: 'start', ms: 1600 }, { wait: 1000 }, { point: { css: '#agenda .block', nth: 0 }, after: 2400 }, { unring: true }],
     },
     {
-      label: { eyebrow: 'Het beheerscherm', title: 'Online *aanvragen*' },
-      text: 'Lottes aanvraag staat al bovenaan bij Online aanvragen: de behandeling, de dag en het dagdeel, en bij wie.',
-      en: "Lotte's request is already at the top of Online requests: the treatment, the day and the part of the day, and with whom.",
-      steps: [{ scroll: { css: '#requests' }, block: 'start', ms: 1600 }, { wait: 600 }, { point: { css: '#requests .req-name', text: 'Lotte de Vries' }, after: 1400 }, { point: { css: '#requests li.req', nth: 0 }, after: 1800 }],
+      label: { eyebrow: 'Het beheerscherm', title: 'Online *geboekt*' },
+      text: 'Lottes afspraak staat al bij Online afspraken: geboekt, met de dag, de tijd en bij wie. Bevestigen hoeft niet meer.',
+      en: "Lotte's appointment is already under Online appointments: booked, with the day, the time and with whom. There is nothing left to confirm.",
+      steps: [
+        { scroll: { css: '#requests' }, block: 'start', ms: 1600 },
+        { wait: 500 },
+        { click: { css: '#requests .req-seg button', text: 'Komend', exact: false }, ring: true, after: 1200 },
+        { point: { css: '#requests .req-name', text: 'Lotte de Vries' }, after: 1300 },
+        { point: { css: '#requests li.req', nth: 0 }, after: 1800 },
+        { unring: true },
+      ],
     },
     {
-      label: { eyebrow: 'Het beheerscherm', title: '*Bevestigen*' },
-      text: 'Kies een tijd uit wat er vrij is, schrijf er eventueel iets bij, en bevestig met één klik. Huidly mailt haar meteen.',
-      en: 'Choose a time from what is free, add a note if you like, and confirm with one click. Huidly e-mails her straight away.',
-      steps: [{ click: { text: 'Bevestigen', within: 'css:#requests', nth: 0 }, ring: true, after: 1500 }, { select: { label: 'Starttijd', within: 'css:#requests' }, value: '14:00', after: 1000 }, { type: 'Leuk, tot dan!', into: { css: '#requests textarea', nth: 0 }, after: 800 }, { click: { text: 'Bevestig om', exact: false, within: 'css:#requests' }, ring: true, after: 2400 }],
+      label: { eyebrow: 'Het beheerscherm', title: 'De *wachtlijst*' },
+      text: 'Op de wachtlijst zie je wie er wacht, en welke vrije tijden bij haar passen. Een tijd die net door een annulering vrijkwam, valt meteen op. Tik erop, en Huidly mailt haar een knop om te boeken.',
+      en: 'On the waiting list you see who is waiting, and which free times suit her. A time that just came free through a cancellation stands out straight away. Tap it, and Huidly e-mails her a button to book.',
+      steps: [
+        { scroll: { css: '#waitlist' }, block: 'start', ms: 1600 },
+        { wait: 600 },
+        { point: { css: '#waitlist .wait-list .req-name', text: 'Marloes', exact: false }, after: 1300 },
+        { click: { css: '#waitlist .wait-time.is-freed', nth: 0 }, ring: true, after: 1400 },
+        { type: 'Er is net iets vrijgekomen, leuk als je komt!', into: { css: '#waitlist textarea', nth: 0 }, speed: 45, after: 700 },
+        { click: { text: 'Laat het haar weten', exact: false, within: 'css:#waitlist' }, ring: true, after: 2400 },
+      ],
     },
     {
       label: { eyebrow: 'Het beheerscherm', title: 'Tijd voor een *refill*' },
@@ -158,10 +207,10 @@ export const film = {
       open: '/app/mijn?api=local',
       settle: 6500,
       phone: true,
-      side: { eyebrow: 'De app', title: '*Bevestigd*', text: 'Met de tijd, de stylist en jouw berichtje.' },
-      text: 'In Lottes app staat de afspraak nu bevestigd: met de tijd, bij Kinga, en jouw berichtje erbij.',
-      en: "In Lotte's app the appointment is now confirmed: with the time, with Kinga, and your note.",
-      steps: [{ rest: [1300, 600], ms: 10 }, { wait: 800 }, { point: { text: 'Leuk, tot dan!', exact: false }, after: 2600 }, { unring: true }],
+      side: { eyebrow: 'De app', title: '*Geboekt*', text: 'Met de dag, de tijd en de stylist.' },
+      text: 'In Lottes app staat de nieuwe afspraak nu bij Mijn, met de tijd en bij Kinga. Wil ze toch een ander moment, dan zet ze zich ook hier op de wachtlijst.',
+      en: "In Lotte's app the new appointment is now under Mine, with the time and with Kinga. If she would rather have another moment, she can join the waiting list here too.",
+      steps: [{ rest: [1300, 600], ms: 10 }, { wait: 800 }, { point: { text: 'Kinga', exact: false }, after: 2600 }, { unring: true }],
     },
     {
       open: '/_film/stage.html#outro',

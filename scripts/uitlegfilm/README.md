@@ -4,14 +4,19 @@
 again on 3 December 2026 for the classic look: the first film (28 October) still showed the pink-and-white design, Uden
 and a made-up team, and its pipeline was lost with a scratchpad.
 
-The film tells one story, recorded live from the local demo:
+The film tells one story, recorded live from the local demo. Made a third time on the evening of 3 December, after the
+meeting with Hawin: the brand is "Blanche", a booking is confirmed at once, there is a waiting list, and nails have a
+length and a shape.
 
-1. the website, signed out: the studio film, prices one click away, a treatment page, a booking request (day and part
-   of the day, the 24-hour rule), the gift card (two years), the shade studio;
-2. the app: Lotte, a sample client, signs in with an e-mail code, sees her ticket with the QR code, and asks for a new
-   BIAB with Kinga;
-3. the admin panel (het beheerscherm): her request comes in and is confirmed at a time, with a note;
-4. the app again: now a confirmed appointment; then the closing title.
+1. the website, signed out: the studio film under a big "Blanche", prices one click away, a treatment page with the
+   studio's own sets (colour, length, shape), booking (nail art, length and shape, a day, a part of the day, a free
+   time, confirmed at once; the 24-hour rule), the waiting list (chosen weekdays and parts of the day), the gift card
+   (two years), the shade studio;
+2. the app: Lotte, a sample client, signs in with an e-mail code, sees her ticket with the QR code, and books a new
+   BIAB with Kinga at a free time, confirmed at once;
+3. the admin panel (het beheerscherm): her booking is in under Online afspraken; on the waiting list a time that came
+   free by a cancellation is offered to a waiting client by mail;
+4. the app again: her new appointment under Mijn; then the closing title.
 
 ## Files
 
@@ -46,12 +51,14 @@ node record.mjs --probe        # screenshots in work/probe/
 node record.mjs
 
 # 3. the voice (only after the owner's OK on the cost), then the film
-node voice.mjs                 # counts: 2,613 characters ≈ 550–860 credits
+node voice.mjs                 # counts: 3,075 characters; voiced on 3 Dec for 1,023 credits
 node voice.mjs --yes
 node assemble.mjs              # or first: node test-voice.mjs work/test && node assemble.mjs --audio work/test
 cp work/out/blanche-uitleg.* work/out/chapters.json work/out/poster.jpg ../../site/hulp/
 ```
 
-The recording really asks for an appointment in the app and confirms it in the panel, on the local Huidly only; run
-`refresh` before every recording so the story starts the same way. Changing a scene's words means voicing again (the
+The recording really books in the app and offers a freed time in the panel, on the local Huidly only; run `refresh`
+(it also puts two clients on the waiting list and frees one time) before every recording so the story starts the same
+way. After a day of local tests the sample client may hit Huidly's sign-in limit (six codes an hour): wait an hour or
+clear the local `rates` rows. Changing a scene's words means voicing again (the
 voice is one piece); changing only the steps or the look means recording and assembling again, for free.
