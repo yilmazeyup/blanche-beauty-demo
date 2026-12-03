@@ -45,7 +45,7 @@ export function ClubCard({ big }: { big?: boolean }) {
           </View>
           <Txt variant="caption" color={theme.c.inkSoft} style={{ marginBottom: 8 }}>{memberName(me)}</Txt>
         </View>
-        <View style={{ height: 2, backgroundColor: 'rgba(46, 32, 26, 0.14)' }}>
+        <View style={{ height: 2, backgroundColor: 'rgba(64, 39, 42, 0.14)' }}>
           <View style={{ width: `${progress * 100}%`, height: '100%', backgroundColor: theme.c.ink }} />
         </View>
         <Txt variant="small" color={theme.c.inkSoft} numberOfLines={1}>

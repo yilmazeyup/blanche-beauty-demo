@@ -96,7 +96,7 @@ function Levels() {
                 height: 44,
                 borderRadius: theme.r,
                 borderWidth: 1,
-                borderColor: dark ? 'rgba(246, 240, 231, 0.4)' : theme.c.lineStrong,
+                borderColor: dark ? 'rgba(255, 253, 248, 0.4)' : theme.c.lineStrong,
                 alignItems: 'center',
                 justifyContent: 'center',
               }}
@@ -223,7 +223,7 @@ function Friends() {
             minHeight: 48,
             borderRadius: theme.r,
             borderWidth: 1,
-            borderColor: 'rgba(246, 240, 231, 0.4)',
+            borderColor: 'rgba(255, 253, 248, 0.4)',
             justifyContent: 'center',
           }}
         >

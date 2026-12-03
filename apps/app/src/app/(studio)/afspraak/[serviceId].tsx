@@ -241,7 +241,7 @@ function Booking({ service, params }: { service: Service; params: Params }) {
             </Txt>
             {look || shade ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 }}>
-                {shade ? <View style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: shade.hex, borderWidth: 1, borderColor: 'rgba(46, 32, 26, 0.18)' }} /> : null}
+                {shade ? <View style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: shade.hex, borderWidth: 1, borderColor: 'rgba(64, 39, 42, 0.18)' }} /> : null}
                 <Txt variant="caption" color={theme.c.inkSoft}>
                   {look ? t('book.look', { name: look.name }) : t('book.shade', { name: shade!.name })}
                 </Txt>
@@ -390,7 +390,7 @@ function Booking({ service, params }: { service: Service; params: Params }) {
                               width: 6,
                               height: 6,
                               borderRadius: 3,
-                              backgroundColor: parts.includes(p) ? (on ? theme.c.onInk : theme.c.ok) : on ? 'rgba(246, 240, 231, 0.3)' : theme.c.line,
+                              backgroundColor: parts.includes(p) ? (on ? theme.c.onInk : theme.c.ok) : on ? 'rgba(255, 253, 248, 0.3)' : theme.c.line,
                             }}
                           />
                         ))}

@@ -2,55 +2,67 @@
 
 ## Blanche Beauty
 
-These photos are Blanche Beauty's own work, from its Instagram (@blanche.nl), its booking site
+These photos are Blanche Beauty's own work: Hawin's own photos and videos (shared in three Drive folders, Nails,
+Lashes and Brows, on 3 Dec 2026), and earlier copies from its Instagram (@blanche.nl), its booking site
 (blanchebeauty.nl) and pureclinics.nl. They are used in this demo for Blanche Beauty with the project owner's
-permission. They are resized (and partly cropped) copies; the studio owns them. Do not reuse them outside work for
-Blanche Beauty and Pure Clinics.
+permission. They are resized and cropped copies; the studio owns them. Do not reuse them outside work for Blanche
+Beauty and Pure Clinics.
+
+Hawin wrote on 3 Dec 2026 that every client in her photos and videos gave permission and signed a consent form. The
+originals stay outside git, in `marketing/bronnen/hawin-drive-2026-12-03/`.
 
 | File | Source |
 |---|---|
-| nails-nude.jpg | https://www.instagram.com/p/DNGohgasiXW/ |
-| nails-red.jpg | https://www.instagram.com/reel/DRjtH8QDOjs/ ("True Red") |
+| nails-red.jpg | Hawin, Drive `Nails/112703A5-52DE-4E92-9076-019994A78579.jpg` (True Red; the same set as https://www.instagram.com/reel/DRjtH8QDOjs/) |
+| nails-sparkle.jpg | Hawin, Drive `Nails/IMG_1075.JPG` (Blanche’s Sparkle set; earlier from https://www.instagram.com/p/DYrSzO2CF0n/) |
+| nails-nude.jpg | Hawin, Drive `Nails/IMG_4557.JPG` (Laguna; earlier from https://www.instagram.com/p/DNGohgasiXW/) |
+| nails-peony.jpg | Hawin, Drive `Nails/IMG_4431.jpeg` (Peony; earlier from https://www.instagram.com/p/DdGUQqQoHYA/) |
+| nails-art.jpg | Hawin, Drive `Nails/IMG_1117.jpeg` (look Cherry French) |
+| nails-chrome.jpg | Hawin, Drive `Nails/IMG_2615.jpeg` (look Chrome Drops) |
+| nails-molten.jpg | Hawin, Drive `Nails/IMG_1094.jpeg` (look Molten Chrome) |
+| nails-french.jpg | Hawin, Drive `Nails/IMG_5217.jpeg` (look Classic French) |
+| nails-blue.jpg | Hawin, Drive `Nails/IMG_1014.jpeg` (look Blue Aura) |
+| nails-domino.jpg | Hawin, Drive `Nails/IMG_2124.jpeg` (look Domino Dots) |
+| nails-strawberry.jpg | Hawin, Drive `Nails/IMG_2141.jpeg` (look Strawberry Dots) |
+| nails-cat.jpg | Hawin, Drive `Nails/IMG_1099.jpeg` (look Cat Club) |
+| nails-pastel.jpg | Hawin, Drive `Nails/IMG_1115.jpeg` (look Pastel Waves) |
+| nails-mauve.jpg | Hawin, Drive `Nails/IMG_1102.jpeg` (look Lilac Haze) |
+| nails-toes.jpg | Hawin, Drive `Nails/IMG_3510.jpeg` (BIAB toes) |
+| nails-work.jpg | Hawin, Drive `Nails/IMG_2406.mov`, one frame (BIAB under the lamp; on BIAB removal) |
+| lashes-up.jpg | Hawin, Drive `Lashes/IMG_1782.JPG`, cropped to the eyes (Korean lash lift) |
 | nails-color.jpg | Header photo of http://www.blanchebeauty.nl/ |
-| nails-peony.jpg | https://www.instagram.com/p/DdGUQqQoHYA/ ("Peony") |
-| nails-sparkle.jpg | https://www.instagram.com/p/DYrSzO2CF0n/ ("Blanche's Sparkle set") |
 | nails-milky.jpg | https://www.pureclinics.nl/afspraak-maken/beautysalon |
 | nails-pink.jpg | https://www.pureclinics.nl/wp-content/uploads/2024/07/biab-nails.jpg |
 | lashes-lift.jpg | https://www.instagram.com/p/DX_1IgxCLHV/ (Korean lash lift) |
 | brows-map.jpg | https://www.instagram.com/reel/C8G3aB0Is5N/ (brow lamination, cropped) |
 | brows-serum.jpg | https://www.instagram.com/reel/C77LTIroo59/ (cropped) |
 
+The look names Cherry French, Chrome Drops, Molten Chrome, Classic French, Blue Aura, Domino Dots, Strawberry Dots,
+Cat Club, Pastel Waves and Lilac Haze were given in this project on 3 Dec 2026, for Hawin's sets; the studio can rename
+them (packages/shared/src/looks.ts and site/website/data/content.json). True Red, Peony, Laguna and Blanche’s Sparkle
+are the studio's own names.
+
 ### Videos (site/website/video/)
 
-Three of Blanche Beauty's own reels (Instagram, now @blanche.nl), cut to 4:5, without sound, for the studio film that
-opens the website (3 Dec 2026, downloaded with the project owner's permission). The brow video shows a client's face:
-the studio confirms her consent before the site goes live under its own name.
+The studio film that opens the website: Blanche Beauty's own clips, cut to 4:5, without sound, joined with
+cross-fades by `scripts/studiofilm.py`.
 
 | File | Source |
 |---|---|
-| studio-1.mp4 | https://www.instagram.com/reel/C8CtkPuo7kQ/ (the studio's mirror) |
-| studio-2.mp4 | https://www.instagram.com/reel/C8G3aB0Is5N/ (brow lamination, 10.5–21 s) |
-| studio-3.mp4 | https://www.instagram.com/reel/DRjtH8QDOjs/ ("True Red") |
-| studio-reel.mp4 | the three above, for phones |
+| studio-1.mp4 | https://www.instagram.com/reel/C8CtkPuo7kQ/ (the studio's mirror), then Hawin, Drive `Nails/IMG_2406.mov` (BIAB under the lamp) |
+| studio-2.mp4 | https://www.instagram.com/reel/C8G3aB0Is5N/ (brow lamination, 10.5–21 s; the client consented) |
+| studio-3.mp4 | Hawin, Drive `Nails/`: `06e2a6988ef94d1eb9cc938c0f70fb31.mov` (True Red), `IMG_1118.mov` (Cherry French), `IMG_1095.mov` (Molten Chrome), `IMG_5218.mov` (Classic French), `IMG_1085.MOV` (Blanche’s Sparkle) |
+| studio-reel.mp4 | all of the above, for phones |
 
 ## Unsplash and Pexels
 
 Free stock photos, used under the Unsplash License (https://unsplash.com/license) and the Pexels License
-(https://www.pexels.com/license/).
+(https://www.pexels.com/license/), until the studio has its own.
 
 | File | Page |
 |---|---|
-| nails-chrome.jpg | https://unsplash.com/photos/womans-hand-with-almond-shaped-golden-nails-xIpKfkVR334 |
-| nails-french.jpg | https://unsplash.com/photos/womans-hand-with-french-manicure-holds-small-flower-3AQ_VHXfjEg |
-| nails-art.jpg | https://unsplash.com/photos/womans-hands-with-white-and-pink-heart-designed-nails-qVZNmigGmFE |
-| nails-blue.jpg | https://unsplash.com/photos/blue-almond-shaped-nails-with-silver-french-tips-_jqRpNc96Kg |
-| nails-mauve.jpg | https://unsplash.com/photos/hand-with-mauve-and-glitter-nails-Y14F-1vzVds |
-| nails-work.jpg | https://unsplash.com/photos/a-woman-getting-her-nails-done-at-a-nail-salon-gb6gtiTZKB8 |
-| nails-hand.jpg | https://unsplash.com/photos/hand-with-light-pink-manicured-nails-vtQHwU4F13s (the shade studio's hand) |
+| nails-hand.jpg | https://unsplash.com/photos/hand-with-light-pink-manicured-nails-vtQHwU4F13s (the shade studio's hand; its nails are traced, so it stays) |
 | polish-wall.jpg | https://unsplash.com/photos/nail-polish-bottles-on-gold-shelves-OpjlRo-31SI |
-| nails-pastel.jpg | https://www.pexels.com/photo/pastel-manicure-with-a-smoothie-in-hand-36655811/ |
-| nails-toes.jpg | https://www.pexels.com/photo/empty-pedicure-salon-with-comfortable-armchairs-6135674/ |
-| lashes-up.jpg | https://www.pexels.com/photo/extreme-close-up-photo-of-person-looking-up-7298696/ |
 | brows-lami.jpg | https://www.pexels.com/photo/mascara-applicator-3762664/ |
 | product-serum.jpg | https://unsplash.com/photos/skincare-products-with-leaves-on-a-light-background-g6q3lFAe3kA |
 | product-cream.jpg | https://unsplash.com/photos/cosmetic-cream-and-gel-swirls-A1gPNi60BlI |

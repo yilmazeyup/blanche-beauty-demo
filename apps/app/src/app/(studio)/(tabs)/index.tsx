@@ -187,7 +187,7 @@ function Refill({ refill }: { refill: NonNullable<ReturnType<typeof refillFrom>>
           {Array.from({ length: weeks }, (_, i) => {
             const fill = Math.max(0, Math.min(1, share * weeks - i));
             return (
-              <View key={i} style={{ flex: 1, height: 3, backgroundColor: 'rgba(246, 240, 231, 0.18)', overflow: 'hidden' }}>
+              <View key={i} style={{ flex: 1, height: 3, backgroundColor: 'rgba(255, 253, 248, 0.18)', overflow: 'hidden' }}>
                 <View style={{ width: `${fill * 100}%`, height: '100%', backgroundColor: theme.c.onInk }} />
               </View>
             );
@@ -202,7 +202,7 @@ function Refill({ refill }: { refill: NonNullable<ReturnType<typeof refillFrom>>
         </View>
       </View>
       <View style={{ gap: 14, width: wide ? 340 : undefined }}>
-        <View style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start', paddingTop: 14, borderTopWidth: 1, borderTopColor: 'rgba(246, 240, 231, 0.22)' }}>
+        <View style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start', paddingTop: 14, borderTopWidth: 1, borderTopColor: 'rgba(255, 253, 248, 0.22)' }}>
           <Icon name="calendar" size={18} color={theme.c.onInkSoft} />
           <Txt variant="small" color={theme.c.onInkSoft} style={{ flex: 1 }}>
             {t('home.refill.request')}
@@ -329,14 +329,14 @@ function ShadeStudio() {
             {swatches.map((s) => (
               <View
                 key={s.id}
-                style={{ width: 20, height: 20, borderRadius: 10, backgroundColor: s.hex, borderWidth: 1, borderColor: 'rgba(46, 32, 26, 0.18)' }}
+                style={{ width: 20, height: 20, borderRadius: 10, backgroundColor: s.hex, borderWidth: 1, borderColor: 'rgba(64, 39, 42, 0.18)' }}
               />
             ))}
           </View>
         </View>
         <Photo photo="nails-hand" style={{ width: '42%' }} position="center">
           <View style={{ position: 'absolute', bottom: 12, end: 12 }}>
-            <View style={{ width: 40, height: 40, borderRadius: theme.r, backgroundColor: 'rgba(246, 240, 231, 0.94)', alignItems: 'center', justifyContent: 'center' }}>
+            <View style={{ width: 40, height: 40, borderRadius: theme.r, backgroundColor: 'rgba(255, 253, 248, 0.94)', alignItems: 'center', justifyContent: 'center' }}>
               <Icon name="palette" size={20} />
             </View>
           </View>

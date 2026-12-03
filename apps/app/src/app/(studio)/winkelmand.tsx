@@ -55,7 +55,7 @@ export default function CartScreen() {
               <Txt variant="smallStrong" color={toFree ? theme.c.ink : theme.c.ok}>
                 {toFree ? t('shop.toFree', { amount: euro(toFree) }) : t('shop.freeShipping')}
               </Txt>
-              <View style={{ height: 2, backgroundColor: 'rgba(46, 32, 26, 0.14)', overflow: 'hidden' }}>
+              <View style={{ height: 2, backgroundColor: 'rgba(64, 39, 42, 0.14)', overflow: 'hidden' }}>
                 <View
                   style={{
                     height: '100%',

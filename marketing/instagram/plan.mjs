@@ -28,7 +28,7 @@ const gelColours = (ids) => B.shades(ids).map((s) => ({ ...s, finish: FINISH[s.f
 const WINTER = gelColours(['cherry', 'espresso', 'mocha', 'latte', 'milk', 'truered']);
 /** The season's tones from the trend research, as colour families rather than product names. */
 const TONES = [
-  { name: 'Bordeaux', hex: '#5A1A2A', finish: 'diep wijnrood' },
+  { name: 'Bordeaux', hex: '#4A252B', finish: 'diep wijnrood' },
   { name: 'Kers', hex: '#8E0F25', finish: 'kersenrood' },
   { name: 'Chocolade', hex: '#3B2420', finish: 'chocoladebruin' },
   { name: 'Mokka', hex: '#9C6F5A', finish: 'warm bruin' },

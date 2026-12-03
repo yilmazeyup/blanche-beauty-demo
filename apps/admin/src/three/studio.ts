@@ -49,7 +49,7 @@ const ROOM = {
   cushion: '#EFE6D9',
   pillow: PALETTE.field,
   sofa: PALETTE.chocolate,
-  flowers: [PALETTE.bordeaux, PALETTE.cream, PALETTE.latte, '#7A2434', PALETTE.sandDeep],
+  flowers: [PALETTE.bordeaux, PALETTE.cream, PALETTE.latte, '#5E3038', PALETTE.sandDeep],
   pot: PALETTE.espresso,
   leaves: '#6E7A55',
   bulb: '#FFF3DC',

@@ -1,6 +1,6 @@
 // One treatment: what it is, how a visit goes, how long it lasts, the nail art that goes with it, aftercare and the
 // questions people ask, with the booking button close by.
-import { $, L, S, addOnsOf, byId, categoryName, data, esc, link, money, onUpdate, params, photoOf, reveal, treatments } from '../core.js';
+import { $, L, S, addOnsOf, byId, categoryName, data, esc, img, link, money, onUpdate, params, photoOf, reveal, treatments } from '../core.js';
 import { arrow } from '../shell.js';
 
 const STICKER = { nails: 'cherry', lashes: 'lilac', brows: 'honey' };
@@ -15,6 +15,11 @@ export function start() {
     const care = data.content.aftercare[t.category] ?? [];
     const extras = addOnsOf(t);
     const others = treatments().filter((x) => x.category === t.category && x.id !== t.id);
+    // The studio's named sets made with this treatment (data/content.json looks), each booked exactly like that.
+    const looks = data.content.looks.filter((l) => l.service === t.id);
+    const shadeName = (id) => L(data.content.polish.find((p) => p.id === id)?.name);
+    /** Under a look: its colour (unless the look is named after it) and its nail art, e.g. "Liquid Silver · Chrome". */
+    const lookLine = (l) => [shadeName(l.shade) !== L(l.name) ? shadeName(l.shade) : '', ...l.addOns.map((id) => L(extras.find((x) => x.id === id)?.name))].filter(Boolean).join(' · ');
     const facts = [
       [S('duration'), S('minutes', { m: t.minutes })],
       [S('price'), money(t.priceFrom)],
@@ -47,6 +52,19 @@ export function start() {
           ? `<section class="band extras-band"><div class="band-head" data-reveal><p class="eyebrow">${S('nailArt')}</p><h2 class="title">${S('extrasTitle')}</h2></div>
              <ul class="addons wide" data-reveal>${extras.map((a) => `<li><span>${esc(L(a.name))}</span><span class="dots"></span><b>${a.from ? `${S('from')} ` : ''}${money(a.price)}</b></li>`).join('')}</ul>
              <p class="fine">${S('nailArtNote')}</p></section>`
+          : ''
+      }
+      ${
+        looks.length
+          ? `<section class="band looks-band"><div class="band-head" data-reveal><p class="eyebrow">${S('inspo')}</p><h2 class="title">${S('looksWith', { t: esc(L(t.name)) })}</h2></div>
+             <div class="looks" tabindex="0" aria-label="${esc(S('inspo'))}">${looks
+               .map(
+                 (l, i) => `<article class="look" data-reveal style="--i: ${i}">
+                   <a class="look-photo" href="${link(`afspraak/?behandeling=${l.service}&kleur=${l.shade}&look=${l.id}`)}"><img src="${img(l.photo)}" alt="" loading="lazy" /></a>
+                   <div class="look-text"><h3>${esc(L(l.name))}</h3><p>${esc(lookLine(l))}</p></div>
+                 </article>`,
+               )
+               .join('')}</div></section>`
           : ''
       }
       <section class="band care-band">

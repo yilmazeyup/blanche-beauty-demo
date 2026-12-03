@@ -4,17 +4,17 @@
  * espresso or brown. Charts use espresso, cacao and bordeaux.
  */
 export const PALETTE = {
-  cream: '#F6F0E7',
-  sand: '#EDE3D4',
-  sandDeep: '#E3D4C1',
-  field: '#FBF8F3',
-  espresso: '#2E201A',
-  chocolate: '#4A342A',
-  cacao: '#6E5646',
-  taupe: '#8A7565',
-  hair: '#D9CBBB',
-  latte: '#C9B59C',
-  bordeaux: '#5A1A2A',
+  cream: '#FFFDF8',
+  sand: '#F5EEE8',
+  sandDeep: '#EBE0D9',
+  field: '#FFFFFF',
+  espresso: '#40272A',
+  chocolate: '#5A3D41',
+  cacao: '#7A6064',
+  taupe: '#94807F',
+  hair: '#E7DCD8',
+  latte: '#D5C3BE',
+  bordeaux: '#4A252B',
   olive: '#4C5A3C',
   oliveSoft: '#E4E2D0',
 } as const;

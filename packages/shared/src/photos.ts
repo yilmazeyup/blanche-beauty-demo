@@ -3,7 +3,8 @@
  * this list keeps the keys the same everywhere. Sources: apps/app/assets/photos/CREDITS.md.
  */
 export const BLANCHE_PHOTOS = [
-  // The studio's own work, from its Instagram (@blanche.nl) and booking site.
+  // The studio's own work: from Hawin's own photos (Drive, 3 Dec 2026; the clients signed a consent form) and from its
+  // Instagram (@blanche.nl) and booking site.
   'nails-nude',
   'nails-red',
   'nails-color',
@@ -11,20 +12,25 @@ export const BLANCHE_PHOTOS = [
   'nails-sparkle',
   'nails-milky',
   'nails-pink',
-  'lashes-lift',
-  'brows-map',
-  'brows-serum',
-  // Free stock photos (Unsplash, Pexels).
   'nails-chrome',
+  'nails-molten',
   'nails-french',
   'nails-art',
   'nails-blue',
+  'nails-domino',
+  'nails-strawberry',
+  'nails-cat',
   'nails-mauve',
+  'nails-pastel',
   'nails-work',
   'nails-toes',
-  'nails-hand',
-  'nails-pastel',
+  'lashes-lift',
   'lashes-up',
+  'brows-map',
+  'brows-serum',
+  // Free stock photos (Unsplash, Pexels), until the studio has its own: the shade studio's hand (its nails are traced),
+  // the colour wall, a brow close-up and the aftercare products.
+  'nails-hand',
   'brows-lami',
   'polish-wall',
   'product-serum',

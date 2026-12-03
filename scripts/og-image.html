@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<title>Blanche · share image</title>
+<!-- The share preview (site/website/img/blanche-og.jpg, 1200 x 630) that WhatsApp, Instagram DMs and LinkedIn show for
+     the website, the start page and Samenwerken. Served from the built site (copy to _site/_film/og.html) and saved as
+     a 1200 x 630 screenshot. Brand colours of 3 Dec 2026: #FFFDF8, #40272A, #4A252B; the photo is the studio's own
+     True Red. The words follow the website's Dutch hero (site/website/js/i18n.js). -->
+<style>
+  @font-face { font-family: 'Noto Serif Display'; src: url('/website/fonts/NotoSerifDisplay-Regular.woff') format('woff'); }
+  @font-face { font-family: 'Noto Serif Display'; src: url('/website/fonts/NotoSerifDisplay-Italic.woff') format('woff'); font-style: italic; }
+  @font-face { font-family: 'Instrument Sans'; src: url('/website/fonts/InstrumentSans-400.woff2') format('woff2'); font-weight: 400; }
+  @font-face { font-family: 'Instrument Sans'; src: url('/website/fonts/InstrumentSans-500.woff2') format('woff2'); font-weight: 500; }
+  @font-face { font-family: 'Instrument Sans'; src: url('/website/fonts/InstrumentSans-600.woff2') format('woff2'); font-weight: 600; }
+  @font-face { font-family: 'Pinyon Script'; src: url('/website/fonts/PinyonScript_400Regular.ttf') format('truetype'); }
+  :root { --paper: #fffdf8; --ink: #40272a; --ink-soft: #5a3d41; --muted: #7a6064; --line: #e7dcd8; --book: #4a252b; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; background: var(--paper); color: var(--ink); font-family: 'Instrument Sans', sans-serif; }
+  header { position: absolute; inset: 0 0 auto 0; height: 62px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 0 48px; border-bottom: 1px solid var(--line); background: var(--paper); z-index: 2; }
+  nav { display: flex; gap: 22px; font: 500 11px/1 'Instrument Sans', sans-serif; letter-spacing: 0.16em; text-transform: uppercase; }
+  .mark { text-align: center; line-height: 1; }
+  .mark b { display: block; font: 400 31px/1 'Pinyon Script', cursive; }
+  .mark small { display: block; margin-top: 3px; font: 600 8.5px/1 'Instrument Sans', sans-serif; letter-spacing: 0.5em; margin-right: -0.5em; text-transform: uppercase; }
+  .tools { justify-self: end; display: flex; align-items: center; gap: 18px; font: 500 13px 'Instrument Sans', sans-serif; }
+  .tools .book { padding: 10px 15px; background: var(--book); color: var(--paper); font: 600 11px/1 'Instrument Sans', sans-serif; letter-spacing: 0.14em; text-transform: uppercase; }
+  main { position: absolute; inset: 62px 0 0 0; display: grid; grid-template-columns: 546px 1fr; }
+  .words { padding: 50px 48px 0; }
+  .eyebrow { margin: 0 0 14px; font: 600 11px/1.2 'Instrument Sans', sans-serif; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
+  h1 { margin: 0; font: 400 64px/1.02 'Noto Serif Display', Georgia, serif; letter-spacing: -0.015em; }
+  h1 em { font-style: italic; }
+  .lede { margin: 20px 0 0; max-width: 430px; font: 400 16px/1.5 'Instrument Sans', sans-serif; color: var(--ink-soft); }
+  .actions { display: flex; gap: 12px; margin-top: 26px; }
+  .btn { padding: 14px 20px; font: 600 12px/1 'Instrument Sans', sans-serif; letter-spacing: 0.14em; text-transform: uppercase; }
+  .btn.book { background: var(--book); color: var(--paper); }
+  .btn.line { box-shadow: inset 0 0 0 1px var(--ink); }
+  .trust { position: absolute; left: 48px; bottom: 30px; width: 450px; padding-top: 16px; border-top: 1px solid var(--line); display: flex; gap: 22px; font: 400 13px 'Instrument Sans', sans-serif; color: var(--ink-soft); }
+  .trust .star { color: var(--book); letter-spacing: 0.05em; margin-right: 6px; }
+  .photo { background: url('/website/img/nails-red.webp') center 58% / cover no-repeat; }
+</style>
+</head>
+<body>
+<header>
+  <nav><span>Behandelingen</span><span>Kleurstudio</span><span>Cadeaubon</span><span>De studio</span></nav>
+  <div class="mark"><b>Blanche</b><small>Beauty</small></div>
+  <div class="tools"><span>Mijn Blanche</span><span class="book">Boek nu</span></div>
+</header>
+<main>
+  <div class="words">
+    <p class="eyebrow">Nagels · Wimpers · Brows</p>
+    <h1>Nagels, wimpers &amp; brows in <em>Nijmegen</em>.</h1>
+    <p class="lede">Nagels door Hawin en Kinga, Korean lash lift en brow lamination door Hawin. Verzorgd tot in de puntjes.</p>
+    <div class="actions"><span class="btn book">Boek een afspraak</span><span class="btn line">Bekijk prijzen</span></div>
+    <div class="trust"><span><span class="star">★★★★★</span>5,0 uit 82 reviews op Salonized</span><span>Sint Annastraat 1, Nijmegen</span></div>
+  </div>
+  <div class="photo" role="img" aria-label="True Red"></div>
+</main>
+</body>
+</html>

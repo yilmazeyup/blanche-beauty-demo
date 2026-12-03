@@ -79,7 +79,7 @@ export default function ShadeStudio() {
         <View style={{ flex: wide ? 1 : undefined }}>
           <TryOnHand shade={shade} previous={previous.current} style={{ height: wide ? 560 : 420 }} />
           <View style={{ position: 'absolute', top: 12, start: 12 }}>
-            <Tag label={t('shade.live')} caps bg="rgba(246, 240, 231, 0.94)" icon="wand" />
+            <Tag label={t('shade.live')} caps bg="rgba(255, 253, 248, 0.94)" icon="wand" />
           </View>
         </View>
 
@@ -93,7 +93,7 @@ export default function ShadeStudio() {
                   borderRadius: 14,
                   backgroundColor: shade.hex,
                   borderWidth: 1,
-                  borderColor: 'rgba(46, 32, 26, 0.18)',
+                  borderColor: 'rgba(64, 39, 42, 0.18)',
                 }}
               />
               <View style={{ flex: 1, gap: 6 }}>
@@ -146,7 +146,7 @@ export default function ShadeStudio() {
                         borderRadius: 14,
                         backgroundColor: p.hex,
                         borderWidth: on ? 2 : 1,
-                        borderColor: on ? theme.c.ink : 'rgba(46, 32, 26, 0.18)',
+                        borderColor: on ? theme.c.ink : 'rgba(64, 39, 42, 0.18)',
                         alignItems: 'center',
                         justifyContent: 'center',
                       }}

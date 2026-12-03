@@ -29,7 +29,7 @@ export function GiftCard({ amount, style, small }: { amount: number | null; styl
     >
       <View
         pointerEvents="none"
-        style={{ position: 'absolute', top: inset, left: inset, right: inset, bottom: inset, borderWidth: 1, borderColor: 'rgba(246, 240, 231, 0.24)' }}
+        style={{ position: 'absolute', top: inset, left: inset, right: inset, bottom: inset, borderWidth: 1, borderColor: 'rgba(255, 253, 248, 0.24)' }}
       />
       <Text
         style={{

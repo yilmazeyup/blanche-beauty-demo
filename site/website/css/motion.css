@@ -5,7 +5,7 @@
 
 :root {
   /* Kept for the head script that reads the visitor's last gel colour; no longer used to paint pages. */
-  --coat: #5a1a2a;
+  --coat: #4a252b;
 }
 
 /* ── Between pages: a short cross-fade, the header stays put ─────────── */

@@ -33,17 +33,23 @@ function reviews() {
 }
 
 /**
- * The studio film, from Blanche's own reels (video/, sources in apps/app/assets/photos/CREDITS.md): on a wide screen
- * three moments side by side (the studio's mirror, a brow lamination, True Red), on a phone one reel of them. Muted and
- * looping; it plays while in view, with a button to pause it, and not by itself for someone who prefers less motion.
+ * The studio film, from Blanche's own clips (video/, sources in apps/app/assets/photos/CREDITS.md, made by
+ * scripts/studiofilm.py): on a wide screen three tiles side by side (the studio, a brow lamination, and the studio's
+ * named sets one after another), on a phone one reel of all of them. Each tile's caption names what is on screen: the
+ * set's own name from the looks (data/content.json), switched halfway through each cross-fade. Muted and looping; it
+ * plays while in view, with a button to pause it, and not by itself for someone who prefers less motion.
  */
 const FILM = [
-  { name: 'studio-1', caption: () => S('filmStudio') },
-  { name: 'studio-2', caption: () => L(byId['brow-lamination']?.name) },
-  { name: 'studio-3', caption: () => `${L(byId['biab-color']?.name)} · True Red` },
+  { name: 'studio-1', parts: [[0, 'studio']] },
+  { name: 'studio-2', parts: [[0, 'brow']] },
+  { name: 'studio-3', parts: [[0, 'look-red'], [3.6, 'look-cherry-french'], [6.8, 'look-molten-chrome'], [11, 'look-classic-french'], [15.3, 'look-sparkle']] },
 ];
-const tile = (name, caption, size) => `
-        <figure class="film-tile ${size}"><video muted loop playsinline preload="none" poster="${link(`video/${name}.jpg`)}" data-src="${link(`video/${name}.mp4`)}"></video><figcaption>${esc(caption)}</figcaption></figure>`;
+const REEL = { name: 'studio-reel', parts: [[0, 'studio'], [3.9, 'brow'], [9.3, 'look-red'], [12.6, 'look-cherry-french'], [15.8, 'look-molten-chrome'], [20, 'look-classic-french'], [24.3, 'look-sparkle'], [28.7, 'studio']] };
+/** What a caption says: the studio, the brow treatment's name, or a look's own name. */
+const filmCaption = (key) =>
+  key === 'studio' ? S('filmStudio') : key === 'brow' ? L(byId['brow-lamination']?.name) : L(data.content.looks.find((l) => l.id === key)?.name) || S('filmStudio');
+const tile = ({ name, parts }, size) => `
+        <figure class="film-tile ${size}"><video muted loop playsinline preload="none" poster="${link(`video/${name}.jpg`)}" data-src="${link(`video/${name}.mp4`)}" data-parts="${esc(JSON.stringify(parts.map(([at, key]) => [at, filmCaption(key)])))}"></video><figcaption aria-live="off">${esc(filmCaption(parts[0][1]))}</figcaption></figure>`;
 
 function hero() {
   const p = place();
@@ -53,7 +59,7 @@ function hero() {
         <p class="eyebrow">${S('heroEyebrow')}</p>
         <h1 class="display">${S('heroTitle')}</h1>
       </div>
-      <div class="film" role="group" aria-label="${esc(S('filmLabel'))}">${FILM.map((t) => tile(t.name, t.caption(), 'wide')).join('')}${tile('studio-reel', S('filmLabel'), 'narrow')}
+      <div class="film" role="group" aria-label="${esc(S('filmLabel'))}">${FILM.map((t) => tile(t, 'wide')).join('')}${tile(REEL, 'narrow')}
         <button type="button" class="film-toggle" data-film-toggle>${S('filmPause')}</button>
       </div>
       <div class="intro-foot">
@@ -289,6 +295,20 @@ function film(main) {
       else v.play().catch(() => {});
     }
   };
+  // Each tile's caption follows the clip on screen.
+  for (const v of box.querySelectorAll('video[data-parts]')) {
+    const parts = JSON.parse(v.dataset.parts);
+    if (parts.length < 2) continue;
+    const cap = v.nextElementSibling;
+    v.addEventListener(
+      'timeupdate',
+      () => {
+        const now = parts.filter(([at]) => at <= v.currentTime + 0.05).pop() ?? parts[0];
+        if (cap && cap.textContent !== now[1]) cap.textContent = now[1];
+      },
+      { signal: off.signal },
+    );
+  }
   const toggle = $('[data-film-toggle]', box);
   const label = () => (toggle.textContent = paused ? S('filmPlay') : S('filmPause'));
   toggle.addEventListener('click', () => {

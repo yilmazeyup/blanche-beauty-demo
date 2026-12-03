@@ -19,23 +19,23 @@ function overlay() {
   @font-face{font-family:'VX Sans';src:url('/website/fonts/InstrumentSans-400.woff2') format('woff2');font-weight:400}
   @font-face{font-family:'VX Sans';src:url('/website/fonts/InstrumentSans-600.woff2') format('woff2');font-weight:600}
   #vx-cursor{position:fixed;left:0;top:0;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;
-    background:rgba(46,32,26,.14);border:2px solid rgba(46,32,26,.55);box-shadow:0 2px 14px rgba(46,32,26,.16);
+    background:rgba(64, 39, 42,.14);border:2px solid rgba(64, 39, 42,.55);box-shadow:0 2px 14px rgba(64, 39, 42,.16);
     pointer-events:none;z-index:2147483647;transition:transform .18s ease, background .18s ease, opacity .3s ease;opacity:0}
   #vx-cursor.on{opacity:1}
-  #vx-cursor.down{transform:scale(.72);background:rgba(46,32,26,.3)}
-  #vx-cursor::after{content:"";position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:rgba(46,32,26,.85)}
-  #vx-ring{position:fixed;pointer-events:none;z-index:2147483646;border-radius:3px;border:2px solid rgba(46,32,26,.82);
+  #vx-cursor.down{transform:scale(.72);background:rgba(64, 39, 42,.3)}
+  #vx-cursor::after{content:"";position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:rgba(64, 39, 42,.85)}
+  #vx-ring{position:fixed;pointer-events:none;z-index:2147483646;border-radius:3px;border:2px solid rgba(64, 39, 42,.82);
     box-shadow:0 0 0 7px rgba(237,227,212,.55), 0 0 30px rgba(110,86,70,.28);opacity:0;transition:opacity .45s ease, left .5s ease, top .5s ease, width .5s ease, height .5s ease}
   #vx-ring.on{opacity:1}
-  .vx-ripple{position:fixed;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;border:2px solid rgba(46,32,26,.55);
+  .vx-ripple{position:fixed;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;border:2px solid rgba(64, 39, 42,.55);
     pointer-events:none;z-index:2147483647;animation:vx-rip .6s ease-out forwards}
   @keyframes vx-rip{to{transform:scale(4.2);opacity:0}}
-  #vx-label{position:fixed;left:32px;bottom:32px;z-index:2147483645;pointer-events:none;background:#f6f0e7;border:1px solid #d9cbbb;
-    padding:15px 22px 17px;min-width:260px;max-width:520px;box-shadow:0 14px 40px rgba(46,32,26,.14);opacity:0;transform:translateY(6px);
+  #vx-label{position:fixed;left:32px;bottom:32px;z-index:2147483645;pointer-events:none;background:#fffdf8;border:1px solid #e7dcd8;
+    padding:15px 22px 17px;min-width:260px;max-width:520px;box-shadow:0 14px 40px rgba(64, 39, 42,.14);opacity:0;transform:translateY(6px);
     transition:opacity .5s ease, transform .5s ease}
   #vx-label.on{opacity:1;transform:none}
-  #vx-label .e{font:600 11px/1.2 'VX Sans',sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#6e5646;margin:0 0 8px}
-  #vx-label .t{font:400 28px/1.08 'VX Serif',Georgia,serif;letter-spacing:-.01em;color:#2e201a;margin:0}
+  #vx-label .e{font:600 11px/1.2 'VX Sans',sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#7a6064;margin:0 0 8px}
+  #vx-label .t{font:400 28px/1.08 'VX Serif',Georgia,serif;letter-spacing:-.01em;color:#40272a;margin:0}
   #vx-label .t em{font-style:italic}
   .vx-fade{transition:opacity .45s ease}
   .vx-hidden{opacity:0 !important}

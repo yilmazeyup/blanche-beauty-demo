@@ -19,18 +19,18 @@
 @font-face { font-family: 'Amiri'; src: url('../fonts/Amiri_400Regular.ttf') format('truetype'); font-weight: 400; font-display: swap; unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFF; }
 
 :root {
-  --cream: #f6f0e7;
-  --sand: #ede3d4;
-  --sand-deep: #e3d4c1;
-  --field: #fbf8f3;
-  --espresso: #2e201a;
-  --chocolate: #4a342a;
-  --cacao: #6e5646;
-  --taupe: #8a7565;
-  --hair: #d9cbbb;
-  --bordeaux: #5a1a2a;
-  --bordeaux-hover: #7a2434;
-  --bordeaux-press: #4a1522;
+  --cream: #fffdf8;
+  --sand: #f5eee8;
+  --sand-deep: #ebe0d9;
+  --field: #ffffff;
+  --espresso: #40272a;
+  --chocolate: #5a3d41;
+  --cacao: #7a6064;
+  --taupe: #94807f;
+  --hair: #e7dcd8;
+  --bordeaux: #4a252b;
+  --bordeaux-hover: #5e3038;
+  --bordeaux-press: #3a1c21;
   --error: #9e2a1e;
   /* The names the other stylesheets (shade studio, live try-on) and older markup use, mapped onto the palette. */
   --paper: var(--cream);
@@ -39,7 +39,7 @@
   --ink-soft: var(--chocolate);
   --muted: var(--cacao);
   --line: var(--hair);
-  --line-strong: #c9b59c;
+  --line-strong: #d5c3be;
   --cherry: var(--bordeaux);
   --cherry-soft: var(--sand);
   --lilac: var(--bordeaux);
@@ -112,10 +112,13 @@ main { display: block; min-height: 60vh; }
 :root[lang='ar'] .btn { font-size: 15px; }
 .btn:disabled { opacity: 0.4; cursor: default; }
 .btn-sm { min-height: 40px; padding: 0 18px; font-size: 12px; }
-/* Bordeaux means booking, and nothing else. */
+/* Bordeaux means booking, and nothing else. Blanche's brand colours (3 Dec 2026) are #FFFDF8, #40272A and #4A252B: on
+   the dark plum-brown the burgundy would disappear, so there the booking button is the brand white. */
 .btn-cherry { background: var(--bordeaux); color: var(--cream); }
 .btn-cherry:hover { background: var(--bordeaux-hover); }
 .btn-cherry:active { background: var(--bordeaux-press); }
+.dark .btn-cherry, .refill .btn-cherry, .foot .btn-cherry { background: var(--cream); color: var(--espresso); }
+.dark .btn-cherry:hover, .refill .btn-cherry:hover, .foot .btn-cherry:hover { background: var(--sand); }
 .btn-ink { background: var(--espresso); color: var(--cream); }
 .btn-ink:hover { background: var(--chocolate); }
 .btn-line { background: transparent; color: var(--espresso); box-shadow: inset 0 0 0 1px var(--espresso); }
@@ -190,8 +193,8 @@ main { display: block; min-height: 60vh; }
 .tabs a { padding: 11px 18px; border-radius: var(--radius); box-shadow: inset 0 0 0 1px var(--hair); text-decoration: none; font: 500 14px var(--body); transition: background-color 0.15s, color 0.15s; }
 .tabs a:hover { background: var(--espresso); color: var(--cream); box-shadow: none; }
 .dark { background: var(--espresso); color: var(--cream); }
-.dark .eyebrow, .dark .fine { color: #c9b8a6; }
-.dark .lede { color: #e8ddcf; }
+.dark .eyebrow, .dark .fine { color: #c8b4b3; }
+.dark .lede { color: #ede2de; }
 .sandy { background: var(--sand); }
 [data-reveal] { opacity: 0; transform: translateY(10px); transition: opacity 0.5s ease-out, transform 0.5s ease-out; }
 [data-reveal].in { opacity: 1; transform: none; }
@@ -205,7 +208,7 @@ main { display: block; min-height: 60vh; }
 .film { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px; }
 .film-tile { position: relative; margin: 0; aspect-ratio: 4 / 5; max-height: calc(100svh - var(--head) - 120px); min-height: 360px; overflow: hidden; background: var(--sand); }
 .film-tile video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.film-tile figcaption { position: absolute; inset-inline-start: 16px; bottom: 16px; padding: 7px 12px; font-size: 13px; letter-spacing: 0.03em; color: var(--cream); background: rgba(46, 32, 26, 0.72); }
+.film-tile figcaption { position: absolute; inset-inline-start: 16px; bottom: 16px; padding: 7px 12px; font-size: 13px; letter-spacing: 0.03em; color: var(--cream); background: rgba(64, 39, 42, 0.72); }
 .film-tile.narrow { display: none; }
 .film-toggle { position: absolute; inset-inline-end: 16px; bottom: 16px; min-height: 36px; padding: 0 14px; border: 0; font: 600 13px/1 var(--body); letter-spacing: 0.03em; color: var(--espresso); background: var(--cream); cursor: pointer; }
 .film-toggle:hover { background: var(--sand); }
@@ -257,13 +260,13 @@ main { display: block; min-height: 60vh; }
 /* ── Home: how Blanche works (a dark band) ───────────────────────────── */
 
 .moment-band { margin-top: clamp(72px, 8vw, 128px); padding-bottom: clamp(72px, 8vw, 120px); }
-.moments { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid rgba(246, 240, 231, 0.35); }
-.moment { padding: 28px clamp(16px, 2vw, 32px) 0; border-inline-start: 1px solid rgba(246, 240, 231, 0.18); }
+.moments { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid rgba(255, 253, 248, 0.35); }
+.moment { padding: 28px clamp(16px, 2vw, 32px) 0; border-inline-start: 1px solid rgba(255, 253, 248, 0.18); }
 .moment:first-child { border-inline-start: 0; padding-inline-start: 0; }
-.moment-n { font: 600 12px/1 var(--body); letter-spacing: 0.18em; color: #c9b8a6; }
+.moment-n { font: 600 12px/1 var(--body); letter-spacing: 0.18em; color: #c8b4b3; }
 .moment h3 { margin: 18px 0 10px; font: 400 clamp(26px, 2.2vw, 32px)/1.1 var(--serif); }
 .moment h3 em { font-style: italic; }
-.moment p { margin: 0; color: #e8ddcf; }
+.moment p { margin: 0; color: #ede2de; }
 .moment.lead h3 { font-size: clamp(30px, 2.8vw, 40px); }
 
 /* ── Home: the colour card (shade studio) ─────────────────────────────── */
@@ -277,7 +280,7 @@ main { display: block; min-height: 60vh; }
 .studio-pick { min-height: 1.5em; margin: 16px 0 0; color: var(--chocolate); }
 .season { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 22px 0 0; padding: 0; list-style: none; font-size: 14px; color: var(--chocolate); }
 .season li { display: inline-flex; align-items: center; gap: 8px; }
-.season i { width: 14px; height: 14px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(46, 32, 26, 0.18); }
+.season i { width: 14px; height: 14px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(64, 39, 42, 0.18); }
 
 /* ── Home: looks ──────────────────────────────────────────────────────── */
 
@@ -286,7 +289,7 @@ main { display: block; min-height: 60vh; }
 .look-photo { display: block; aspect-ratio: 4 / 5; overflow: hidden; background: var(--sand); }
 .look-photo img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.8s ease-out; }
 .look-photo:hover img { transform: scale(1.03); }
-.heart { position: absolute; top: 12px; inset-inline-end: 12px; width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: var(--radius); background: rgba(246, 240, 231, 0.94); cursor: pointer; }
+.heart { position: absolute; top: 12px; inset-inline-end: 12px; width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: var(--radius); background: rgba(255, 253, 248, 0.94); cursor: pointer; }
 .heart svg { fill: none; stroke: var(--espresso); stroke-width: 1.6; }
 .heart.on svg { fill: var(--bordeaux); stroke: var(--bordeaux); }
 .look-text h3 { margin: 16px 0 2px; font: 400 26px/1.15 var(--serif); }
@@ -307,9 +310,9 @@ main { display: block; min-height: 60vh; }
 .gift-card {
   position: relative; aspect-ratio: 1.58; max-width: 560px; width: 100%; justify-self: end; padding: clamp(22px, 3vw, 36px);
   display: grid; grid-template-rows: auto 1fr; justify-items: start; background: var(--espresso); color: var(--cream);
-  box-shadow: inset 0 0 0 1px rgba(246, 240, 231, 0.12);
+  box-shadow: inset 0 0 0 1px rgba(255, 253, 248, 0.12);
 }
-.gift-card::after { content: ''; position: absolute; inset: 14px; border: 1px solid rgba(246, 240, 231, 0.22); pointer-events: none; }
+.gift-card::after { content: ''; position: absolute; inset: 14px; border: 1px solid rgba(255, 253, 248, 0.22); pointer-events: none; }
 .gift-card .gift-amount { align-self: end; font: 400 clamp(52px, 5.6vw, 84px)/1 var(--serif); }
 .gift-card .gift-to { position: absolute; bottom: 30px; inset-inline-end: 32px; font: 400 italic 24px var(--serif); }
 .gift-card.small { max-width: none; margin-bottom: 18px; }
@@ -388,7 +391,7 @@ main { display: block; min-height: 60vh; }
 .more { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 20px; }
 .more-card { position: relative; display: block; aspect-ratio: 4 / 5; overflow: hidden; text-decoration: none; color: var(--cream); background: var(--sand); }
 .more-card img { width: 100%; height: 100%; object-fit: cover; }
-.more-card span { position: absolute; inset: auto 0 0; padding: 70px 18px 16px; background: linear-gradient(transparent, rgba(46, 32, 26, 0.72)); display: grid; }
+.more-card span { position: absolute; inset: auto 0 0; padding: 70px 18px 16px; background: linear-gradient(transparent, rgba(64, 39, 42, 0.72)); display: grid; }
 .more-card b { font: 400 26px/1.1 var(--serif); }
 
 /* ── Booking and gift card flows ──────────────────────────────────────── */
@@ -430,7 +433,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--e
 .day input:checked + span { background: var(--espresso); color: var(--cream); box-shadow: none; }
 .day input:checked + span small { color: #d8c9b7; }
 .shade-chip, .shade-line { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 12px; }
-.shade-chip i, .shade-line i { width: 28px; height: 28px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(46, 32, 26, 0.18); }
+.shade-chip i, .shade-line i { width: 28px; height: 28px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(64, 39, 42, 0.18); }
 .shade-line { margin: 6px 0 0; gap: 8px; font-weight: 600; }
 .shade-line i { width: 18px; height: 18px; }
 .you { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
@@ -462,7 +465,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--e
 /* ── Mijn Blanche ─────────────────────────────────────────────────────── */
 
 .refill { margin: clamp(32px, 4vw, 56px) var(--gutter) 0; padding: clamp(26px, 3vw, 44px); background: var(--espresso); color: var(--cream); }
-.refill .lede { color: #e8ddcf; }
+.refill .lede { color: #ede2de; }
 .refill .btn { margin-top: 22px; background: var(--cream); color: var(--espresso); }
 .account-band { display: grid; grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); gap: clamp(24px, 5vw, 80px); align-items: start; }
 .list { list-style: none; margin: 0 0 40px; padding: 0; }
@@ -519,7 +522,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--e
 
 /* ── Footer ───────────────────────────────────────────────────────────── */
 
-.foot { margin-top: clamp(88px, 10vw, 160px); padding: clamp(56px, 6vw, 96px) var(--gutter) 28px; background: var(--espresso); color: #e8ddcf; }
+.foot { margin-top: clamp(88px, 10vw, 160px); padding: clamp(56px, 6vw, 96px) var(--gutter) 28px; background: var(--espresso); color: #ede2de; }
 .foot a { text-decoration: none; }
 .foot a:hover { color: var(--cream); text-decoration: underline; text-underline-offset: 4px; }
 .foot .eyebrow { color: #b9a693; }
@@ -529,11 +532,11 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--e
 .foot-brand .btn { background: var(--cream); color: var(--espresso); }
 .foot-brand .btn:hover { background: var(--sand); color: var(--espresso); text-decoration: none; }
 .foot-place p { margin: 0; }
-.foot .hours li { color: #d8c9b7; border-color: rgba(246, 240, 231, 0.14); }
+.foot .hours li { color: #d8c9b7; border-color: rgba(255, 253, 248, 0.14); }
 .foot .hours li.today { color: var(--cream); }
 .foot-links { display: grid; align-content: start; gap: 12px; }
 .foot-mark { display: none; }
-.foot-fine { display: flex; flex-wrap: wrap; gap: 8px 28px; margin-top: 60px; padding-top: 24px; border-top: 1px solid rgba(246, 240, 231, 0.16); font-size: 13px; color: #b9a693; }
+.foot-fine { display: flex; flex-wrap: wrap; gap: 8px 28px; margin-top: 60px; padding-top: 24px; border-top: 1px solid rgba(255, 253, 248, 0.16); font-size: 13px; color: #b9a693; }
 
 /* ── Narrower screens ─────────────────────────────────────────────────── */
 

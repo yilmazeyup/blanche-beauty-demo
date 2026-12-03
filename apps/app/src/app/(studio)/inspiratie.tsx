@@ -71,7 +71,7 @@ export default function InspoScreen() {
         <Photo photo={look.photo} style={{ flex: 1 }}>
           {look.own ? (
             <View style={{ position: 'absolute', top: 14, start: 14 }}>
-              <Tag label={t('inspo.own')} caps bg="rgba(246, 240, 231, 0.94)" />
+              <Tag label={t('inspo.own')} caps bg="rgba(255, 253, 248, 0.94)" />
             </View>
           ) : null}
         </Photo>
@@ -141,7 +141,7 @@ export default function InspoScreen() {
                     borderRadius: theme.r,
                     borderWidth: 1,
                     borderColor: theme.c.ink,
-                    backgroundColor: 'rgba(246, 240, 231, 0.94)',
+                    backgroundColor: 'rgba(255, 253, 248, 0.94)',
                   }}
                 >
                   <Txt variant="button" color={theme.c.ink}>

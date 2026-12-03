@@ -106,7 +106,7 @@ type IconButtonProps = { icon: IconName; label: string; onPress?: () => void; to
 export function IconButton({ icon, label, onPress, tone = 'light', size = 44, badge }: IconButtonProps) {
   const theme = useTheme();
   const c = theme.c;
-  const bg = tone === 'ink' ? c.ink : tone === 'light' ? 'rgba(246, 240, 231, 0.94)' : 'transparent';
+  const bg = tone === 'ink' ? c.ink : tone === 'light' ? 'rgba(255, 253, 248, 0.94)' : 'transparent';
   const fg = tone === 'ink' || tone === 'dark' ? c.onInk : c.ink;
   return (
     <Tap accessibilityLabel={label} onPress={onPress} style={{ borderRadius: theme.r }}>

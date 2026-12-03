@@ -80,7 +80,7 @@ export default function StoriesScreen() {
       <View style={{ position: 'absolute', top: insets.top + 8, left: 12, right: 12, gap: 12 }} pointerEvents="box-none">
         <View style={{ flexDirection: 'row', gap: 4, direction: 'ltr' }}>
           {current.frames.map((_, i) => (
-            <View key={i} style={{ flex: 1, height: 2, backgroundColor: 'rgba(246, 240, 231, 0.35)', overflow: 'hidden' }}>
+            <View key={i} style={{ flex: 1, height: 2, backgroundColor: 'rgba(255, 253, 248, 0.35)', overflow: 'hidden' }}>
               <Animated.View
                 style={{
                   height: '100%',

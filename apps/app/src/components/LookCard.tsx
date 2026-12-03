@@ -13,11 +13,11 @@ import { Txt } from './Txt';
 
 /**
  * A finished set from the studio, as the website's looks: the photo, square, with a heart to keep it; under it the name in
- * the serif, the shade and who made it, and a bordeaux link to book exactly this look.
+ * the serif, the shade and who made it, the treatment it is made with, and a bordeaux link to book exactly this look.
  */
 export function LookCard({ look, width = 176 }: { look: Look; width?: number }) {
   const theme = useTheme();
-  const { t, num } = useI18n();
+  const { t, text } = useI18n();
   const { saved, toggleSaved } = useDemo();
   const shade = polishById(look.shade);
   const on = saved.includes(look.id);
@@ -33,15 +33,15 @@ export function LookCard({ look, width = 176 }: { look: Look; width?: number }) 
               {look.name}
             </Txt>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
-              <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: shade.hex, borderWidth: 1, borderColor: 'rgba(46, 32, 26, 0.18)' }} />
+              <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: shade.hex, borderWidth: 1, borderColor: 'rgba(64, 39, 42, 0.18)' }} />
               <Txt variant="caption" color={theme.c.muted} numberOfLines={1} style={{ flex: 1 }}>
                 {look.by ? `${shade.name} · ${stylistById(look.by).name}` : shade.name}
               </Txt>
             </View>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 6 }}>
               {width >= 170 ? (
-                <Txt variant="caption" color={theme.c.muted}>
-                  {t('look.saves', { n: num(look.saves + (on ? 1 : 0)) })}
+                <Txt variant="caption" color={theme.c.muted} numberOfLines={1} style={{ flex: 1 }}>
+                  {text(serviceById(look.service).name)}
                 </Txt>
               ) : (
                 <View />
@@ -62,7 +62,7 @@ export function LookCard({ look, width = 176 }: { look: Look; width?: number }) 
             width: 40,
             height: 40,
             borderRadius: theme.r,
-            backgroundColor: 'rgba(246, 240, 231, 0.94)',
+            backgroundColor: 'rgba(255, 253, 248, 0.94)',
             alignItems: 'center',
             justifyContent: 'center',
           }}

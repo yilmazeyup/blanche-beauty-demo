@@ -84,14 +84,14 @@ export const fontFaces = (base) =>
     .join('\n');
 
 export const COLOURS = {
-  creme: '#F6F0E7', sand: '#EDE3D4', sandDeep: '#E3D4C1', espresso: '#2E201A', chocolate: '#4A342A', cacao: '#6E5646',
-  hair: '#D9CBBB', bordeaux: '#5A1A2A',
+  creme: '#FFFDF8', sand: '#F5EEE8', sandDeep: '#EBE0D9', espresso: '#40272A', chocolate: '#5A3D41', cacao: '#7A6064',
+  hair: '#E7DCD8', bordeaux: '#4A252B',
 };
 
 export const CSS = `
 ${fontFaces(`file://${FONTS}/`)}
-:root{--creme:#F6F0E7;--sand:#EDE3D4;--sand-deep:#E3D4C1;--espresso:#2E201A;--chocolate:#4A342A;--cacao:#6E5646;--hair:#D9CBBB;
-  --line-strong:#C9B59C;--bordeaux:#5A1A2A;--serif:'Noto Serif Display',Georgia,serif;--sans:'Instrument Sans','Helvetica Neue',Arial,sans-serif;
+:root{--creme:#FFFDF8;--sand:#F5EEE8;--sand-deep:#EBE0D9;--espresso:#40272A;--chocolate:#5A3D41;--cacao:#7A6064;--hair:#E7DCD8;
+  --line-strong:#D5C3BE;--bordeaux:#4A252B;--serif:'Noto Serif Display',Georgia,serif;--sans:'Instrument Sans','Helvetica Neue',Arial,sans-serif;
   --script:'Pinyon Script',cursive}
 *{margin:0;padding:0;box-sizing:border-box}
 html,body{width:var(--w);height:var(--h);overflow:hidden}
@@ -99,8 +99,8 @@ body{position:relative;background:var(--bg);color:var(--fg);font-family:var(--sa
 /* The four grounds. Light: crème and sand. Dark: espresso (never with bordeaux on it) and bordeaux (never with brown on it). */
 .creme{--bg:var(--creme);--fg:var(--espresso);--soft:var(--chocolate);--muted:var(--cacao);--rule:var(--hair);--strong:var(--espresso);--dots:var(--line-strong)}
 .sand{--bg:var(--sand);--fg:var(--espresso);--soft:var(--chocolate);--muted:var(--cacao);--rule:var(--line-strong);--strong:var(--espresso);--dots:#B9A288}
-.espresso{--bg:var(--espresso);--fg:var(--creme);--soft:var(--sand-deep);--muted:#BDAC9A;--rule:rgba(246,240,231,.22);--strong:rgba(246,240,231,.72);--dots:rgba(246,240,231,.34)}
-.bordeaux{--bg:var(--bordeaux);--fg:var(--creme);--soft:var(--sand);--muted:rgba(246,240,231,.74);--rule:rgba(246,240,231,.28);--strong:rgba(246,240,231,.8);--dots:rgba(246,240,231,.4)}
+.espresso{--bg:var(--espresso);--fg:var(--creme);--soft:var(--sand-deep);--muted:#BDAC9A;--rule:rgba(255, 253, 248,.22);--strong:rgba(255, 253, 248,.72);--dots:rgba(255, 253, 248,.34)}
+.bordeaux{--bg:var(--bordeaux);--fg:var(--creme);--soft:var(--sand);--muted:rgba(255, 253, 248,.74);--rule:rgba(255, 253, 248,.28);--strong:rgba(255, 253, 248,.8);--dots:rgba(255, 253, 248,.4)}
 em{font-style:italic}
 .blk{position:absolute;left:80px;right:80px}
 .title{font:400 112px/1.04 var(--serif);letter-spacing:-.012em;color:var(--fg);text-wrap:balance}
@@ -143,7 +143,7 @@ em{font-style:italic}
 .duo{display:flex;gap:30px}
 .duo .ph{position:relative;flex:1;height:100%}
 .chips{display:grid;column-gap:30px;row-gap:36px}
-.chip i{display:block;box-shadow:inset 0 0 0 2px rgba(46,32,26,.12)}
+.chip i{display:block;box-shadow:inset 0 0 0 2px rgba(64, 39, 42,.12)}
 .chip b{display:block;margin-top:18px;font:600 26px/1.2 var(--sans);color:var(--fg);white-space:nowrap}
 .chip small{display:block;margin-top:4px;font:400 22px/1.3 var(--sans);color:var(--muted)}
 .opts{display:grid;grid-template-columns:1fr 1fr;gap:24px}
@@ -152,7 +152,7 @@ em{font-style:italic}
 .amts span{flex:1;display:flex;align-items:center;justify-content:center;height:88px;border:2px solid var(--strong);font:400 38px/1 var(--serif);color:var(--fg);white-space:nowrap}
 .amts span.own{flex:1.75;font:600 22px/1 var(--sans);letter-spacing:.16em;text-transform:uppercase}
 .gcard{background:var(--card-bg);color:var(--card-fg)}
-.gcard.dark{--card-bg:var(--espresso);--card-fg:var(--creme);--card-rule:rgba(246,240,231,.32)}
+.gcard.dark{--card-bg:var(--espresso);--card-fg:var(--creme);--card-rule:rgba(255, 253, 248,.32)}
 .gcard.light{--card-bg:var(--creme);--card-fg:var(--espresso);--card-rule:var(--hair)}
 .gcard .in{position:absolute;inset:24px;border:2px solid var(--card-rule);display:flex;flex-direction:column;justify-content:space-between;padding:30px 38px 34px}
 .gcard .top{display:flex;justify-content:space-between;align-items:flex-start}

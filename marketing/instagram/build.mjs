@@ -159,8 +159,8 @@ function layoutCheck() {
   const rgba = (s) => (s.match(/[\d.]+/g) ?? []).map(Number);
   const solid = (c) => c.length >= 3 && (c.length < 4 || c[3] > 0.5);
   const near = (c, hex) => Math.hypot(c[0] - parseInt(hex.slice(1, 3), 16), c[1] - parseInt(hex.slice(3, 5), 16), c[2] - parseInt(hex.slice(5, 7), 16)) < 28;
-  const brown = (c) => solid(c) && ['#2E201A', '#4A342A', '#6E5646', '#3B2420'].some((h) => near(c, h));
-  const wine = (c) => solid(c) && ['#5A1A2A', '#7A2434', '#4A1522', '#8E0F25'].some((h) => near(c, h));
+  const brown = (c) => solid(c) && ['#40272A', '#5A3D41', '#7A6064', '#3B2420'].some((h) => near(c, h));
+  const wine = (c) => solid(c) && ['#4A252B', '#5E3038', '#3A1C21', '#8E0F25'].some((h) => near(c, h));
   const ground = (el) => {
     for (let e = el.parentElement; e; e = e.parentElement) {
       const c = rgba(getComputedStyle(e).backgroundColor);
@@ -311,7 +311,7 @@ function texts() {
 const PAGE_CSS = `
 ${fontFaces('../website/fonts/')}
 :root{--cream:${COLOURS.creme};--sand:${COLOURS.sand};--sand-deep:${COLOURS.sandDeep};--espresso:${COLOURS.espresso};--chocolate:${COLOURS.chocolate};
-  --cacao:${COLOURS.cacao};--hair:${COLOURS.hair};--line-strong:#C9B59C;--bordeaux:${COLOURS.bordeaux};
+  --cacao:${COLOURS.cacao};--hair:${COLOURS.hair};--line-strong:#D5C3BE;--bordeaux:${COLOURS.bordeaux};
   --serif:'Noto Serif Display',Georgia,'Times New Roman',serif;--script:'Pinyon Script',cursive;--body:'Instrument Sans','Helvetica Neue',Arial,sans-serif;
   --gutter:clamp(16px,4vw,64px);color-scheme:light}
 *{box-sizing:border-box}
@@ -374,7 +374,7 @@ section + section{border-top:1px solid var(--hair)}
 .ig-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;border-top:1px solid #efefef;padding-top:2px}
 .ig-grid a{position:relative;display:block}
 .ig-grid img{width:100%;aspect-ratio:3/4;object-fit:cover}
-.ig-grid span{position:absolute;right:5px;top:5px;padding:3px 5px;background:rgba(246,240,231,.94);color:var(--espresso);font:600 10px/1 var(--body);letter-spacing:.04em}
+.ig-grid span{position:absolute;right:5px;top:5px;padding:3px 5px;background:rgba(255, 253, 248,.94);color:var(--espresso);font:600 10px/1 var(--body);letter-spacing:.04em}
 .ig-grid .pin span{background:var(--espresso);color:var(--cream)}
 .facts{list-style:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:32px;border-top:1px solid var(--hair);border-bottom:1px solid var(--hair)}
 .facts li{padding:20px 20px 18px;border-left:1px solid var(--hair)}
