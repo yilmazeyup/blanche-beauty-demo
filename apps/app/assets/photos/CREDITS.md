@@ -2,7 +2,7 @@
 
 ## Blanche Beauty
 
-These photos are Blanche Beauty's own work, from its Instagram (@blanchebeauty.nl), its booking site
+These photos are Blanche Beauty's own work, from its Instagram (@blanche.nl), its booking site
 (blanchebeauty.nl) and pureclinics.nl. They are used in this demo for Blanche Beauty with the project owner's
 permission. They are resized (and partly cropped) copies; the studio owns them. Do not reuse them outside work for
 Blanche Beauty and Pure Clinics.
@@ -19,6 +19,19 @@ Blanche Beauty and Pure Clinics.
 | lashes-lift.jpg | https://www.instagram.com/p/DX_1IgxCLHV/ (Korean lash lift) |
 | brows-map.jpg | https://www.instagram.com/reel/C8G3aB0Is5N/ (brow lamination, cropped) |
 | brows-serum.jpg | https://www.instagram.com/reel/C77LTIroo59/ (cropped) |
+
+### Videos (site/website/video/)
+
+Three of Blanche Beauty's own reels (Instagram, now @blanche.nl), cut to 4:5, without sound, for the studio film that
+opens the website (3 Dec 2026, downloaded with the project owner's permission). The brow video shows a client's face:
+the studio confirms her consent before the site goes live under its own name.
+
+| File | Source |
+|---|---|
+| studio-1.mp4 | https://www.instagram.com/reel/C8CtkPuo7kQ/ (the studio's mirror) |
+| studio-2.mp4 | https://www.instagram.com/reel/C8G3aB0Is5N/ (brow lamination, 10.5–21 s) |
+| studio-3.mp4 | https://www.instagram.com/reel/DRjtH8QDOjs/ ("True Red") |
+| studio-reel.mp4 | the three above, for phones |
 
 ## Unsplash and Pexels
 

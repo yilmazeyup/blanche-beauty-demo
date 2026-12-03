@@ -110,7 +110,7 @@ export const ar: Messages = {
   'ev.orderDetail': '{client} · {items}',
   'ev.refill': '{client} حدّدت موعد إعادة التعبئة',
   'ev.refillDetail': 'بعد التذكير في التطبيق · {date}',
-  'ev.tag': '{client} أشارت إلى @blanchebeauty.nl',
+  'ev.tag': '{client} أشارت إلى @blanche.nl',
   'ev.tagDetail': '+50 نقطة Club · منشور جديد',
   'ev.review': 'تقييم جديد ★★★★★',
   'ev.reviewDetail': 'من {client}',
@@ -151,7 +151,7 @@ export const ar: Messages = {
   'shop.empty': 'لا طلبات اليوم حتى الآن.',
 
   'social.title': 'التواصل الاجتماعي',
-  'social.sub': '@blanchebeauty.nl هذا الأسبوع (أرقام تجريبية).',
+  'social.sub': '@blanche.nl هذا الأسبوع (أرقام تجريبية).',
   'social.followers': 'المتابعون',
   'social.tags': 'الإشارات هذا الأسبوع',
   'social.clicks': 'النقرات إلى التطبيق',

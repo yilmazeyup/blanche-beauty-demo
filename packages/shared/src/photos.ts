@@ -3,7 +3,7 @@
  * this list keeps the keys the same everywhere. Sources: apps/app/assets/photos/CREDITS.md.
  */
 export const BLANCHE_PHOTOS = [
-  // The studio's own work, from its Instagram (@blanchebeauty.nl) and booking site.
+  // The studio's own work, from its Instagram (@blanche.nl) and booking site.
   'nails-nude',
   'nails-red',
   'nails-color',

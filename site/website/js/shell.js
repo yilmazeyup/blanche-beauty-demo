@@ -143,17 +143,27 @@ function bookBar() {
   const anchor = () => document.querySelector('[data-hero-book]');
   const place = () => {
     const a = anchor();
-    const past = a ? a.getBoundingClientRect().bottom < 0 : scrollY > 360;
+    // Whenever the page's own booking button is off screen: above (scrolled past) or still below the studio film.
+    const box = a?.getBoundingClientRect();
+    const past = box ? box.bottom < 0 || box.top > innerHeight : scrollY > 360;
     // While someone types, the bar steps aside so it never covers a field.
     const typing = document.activeElement?.matches?.('input, textarea, select');
     bar.classList.toggle('on', past && !typing);
   };
   addEventListener('scroll', place, { passive: true });
+  addEventListener('resize', place);
+  // The page draws itself after the shell (and again in another language), and the web fonts move its button once they
+  // are in: measure again each time.
+  const main = document.getElementById('main');
+  if (main) new MutationObserver(() => requestAnimationFrame(place)).observe(main, { childList: true });
+  addEventListener('load', place);
+  document.fonts?.ready.then(place);
   addEventListener('focusin', place);
   addEventListener('focusout', () => setTimeout(place, 50));
   onUpdate(() => {
     bar.querySelector('.btn').textContent = S('bookShort');
-    place();
+    // After the page has drawn itself, so its booking button is there to measure.
+    setTimeout(place, 0);
   });
 }
 

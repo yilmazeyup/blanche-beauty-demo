@@ -1,7 +1,8 @@
-// The home page, classic and clear (Hawin, 2 Dec 2026; the research in blanche-research-2026-12). The first screen says
-// what Blanche does and where, with booking, the prices, the real review score and today's hours. Then the menu as
-// three doors with every price and duration (each row books), how Blanche works ("Stil of kletsen?" first), the colours
-// of the season on a real hand, looks, gift cards, the app, Instagram, the visit, and working together.
+// The home page, classic and clear (Hawin, 2 and 3 Dec 2026; the research in blanche-research-2026-12). It opens with
+// the studio's own film under the title, as nailartclub.nl does, then booking, the real review score and today's hours.
+// Then the three crafts with their treatments; the prices are one click further, on the treatments page (Hawin: not on
+// top). How Blanche works ("Stil of kletsen?" first), the colours of the season on a real hand, looks, gift cards, the
+// app, Instagram, the visit, and working together.
 import { api } from '../api.js';
 import { $, L, LOCALE, S, appLink, byId, data, esc, hoursOn, img, inSentence, link, listOf, money, onUpdate, reveal, saved, state, treatments, weekdayName } from '../core.js';
 import { coat } from '../fx.js';
@@ -31,21 +32,38 @@ function reviews() {
   return `<li><a href="${esc(r.url)}" rel="noopener"><span class="star" aria-hidden="true">★★★★★</span>${S('reviewsLine', { s: score(r.score), n: r.count, src: esc(r.source) })}</a></li>`;
 }
 
+/**
+ * The studio film, from Blanche's own reels (video/, sources in apps/app/assets/photos/CREDITS.md): on a wide screen
+ * three moments side by side (the studio's mirror, a brow lamination, True Red), on a phone one reel of them. Muted and
+ * looping; it plays while in view, with a button to pause it, and not by itself for someone who prefers less motion.
+ */
+const FILM = [
+  { name: 'studio-1', caption: () => S('filmStudio') },
+  { name: 'studio-2', caption: () => L(byId['brow-lamination']?.name) },
+  { name: 'studio-3', caption: () => `${L(byId['biab-color']?.name)} · True Red` },
+];
+const tile = (name, caption, size) => `
+        <figure class="film-tile ${size}"><video muted loop playsinline preload="none" poster="${link(`video/${name}.jpg`)}" data-src="${link(`video/${name}.mp4`)}"></video><figcaption>${esc(caption)}</figcaption></figure>`;
+
 function hero() {
   const p = place();
   return `
-    <section class="hero">
-      <div class="hero-text">
+    <section class="intro">
+      <div class="intro-head">
         <p class="eyebrow">${S('heroEyebrow')}</p>
         <h1 class="display">${S('heroTitle')}</h1>
+      </div>
+      <div class="film" role="group" aria-label="${esc(S('filmLabel'))}">${FILM.map((t) => tile(t.name, t.caption(), 'wide')).join('')}${tile('studio-reel', S('filmLabel'), 'narrow')}
+        <button type="button" class="film-toggle" data-film-toggle>${S('filmPause')}</button>
+      </div>
+      <div class="intro-foot">
         <p class="lede">${S('heroText')}</p>
         <div class="actions">
           <a class="btn btn-cherry" href="${link('afspraak/')}" data-hero-book>${S('bookNow')}</a>
-          <a class="btn btn-line" href="#menu">${S('seePrices')}</a>
+          <a class="btn btn-line" href="${link('behandelingen/')}">${S('seePrices')}</a>
         </div>
         <ul class="hero-trust">${reviews()}${today()}<li>${esc(p?.address?.split(',')[0] ?? '')}, ${esc(p?.city ?? '')}</li></ul>
       </div>
-      <figure class="hero-photo"><img src="${img('nails-red')}" alt="${esc(S('heroAlt'))}" fetchpriority="high" /></figure>
     </section>`;
 }
 
@@ -64,35 +82,31 @@ function facts() {
     </section>`;
 }
 
-/** The whole menu at a glance: nails, lashes and brows, every treatment with its time and price; each row books it. */
+/** Nails, lashes and brows with what each of them has; a treatment opens its own page, the prices are one click away. */
 function menu() {
   const door = (c, i) => {
     const tagline = data.content.categories.find((x) => x.id === c.id)?.tagline;
     const rows = treatments()
       .filter((t) => t.category === c.id)
-      .map(
-        (t) =>
-          `<li><a href="${link(`afspraak/?behandeling=${t.id}`)}"><span class="pl-name">${esc(L(t.name))}<small>${S('minutes', { m: t.minutes })}</small></span><span class="dots"></span><b>${money(t.priceFrom)}</b></a></li>`,
-      )
+      .map((t) => `<li><a href="${link(`behandeling/?id=${t.id}`)}"><span class="pl-name">${esc(L(t.name))}</span><span class="dots"></span>${arrow}</a></li>`)
       .join('');
     return `
       <article class="craft" data-reveal>
         <a class="craft-photo" href="${link(`behandelingen/#${c.id}`)}" tabindex="-1" aria-hidden="true"><img src="${img(data.content.categoryPhotos[c.id])}" alt="" loading="lazy" /></a>
         <p class="craft-n">0${i + 1} · ${esc(L(tagline))}</p>
         <h3 class="craft-name">${esc(L(c.name))}</h3>
-        <ul class="price-list">${rows}</ul>
-        <a class="link" href="${link(`behandelingen/#${c.id}`)}">${S('allOf', { c: esc(inSentence(L(c.name))) })} ${arrow}</a>
+        <ul class="price-list names">${rows}</ul>
+        <a class="link" href="${link(`behandelingen/#${c.id}`)}">${S('pricesOf', { c: esc(inSentence(L(c.name))) })} ${arrow}</a>
       </article>`;
   };
   return `
-    <section class="band crafts-band" id="menu">
+    <section class="band crafts-band" id="aanbod">
       <div class="band-head row" data-reveal>
         <div>
           <p class="eyebrow">${S('whatWeDo')}</p>
           <h2 class="title">${S('craftsTitle')}</h2>
           <p class="lede">${S('craftsText')}</p>
         </div>
-        <p class="vat">${S('vatIncl')}</p>
       </div>
       <div class="crafts">${data.catalog.categories.map(door).join('')}</div>
     </section>`;
@@ -147,7 +161,7 @@ function looks() {
         <button type="button" class="heart${on ? ' on' : ''}" data-save="${l.id}" aria-pressed="${on}" aria-label="${esc(S('saveLook'))}"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></button>
         <div class="look-text">
           <h3>${esc(L(l.name))}</h3>
-          <p>${esc(L(t?.name))}${t ? ` · ${money(t.priceFrom)}` : ''}</p>
+          <p>${esc(L(t?.name))}</p>
         </div>
       </article>`;
     })
@@ -258,6 +272,43 @@ function listen(main) {
   });
 }
 
+/** The studio film: the tiles on a wide screen, the reel on a phone, playing while they are in view. */
+function film(main) {
+  const box = $('.film', main);
+  if (!box) return;
+  const wide = matchMedia('(min-width: 901px)');
+  let paused = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let seen = false;
+  const shown = () => [...box.querySelectorAll(`.film-tile.${wide.matches ? 'wide' : 'narrow'} video`)];
+  const run = () => {
+    for (const v of box.querySelectorAll('video')) if (!shown().includes(v)) v.pause();
+    for (const v of shown()) {
+      if (!v.getAttribute('src')) v.src = v.dataset.src;
+      v.muted = true;
+      if (paused || !seen) v.pause();
+      else v.play().catch(() => {});
+    }
+  };
+  const toggle = $('[data-film-toggle]', box);
+  const label = () => (toggle.textContent = paused ? S('filmPlay') : S('filmPause'));
+  toggle.addEventListener('click', () => {
+    paused = !paused;
+    label();
+    run();
+  });
+  label();
+  const io = new IntersectionObserver(
+    (entries) => {
+      seen = entries.some((e) => e.isIntersecting);
+      run();
+    },
+    { threshold: 0.2 },
+  );
+  io.observe(box);
+  wide.addEventListener('change', run, { signal: off.signal });
+  off.signal.addEventListener('abort', () => io.disconnect());
+}
+
 /** The live parts of a freshly drawn page. */
 function mount(main) {
   off.abort();
@@ -282,6 +333,8 @@ function mount(main) {
     groupLabel: S('shadeStudio'),
   });
   if (season[0]) pick(season[0]);
+
+  film(main);
 
   // The app in a phone, loaded once it comes near (wide screens only).
   const frame = $('[data-app-frame]', main);

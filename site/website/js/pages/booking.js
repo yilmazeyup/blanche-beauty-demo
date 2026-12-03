@@ -235,6 +235,7 @@ function drawSummary() {
       <p class="form-error" id="b-error" role="alert" hidden></p>
       <button class="btn btn-cherry" type="button" data-submit ${ready ? '' : 'disabled'}>${S('requestBooking')}</button>
       <p class="fine">${ready ? S('confirmLater') : S('fillAll')}</p>
+      <p class="fine">${S('policy')}</p>
     </div>`;
 }
 

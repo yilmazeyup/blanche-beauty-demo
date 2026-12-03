@@ -198,11 +198,26 @@ main { display: block; min-height: 60vh; }
 
 /* ── Home: the opening ────────────────────────────────────────────────── */
 
-.hero { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); min-height: min(calc(100svh - var(--head)), 880px); border-bottom: 1px solid var(--hair); }
-.hero-text { display: flex; flex-direction: column; justify-content: center; padding: 56px var(--gutter); padding-inline-end: clamp(24px, 5vw, 88px); }
-.hero-text .lede { max-width: 46ch; }
-.hero-photo { position: relative; margin: 0; overflow: hidden; background: var(--sand); }
-.hero-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+/* The title, then the studio's own film across the full width (3 Dec 2026, after nailartclub.nl), then booking. */
+.intro { border-bottom: 1px solid var(--hair); }
+.intro-head { padding: clamp(36px, 5vw, 72px) var(--gutter) clamp(24px, 3vw, 44px); text-align: center; }
+.intro-head .display { max-width: 15ch; margin-inline: auto; font-size: clamp(2.8rem, 1.2rem + 4.6vw, 6.2rem); }
+.film { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px; }
+.film-tile { position: relative; margin: 0; aspect-ratio: 4 / 5; max-height: calc(100svh - var(--head) - 120px); min-height: 360px; overflow: hidden; background: var(--sand); }
+.film-tile video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.film-tile figcaption { position: absolute; inset-inline-start: 16px; bottom: 16px; padding: 7px 12px; font-size: 13px; letter-spacing: 0.03em; color: var(--cream); background: rgba(46, 32, 26, 0.72); }
+.film-tile.narrow { display: none; }
+.film-toggle { position: absolute; inset-inline-end: 16px; bottom: 16px; min-height: 36px; padding: 0 14px; border: 0; font: 600 13px/1 var(--body); letter-spacing: 0.03em; color: var(--espresso); background: var(--cream); cursor: pointer; }
+.film-toggle:hover { background: var(--sand); }
+.film-toggle:focus-visible { outline: 2px solid var(--espresso); outline-offset: 2px; }
+.intro-foot { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 20px 48px; padding: clamp(28px, 3vw, 44px) var(--gutter) clamp(32px, 3.5vw, 52px); }
+.intro-foot .lede { max-width: 52ch; margin: 0; }
+.intro-foot .actions { margin: 0; }
+.intro-foot .hero-trust { grid-column: 1 / -1; margin: 4px 0 0; }
+/* The menu on the home page: names only, each opening its treatment; the prices are on the treatments page. */
+.price-list.names a { align-items: center; }
+.price-list.names .arrow { flex: none; color: var(--cacao); }
+.price-list.names a:hover .arrow { color: var(--bordeaux); }
 .hero-trust { list-style: none; display: flex; flex-wrap: wrap; gap: 10px 28px; margin: 40px 0 0; padding: 20px 0 0; border-top: 1px solid var(--hair); font-size: 14px; color: var(--chocolate); }
 .hero-trust li { display: inline-flex; align-items: center; gap: 8px; }
 .hero-trust a { text-decoration: none; }
@@ -537,12 +552,14 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--e
 }
 @media (max-width: 900px) {
   :root { --head: 68px; }
-  .hero, .detail, .studio-pin, .studio-page, .club-band, .gift-band, .app-band, .care-band, .menu-group, .booking, .flow-done, .account-band, .visit-grid, .two-col { grid-template-columns: minmax(0, 1fr); }
-  .hero { min-height: 0; }
-  /* On a phone the words and the booking button come first; the photo follows. */
-  .hero-text { padding: 32px var(--gutter) 32px; }
-  .hero-photo { aspect-ratio: 4 / 5; max-height: 72svh; }
-  .hero-trust { margin-top: 28px; }
+  .detail, .studio-pin, .studio-page, .club-band, .gift-band, .app-band, .care-band, .menu-group, .booking, .flow-done, .account-band, .visit-grid, .two-col { grid-template-columns: minmax(0, 1fr); }
+  /* On a phone: the title, one reel of the studio, then the words and booking. */
+  .intro-head { padding: 28px var(--gutter) 20px; text-align: start; }
+  .intro-head .display { margin-inline: 0; font-size: clamp(2.6rem, 1.6rem + 4vw, 3.6rem); }
+  .film { grid-template-columns: minmax(0, 1fr); }
+  .film-tile.wide { display: none; }
+  .film-tile.narrow { display: block; min-height: 0; max-height: 68svh; margin-inline: auto; width: min(100%, calc(68svh * 4 / 5)); }
+  .intro-foot { grid-template-columns: minmax(0, 1fr); padding-top: 24px; }
   .detail { min-height: 0; }
   .detail-photo { aspect-ratio: 4 / 5; max-height: 70svh; }
   .crafts { grid-template-columns: minmax(0, 1fr); margin-inline: 0; }
@@ -614,7 +631,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--e
   .cols4 { grid-template-columns: minmax(0, 1fr); }
   .cols4 > div, .cols4 > div:nth-child(3) { border-inline-start: 0; padding-inline-start: 0; }
   .cols4 > div + div { margin-top: 24px; }
-  .hero .actions { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .intro .actions { display: grid; grid-template-columns: minmax(0, 1fr); }
 }
 
 /* A button that cannot be pressed yet: a quiet sand, never a faded bordeaux (which reads as pink). */

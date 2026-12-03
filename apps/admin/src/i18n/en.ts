@@ -110,7 +110,7 @@ export const en: Messages = {
   'ev.orderDetail': '{client} · {items}',
   'ev.refill': '{client} scheduled her refill',
   'ev.refillDetail': 'After the reminder in the app · {date}',
-  'ev.tag': '{client} tagged @blanchebeauty.nl',
+  'ev.tag': '{client} tagged @blanche.nl',
   'ev.tagDetail': '+50 Club points · new post',
   'ev.review': 'New review ★★★★★',
   'ev.reviewDetail': 'from {client}',
@@ -151,7 +151,7 @@ export const en: Messages = {
   'shop.empty': 'No orders yet today.',
 
   'social.title': 'Social',
-  'social.sub': '@blanchebeauty.nl this week (demo figures).',
+  'social.sub': '@blanche.nl this week (demo figures).',
   'social.followers': 'Followers',
   'social.tags': 'Tags this week',
   'social.clicks': 'Clicks to the app',

@@ -110,7 +110,7 @@ export const nl = {
   'ev.orderDetail': '{client} · {items}',
   'ev.refill': '{client} heeft haar refill gepland',
   'ev.refillDetail': 'Na de herinnering in de app · {date}',
-  'ev.tag': '{client} heeft @blanchebeauty.nl getagd',
+  'ev.tag': '{client} heeft @blanche.nl getagd',
   'ev.tagDetail': '+50 Clubpunten · nieuwe post',
   'ev.review': 'Nieuwe review ★★★★★',
   'ev.reviewDetail': 'van {client}',
@@ -151,7 +151,7 @@ export const nl = {
   'shop.empty': 'Nog geen bestellingen vandaag.',
 
   'social.title': 'Social',
-  'social.sub': '@blanchebeauty.nl deze week (democijfers).',
+  'social.sub': '@blanche.nl deze week (democijfers).',
   'social.followers': 'Volgers',
   'social.tags': 'Tags deze week',
   'social.clicks': 'Klikken naar de app',

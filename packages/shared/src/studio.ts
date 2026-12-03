@@ -39,7 +39,7 @@ export const STUDIO = {
   email: 'klantenserviceblanche@gmail.com',
   /** Chamber of Commerce (KvK) number. */
   kvk: '42230051',
-  instagram: 'blanchebeauty.nl',
+  instagram: 'blanche.nl',
   website: 'www.blanchebeauty.nl',
   /** The rating on the studio's Salonized page. */
   rating: 5,
