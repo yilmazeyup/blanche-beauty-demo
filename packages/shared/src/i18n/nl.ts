@@ -366,6 +366,7 @@ export const nl = {
   'book.note': 'Iets wat de studio moet weten',
   'book.notePlaceholder': 'Bijvoorbeeld een allergie, of iets wat je stylist moet weten',
   'book.you': 'Wie ben je',
+  'book.phoneSms': 'Mobiel nummer voor een sms-herinnering',
   'book.signIn': 'Log in met je e-mailadres om je aanvraag te versturen.',
   'book.request': 'Aanvragen',
   'book.confirmLater': 'De studio bevestigt de precieze tijd per e-mail.',

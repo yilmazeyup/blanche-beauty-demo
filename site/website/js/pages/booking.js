@@ -362,7 +362,9 @@ function drawYou() {
   const me = account.current();
   const you = $('#b-you');
   if (me) {
-    you.innerHTML = `<div class="you"><p><b>${esc(me.name ?? '')}</b><br />${esc(me.email ?? '')}${me.phone ? ` · ${esc(me.phone)}` : ''}</p><button type="button" class="link" data-signout>${S('notYou')}</button></div>`;
+    // Her mobile number for the reminder by text message (Huidly's job "sms"), asked once when her account has none.
+    const ask = me.phone ? '' : `<label class="field you-phone"><span>${S('phoneForSms')} <small>${S('optional')}</small></span><input id="b-phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="06 12345678" /></label>`;
+    you.innerHTML = `<div class="you"><p><b>${esc(me.name ?? '')}</b><br />${esc(me.email ?? '')}${me.phone ? ` · ${esc(me.phone)}` : ''}</p><button type="button" class="link" data-signout>${S('notYou')}</button></div>${ask}`;
   } else signIn(you, { intro: S('signInToBook') });
 }
 
@@ -415,6 +417,11 @@ async function submit(btn) {
   const err = $('#b-error');
   err.hidden = true;
   try {
+    const phone = $('#b-phone')?.value.trim();
+    if (phone && !account.current()?.phone) {
+      const saved = await api.updateMe({ phone });
+      account.update(saved?.me ?? { phone });
+    }
     const note = noteFor();
     const { appointment } = await api.requestAppointment({
       treatment: choice.treatment,

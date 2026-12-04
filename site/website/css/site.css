@@ -484,6 +484,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--e
 .shade-line i { width: 18px; height: 18px; }
 .you { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
 .you p { margin: 0; }
+.you-phone { margin-top: 16px; }
 .form { display: grid; gap: 4px; max-width: 460px; }
 .form .btn { justify-self: start; margin-top: 8px; }
 .form .link { justify-self: start; margin-top: 10px; }

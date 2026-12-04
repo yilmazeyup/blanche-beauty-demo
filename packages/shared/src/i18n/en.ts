@@ -366,6 +366,7 @@ export const en: BlancheMessages = {
   'book.note': 'Anything the studio should know',
   'book.notePlaceholder': 'For example an allergy, or something your stylist should know',
   'book.you': 'Who you are',
+  'book.phoneSms': 'Mobile number for a text reminder',
   'book.signIn': 'Sign in with your e-mail address to send your request.',
   'book.request': 'Send request',
   'book.confirmLater': 'The studio confirms the exact time by e-mail.',

@@ -94,7 +94,9 @@ function Booking({ service, params }: { service: Service; params: Params }) {
   const { wide } = useLayout();
   const { t, text, euro, dayShort, weekday } = useI18n();
   const studio = useStudio();
-  const { me } = useAccount();
+  const { me, update } = useAccount();
+  // Her mobile number for the reminder by text message (Huidly's job "sms"), asked once when her account has none.
+  const [phone, setPhone] = useState('');
 
   const places = placesFor(service);
   const askedPlace = (params.location ?? params.locatie) as StudioLocationId | undefined;
@@ -216,6 +218,10 @@ function Booking({ service, params }: { service: Service; params: Params }) {
     setBusy(true);
     setError(null);
     try {
+      if (!me.phone && phone.trim()) {
+        const saved = await api.updateMe({ phone: phone.trim() });
+        if (saved?.me) update(saved.me);
+      }
       const r = await api.requestAppointment({
         treatment,
         location,
@@ -702,7 +708,22 @@ function Booking({ service, params }: { service: Service; params: Params }) {
       <View style={{ gap: 12 }}>
         {label(t('book.you'))}
         {me ? (
-          <SignedInAs me={me} />
+          <>
+            <SignedInAs me={me} />
+            {!me.phone ? (
+              <Field
+                label={t('book.phoneSms')}
+                hint={t('account.optional')}
+                value={phone}
+                onChangeText={(v) => setPhone(v.slice(0, 20))}
+                keyboardType="phone-pad"
+                autoComplete="tel"
+                textContentType="telephoneNumber"
+                placeholder="06 12345678"
+                ltr
+              />
+            ) : null}
+          </>
         ) : (
           <View style={{ padding: 20, borderRadius: theme.r, backgroundColor: theme.c.sand }}>
             <SignIn intro={instant ? t('book.signInInstant') : t('book.signIn')} />

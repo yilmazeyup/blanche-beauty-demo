@@ -366,6 +366,7 @@ export const ar: BlancheMessages = {
   'book.note': 'ما يجب أن يعرفه الاستوديو',
   'book.notePlaceholder': 'مثلًا حساسية، أو شيء يجب أن تعرفه خبيرتك',
   'book.you': 'بياناتك',
+  'book.phoneSms': 'رقم الجوال لتذكير برسالة نصية',
   'book.signIn': 'سجّلي الدخول ببريدك الإلكتروني لإرسال طلبك.',
   'book.request': 'إرسال الطلب',
   'book.confirmLater': 'يؤكّد الاستوديو الوقت المحدد عبر البريد الإلكتروني.',
