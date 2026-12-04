@@ -330,8 +330,13 @@ main { display: block; min-height: 60vh; }
 .amount.own { font: 600 13px/24px var(--body); letter-spacing: 0.12em; text-transform: uppercase; }
 .app-phone { display: flex; justify-content: center; }
 .phone { width: calc(390px * 0.72 + 18px); height: calc(844px * 0.72 + 18px); padding: 9px; border-radius: 44px; background: var(--espresso); }
-.phone .screen { width: calc(390px * 0.72); height: calc(844px * 0.72); border-radius: 35px; overflow: hidden; background: var(--cream); direction: ltr; }
-.phone iframe { width: 390px; height: 844px; border: 0; transform: scale(0.72); transform-origin: top left; }
+.phone .screen { position: relative; display: grid; place-items: center; width: calc(390px * 0.72); height: calc(844px * 0.72); border-radius: 35px; overflow: hidden; background: var(--cream); direction: ltr; }
+/* While the app loads: its wordmark, as the app's own intro shows it; the app fades in over it once it has drawn. */
+.screen-mark { font: 400 46px/1 var(--script); color: var(--espresso); animation: screen-breathe 2.4s ease-in-out infinite; }
+@keyframes screen-breathe { 50% { opacity: 0.55; } }
+.phone iframe { position: absolute; top: 0; left: 0; width: 390px; height: 844px; border: 0; transform: scale(0.72); transform-origin: top left; opacity: 0; transition: opacity 0.5s ease; }
+.phone iframe.ready { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .screen-mark { animation: none; } .phone iframe { transition: none; } }
 
 /* ── Home: Instagram, the studio, working together ───────────────────── */
 

@@ -218,7 +218,7 @@ function app() {
         </ul>
         <div class="actions"><a class="btn btn-line" href="${appLink('')}">${S('openApp')} ${arrow}</a></div>
       </div>
-      <div class="app-phone" data-reveal><div class="phone"><div class="screen" data-app-frame></div></div></div>
+      <div class="app-phone" data-reveal><div class="phone"><div class="screen" data-app-frame><span class="screen-mark" aria-hidden="true">Blanche</span></div></div></div>
     </section>`;
 }
 
@@ -357,14 +357,32 @@ function mount(main) {
 
   film(main);
 
-  // The app in a phone, loaded once it comes near (wide screens only).
+  // The app in a phone (wide screens: on a phone the phone is hidden, and a hidden phone never comes near, so it never
+  // loads there), loaded once it comes near, also when the window only grows wide later. Until the app inside has drawn
+  // its first screen (a second or two), the phone shows Blanche's wordmark as the app's own intro does, never an empty
+  // screen; the app fades in over it.
   const frame = $('[data-app-frame]', main);
-  if (frame && 'IntersectionObserver' in window && matchMedia('(min-width: 900px)').matches) {
+  if (frame && 'IntersectionObserver' in window) {
     const io = new IntersectionObserver(
       (entries) => {
         if (!entries.some((e) => e.isIntersecting)) return;
-        frame.innerHTML = `<iframe title="Blanche app" src="${appLink(`?intro=0&lang=${state.lang}`)}" loading="lazy"></iframe>`;
         io.disconnect();
+        const iframe = document.createElement('iframe');
+        iframe.title = 'Blanche app';
+        iframe.src = appLink(`?intro=0&lang=${state.lang}`);
+        frame.append(iframe);
+        const started = Date.now();
+        const ready = () => {
+          let drawn = true;
+          try {
+            drawn = Boolean(iframe.contentDocument?.querySelector('#root')?.textContent?.trim());
+          } catch {
+            // Another origin: show it once it has loaded.
+          }
+          if (drawn || Date.now() - started > 20000) iframe.classList.add('ready');
+          else if (!off.signal.aborted) setTimeout(ready, 150);
+        };
+        iframe.addEventListener('load', ready, { once: true });
       },
       { rootMargin: '400px' },
     );
