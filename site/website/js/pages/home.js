@@ -11,7 +11,8 @@ import { arrow, brand, placeCard } from '../shell.js';
 import { cafeBand } from './cafe.js';
 
 /** The colours of the season (Dutch magazines, autumn and winter 2026–27): bordeaux, espresso, mocha, latte, milky, red. */
-const SEASON = ['cherry', 'espresso', 'mocha', 'latte', 'milk', 'truered'];
+/** December's colours from Hawin's palette: deep reds, browns and her milky white. */
+const SEASON = ['truered', 'wine', 'redwood', 'tiramisu', 'macadamia', 'bride'];
 /** The studio's own work for the Instagram row. */
 const OWN = ['nails-red', 'nails-peony', 'nails-sparkle', 'lashes-lift', 'brows-map', 'nails-nude'];
 

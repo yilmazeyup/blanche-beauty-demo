@@ -286,7 +286,8 @@ function Crafts() {
 function ShadeStudio() {
   const theme = useTheme();
   const { t } = useI18n();
-  const swatches = ['truered', 'peony', 'butter', 'lilac', 'glazed', 'mocha'].map((id) => POLISH.find((p) => p.id === id)!);
+  // Six of Hawin's own colours, one from most of her families.
+  const swatches = ['truered', 'peony', 'nude', 'macadamia', 'dorblu', 'guacamole'].map((id) => POLISH.find((p) => p.id === id)!);
   return (
     <Tap onPress={() => router.push('/kleurstudio')} accessibilityLabel={t('home.shade.cta')}>
       <View style={{ borderRadius: theme.r, backgroundColor: theme.c.sand, overflow: 'hidden', flexDirection: 'row', minHeight: 244 }}>

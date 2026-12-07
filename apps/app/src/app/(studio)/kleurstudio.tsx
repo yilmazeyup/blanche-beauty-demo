@@ -11,13 +11,19 @@ import { Footer, Screen, useModalTop } from '@/components/Screen';
 import { Tag } from '@/components/Tag';
 import { TryOnHand } from '@/components/TryOn';
 import { Txt } from '@/components/Txt';
-import { POLISH, polishById, type PolishShade } from '@/data';
+import { POLISH, POLISH_FAMILIES, polishById, type PolishShade } from '@/data';
 import { useI18n } from '@/i18n';
 import { useLayout } from '@/layout';
 import { useDemo } from '@/state/demo';
 import { useTheme } from '@/theme';
 
 type Family = 'all' | PolishShade['family'];
+
+/** Whether white reads better than ink on a colour (the tick on a chosen swatch). */
+const isDark = (hex: string) => {
+  const n = parseInt(hex.slice(1), 16);
+  return 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255) < 150;
+};
 
 /** Try a gel colour on a real hand before booking: tap a swatch and the nails change colour. */
 export default function ShadeStudio() {
@@ -119,7 +125,7 @@ export default function ShadeStudio() {
             label={t('shade.families')}
             value={family}
             onChange={setFamily}
-            options={(['all', 'nude', 'red', 'pink', 'pastel', 'dark', 'chrome'] as Family[]).map((f) => ({
+            options={(['all', ...POLISH_FAMILIES] as Family[]).map((f) => ({
               value: f,
               label: f === 'all' ? t('common.all') : t(`shade.family.${f}`),
             }))}
@@ -155,7 +161,7 @@ export default function ShadeStudio() {
                         style={{ position: 'absolute', top: 7, start: 9, width: 8, height: 26, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.45)' }}
                       />
                       {on ? (
-                        <Icon name="check" size={18} color={p.family === 'dark' || p.family === 'red' ? theme.c.onInk : theme.c.ink} strokeWidth={2.2} />
+                        <Icon name="check" size={18} color={isDark(p.hex) ? theme.c.onInk : theme.c.ink} strokeWidth={2.2} />
                       ) : null}
                     </View>
                     <Txt variant="caption" align="center" numberOfLines={1} color={on ? theme.c.ink : theme.c.inkSoft} style={{ fontSize: 11, lineHeight: 14, width: 64 }}>

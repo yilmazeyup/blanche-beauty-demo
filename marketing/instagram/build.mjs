@@ -1,4 +1,4 @@
-// Blanche Beauty on Instagram, 4 December 2026 to 3 January 2027: checks the plan, renders every artboard of plan.mjs
+// Blanche on Instagram, 4 December 2026 to 3 January 2027: checks the plan, renders every artboard of plan.mjs
 // with Chrome, checks each layout, and writes the preview page site/instagram/index.html (served at
 // blanche.savastana.com/instagram/), the captions in teksten.txt and a zip of everything.
 //
@@ -263,7 +263,7 @@ const storyLine = (d) => {
 
 function texts() {
   const lines = [
-    `Blanche Beauty op Instagram · ${day(PERIOD.from)} 2026 tot en met ${day(PERIOD.to)} 2027`,
+    `Blanche op Instagram · ${day(PERIOD.from)} 2026 tot en met ${day(PERIOD.to)} 2027`,
     'Voorstel van 2 december 2026. Dit zijn alleen bestanden: er is niets op Instagram geplaatst.',
     '',
     `${POSTS.length} posts, drie per week. Pijlers: ${counts().map((p) => `${p.name} ${p.share} % (${p.n} posts)`).join(', ')}.`,
@@ -559,8 +559,8 @@ function page() {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Instagram · Blanche Beauty</title>
-<meta name="description" content="Voorstel voor de Instagram van Blanche Beauty van 4 december 2026 tot en met 3 januari 2027: posts, verhalen, hoogtepunten en bio.">
+<title>Instagram · Blanche</title>
+<meta name="description" content="Voorstel voor de Instagram van Blanche van 4 december 2026 tot en met 3 januari 2027: posts, verhalen, hoogtepunten en bio.">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="${COLOURS.creme}">
 <link rel="icon" href="../app/favicon.ico">
@@ -568,7 +568,7 @@ function page() {
 </head>
 <body>
 <header class="top">
-  <a class="brand" href="../" aria-label="Blanche Beauty"><span class="script">Blanche</span><span class="beauty">BEAUTY</span></a>
+  <a class="brand" href="../" aria-label="Blanche"><span class="script">Blanche</span></a>
   <span class="label">Instagram · ${esc(shortDay(PERIOD.from))} – ${esc(shortDay(PERIOD.to))}</span>
   <nav aria-label="Op deze pagina"><a href="#ritme">Ritme</a><a href="#posts">Posts</a><a href="#hoogtepunten">Hoogtepunten</a><a href="#verhalen">Verhalen</a></nav>
   <a class="btn btn-ink dl" href="${ZIP}" download>Alles downloaden</a>
@@ -634,7 +634,7 @@ function page() {
 </section>
 </main>
 <footer>
-  <p>De ${USED.size} foto’s zijn eigen werk van Blanche Beauty, ${photoSources()}. Er zitten geen stockfoto’s of AI-beelden in. Prijzen, tijden en nazorg komen uit het menu van de website, dezelfde gegevens als in Huidly.</p>
+  <p>De ${USED.size} foto’s zijn eigen werk van Blanche, ${photoSources()}. Er zitten geen stockfoto’s of AI-beelden in. Prijzen, tijden en nazorg komen uit het menu van de website, dezelfde gegevens als in Huidly.</p>
   <p>Dit is een voorstel: er is niets op Instagram geplaatst. Alles in één keer: <a href="${ZIP}" download>${ZIP}</a>, met de beelden en teksten.txt.</p>
 </footer>
 <script>

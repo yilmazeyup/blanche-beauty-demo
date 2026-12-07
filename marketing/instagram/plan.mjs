@@ -24,8 +24,8 @@ const [satOpen, satClose] = saturday.text.split('–');
 const FINISH = { gloss: 'glanzend', milky: 'melkachtig', chrome: 'chrome' };
 const gelColours = (ids) => B.shades(ids).map((s) => ({ ...s, finish: FINISH[s.finish] ?? s.finish }));
 
-/** The website's "De kleuren van deze winter" (kleurstudio); the names still wait for Hawin's own. */
-const WINTER = gelColours(['cherry', 'espresso', 'mocha', 'latte', 'milk', 'truered']);
+/** The website's "De kleuren van deze winter" (kleurstudio): Hawin's own HEYLOVE colours (her palette, 6 Dec 2026). */
+const WINTER = gelColours(['truered', 'wine', 'redwood', 'tiramisu', 'macadamia', 'bride']);
 /** The season's tones from the trend research, as colour families rather than product names. */
 const TONES = [
   { name: 'Bordeaux', hex: '#4A252B', finish: 'diep wijnrood' },
@@ -66,7 +66,7 @@ Bestel via de link in bio of stuur ons een DM.
 
 #cadeaubon #sinterklaascadeau #kerstcadeau #nijmegen #blanchebeauty`,
     alt: [
-      `Cadeaubon van Blanche Beauty: ${giftAmounts.replace(' of ', ', ')} of een eigen bedrag.`,
+      `Cadeaubon van Blanche: ${giftAmounts.replace(' of ', ', ')} of een eigen bedrag.`,
       'Zo werkt de cadeaubon: kies een bedrag, voor elke behandeling, ophalen of laten bezorgen.',
     ],
     notes: [
@@ -85,7 +85,7 @@ Bewaar deze post, dan heb je hem bij de hand als je wilt boeken. Boek via de lin
 
 #nagelstudionijmegen #biabnijmegen #lashliftnijmegen #browlaminationnijmegen #nijmegen`,
     alt: [
-      `Het menu van Blanche Beauty: nagels vanaf ${money(B.FROM.nails)}, wimpers vanaf ${money(B.FROM.lashes)}, brows vanaf ${money(B.FROM.brows)}.`,
+      `Het menu van Blanche: nagels vanaf ${money(B.FROM.nails)}, wimpers vanaf ${money(B.FROM.lashes)}, brows vanaf ${money(B.FROM.brows)}.`,
       `Prijzen nagels: ${biabNude.name} ${money(biabNude.price)}, ${biabColour.name} ${money(biabColour.price)}, manicure ${money(treatment('manicure').price)} en meer.`,
       `Nail art bovenop je BIAB: van polka dots ${plus(addOn('polka').price)} tot Blanche’s Sparkle set ${plus(sparkle.price)}.`,
       `Prijzen wimpers en brows: Korean lash lift ${money(lift.price)}, brow lamination ${money(lamination.price)} en meer.`,
@@ -305,7 +305,7 @@ Boek via de link in bio.
 #gelkleur #wintertrend #biabnijmegen #nagelstudionijmegen #nijmegen`,
     alt: [`Zes gelkleuren van deze winter: ${WINTER.map((s) => s.name).join(', ')}.`],
     notes: [
-      'De kleurnamen komen nu uit de kleurstudio van de website. Stuur ons jouw echte namen (met de foto’s van je leverancier), dan passen we ze aan.',
+      'Jouw eigen HEYLOVE-kleuren uit je kleurenpalet, dezelfde zes als in de kleurstudio van de website.',
       'Nieuwjaarsdag: daarom om 12:30.',
     ],
   },
@@ -445,7 +445,7 @@ export const CONFIRM = [
   `De reviews: ${B.REVIEWS.score.toFixed(1).replace('.', ',')} uit ${B.REVIEWS.count} op ${B.REVIEWS.source} (stand 2 december 2026). Andere reviews in je verhalen alleen met toestemming.`,
 ];
 
-export const BIO_NAME = 'Blanche Beauty | Nijmegen';
+export const BIO_NAME = 'Blanche | Nijmegen';
 export const BIO = `Nagels · Wimpers · Brows · Hawin & Kinga
 BIAB · Korean lash lift · Brow lamination
 📍 ${B.STREET}, Nijmegen (in Pure Clinics)

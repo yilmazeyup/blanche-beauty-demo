@@ -174,7 +174,8 @@ em{font-style:italic}
 
 const ARROW = '<svg viewBox="0 0 54 18" aria-hidden="true"><path d="M0 9h51M43 1l8 8-8 8" fill="none" stroke="currentColor" stroke-width="2.2"/></svg>';
 const STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6L2.5 9.4l6.6-.8z" fill="currentColor"/></svg>';
-export const brand = () => '<span class="brand"><span class="script">Blanche</span><span class="beauty">BEAUTY</span></span>';
+/** The wordmark: "Blanche" alone, as Hawin asked on 3 Dec 2026 (no "Beauty"). */
+export const brand = () => '<span class="brand"><span class="script">Blanche</span></span>';
 const mast = (left, right) => `<div class="blk mast"><span>${esc(left)}</span><span>${esc(right)}</span></div>`;
 const foot = (left, right = '') => `<div class="blk foot">${left}${right}</div>`;
 const cta = (text) => `<span class="cta">${esc(text)}</span>`;
@@ -465,7 +466,7 @@ ${mast('Info', 'Zo boek je')}
     { title: 'Bellen of WhatsApp', text: BUSINESS.phone },
     { title: 'Mail of DM', text: BUSINESS.email },
   ])}</div>
-<p class="blk eyebrow" ${at(1300)} data-lines="1">Blanche Beauty · KvK ${esc(BUSINESS.kvk)}</p>
+<p class="blk eyebrow" ${at(1300)} data-lines="1">Blanche · KvK ${esc(BUSINESS.kvk)}</p>
 ${foot(brand(), cta('Tot snel'))}`);
 
 export const storyHow = (lines) =>
