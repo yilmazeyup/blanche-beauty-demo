@@ -1,4 +1,4 @@
-import { ADD_ONS, LENGTH_NL, LOOKS, POLISH, SHAPE_NL, type L10n, type Look, type NailLength, type NailShape, type PolishShade } from '@blanche/shared';
+import { ADD_ONS, LENGTH_NL, LOOKS, POLISH, SHAPE_NL, type L10n, type Look, type PolishShade } from '@blanche/shared';
 import { useEffect, useSyncExternalStore } from 'react';
 
 import { currentTeam, jsonInit, onTeam, publicCall, teamCall } from './client';
@@ -40,8 +40,22 @@ export type LiveRequest = {
   createdAt: string;
   updatedAt?: string;
   client: Person;
-  channel: 'site' | 'app';
+  /** `studio` or `phone`: placed by the studio itself in the agenda (a walk-in, a phone call), since 8 Dec 2026. */
+  channel: Channel;
+  /**
+   * What the booking asked for besides the treatment (booking contract of 8 Dec 2026): the nail art designs of the level
+   * (ids such as "swirls", "french", "mixed"), the nails' shape and length, a drink from Blanche Café to have ready when
+   * she arrives (a café menu id), and how many photos of her own nails she added (only the team sees them).
+   */
+  nailArt?: string[];
+  shape?: string | null;
+  length?: string | null;
+  coffee?: string | null;
+  photos?: number;
 };
+
+/** Where a booking came from: Blanche's website or app, or the studio itself (a walk-in or a phone call). */
+export type Channel = 'site' | 'app' | 'studio' | 'phone';
 
 export type WaitStatus = 'waiting' | 'offered' | 'done' | 'removed';
 /** A day with the free times that fit a wish; `freed`: that time came free because an appointment was cancelled. */
@@ -102,10 +116,26 @@ type Hours = { open: string; close: string } | null;
 /** The part of `GET /catalog` this admin uses. */
 export type Catalog = {
   locations: { id: string; city: string; hours: Record<string, Hours> }[];
-  treatments: { id: string; category: string; name: L10n; minutes: number; priceFrom: number; locations: string[]; addOns?: string[]; refillDays?: number }[];
+  treatments: {
+    id: string;
+    category: string;
+    name: L10n;
+    minutes: number;
+    priceFrom: number;
+    locations: string[];
+    addOns?: string[];
+    refillDays?: number;
+    /** BIAB on the hands is one treatment in four levels (0 nude, 1–3 nail art); the feet are a group of their own. */
+    group?: string;
+    level?: number;
+    priceTo?: number;
+    minutesFrom?: number;
+  }[];
   addOns: { id: string; name: L10n; price: number; minutes: number; from?: boolean }[];
   specialists: { id: string; name: string; locationId: string; categories: string[] }[];
   dayParts: { id: Part; from: string; to: string }[];
+  /** Blanche Café: what a client can have ready when she arrives (paid in the café). */
+  cafe?: { menu?: { id: string; name: L10n | string; price?: number }[] };
 };
 
 export type HuidlyState = {
@@ -212,6 +242,26 @@ export function useHuidly(): HuidlyState {
 }
 
 export const reloadHuidly = () => void load();
+
+/**
+ * An appointment as Huidly answered it after a change made here (moved, made longer, placed by the studio): shown at
+ * once everywhere in the panel, then loaded again with the rest.
+ */
+export function applyRequest(next: LiveRequest, reload = true) {
+  version += 1;
+  const known = state.requests.some((r) => r.id === next.id);
+  set({ ...state, requests: known ? state.requests.map((r) => (r.id === next.id ? { ...r, ...next } : r)) : [next, ...state.requests] });
+  // A load that was under way is thrown away above (it could undo this); the rest comes from Huidly again. A change shown
+  // before Huidly answered (`reload` false) waits for that answer.
+  if (reload) void load();
+}
+
+/** An appointment the studio took out of the agenda (one it had placed itself). */
+export function dropRequest(id: string, reload = true) {
+  version += 1;
+  set({ ...state, requests: state.requests.filter((r) => r.id !== id) });
+  if (reload) void load();
+}
 
 // ── Answers from the team ─────────────────────────────────────────────────
 
@@ -356,19 +406,33 @@ export type NoteParts = {
   colour: { name: string; shade: PolishShade | null } | null;
   look: { name: string; known: Look | null } | null;
   /** Nail length and shape as the site and app write them ("Lengte: kort", "Vorm: square"); `id` null for a word the panel does not know. */
-  length: { name: string; id: NailLength | null } | null;
-  shape: { name: string; id: NailShape | null } | null;
+  length: { name: string; id: string | null } | null;
+  shape: { name: string; id: string | null } | null;
   moment: 'quiet' | 'chat' | null;
+  /** The nail art designs, the drink from the café and the number of photos, as the site and app write them (8 Dec 2026). */
+  art: string[];
+  coffee: string | null;
+  photos: number;
   /** The client's own words. */
   words: string;
 };
 
 /** The Dutch words for a length and a shape, back to their ids; "kort rond" and "coffin" are how the live try-on wrote them. */
-const LENGTH_OF: Record<string, NailLength> = Object.fromEntries(Object.entries(LENGTH_NL).map(([id, word]) => [word, id as NailLength]));
-const SHAPE_OF: Record<string, NailShape> = {
-  ...Object.fromEntries(Object.entries(SHAPE_NL).map(([id, word]) => [word, id as NailShape])),
+const LENGTH_OF: Record<string, string> = {
+  ...Object.fromEntries(Object.entries(LENGTH_NL).map(([id, word]) => [String(word).toLowerCase(), id])),
+  kort: 'short',
+  medium: 'medium',
+  lang: 'long',
+};
+const SHAPE_OF: Record<string, string> = {
+  ...Object.fromEntries(Object.entries(SHAPE_NL).map(([id, word]) => [String(word).toLowerCase(), id])),
   'kort rond': 'round',
   coffin: 'coffin',
+  // Hawin's own words for her four shapes (8 Dec 2026).
+  vierkant: 'square',
+  rond: 'round',
+  ovaal: 'oval',
+  amandel: 'almond',
 };
 
 /**
@@ -377,19 +441,25 @@ const SHAPE_OF: Record<string, NailShape> = {
  * swatch, the look as a photo and the nails' length and shape as chips.
  */
 export function readNote(note: string, c: Catalog | null): NoteParts {
-  const out: NoteParts = { extras: [], colour: null, look: null, length: null, shape: null, moment: null, words: '' };
+  const out: NoteParts = { extras: [], colour: null, look: null, length: null, shape: null, moment: null, art: [], coffee: null, photos: 0, words: '' };
   const words: string[] = [];
   for (const raw of note.split(' · ')) {
     const part = raw.trim();
     if (!part) continue;
-    const m = /^(Extra[’']s|Kleur|Look|Lengte|Vorm|Moment):\s*(.+)$/i.exec(part);
+    const m = /^(Extra[’']s|Kleur|Look|Lengte|Vorm|Moment|Nail art|Koffie|Foto[’']s):\s*(.+)$/i.exec(part);
     if (!m) {
       words.push(part);
       continue;
     }
     const label = m[1].toLowerCase();
     const value = m[2].trim();
-    if (label.startsWith('extra')) {
+    if (label === 'nail art') {
+      out.art = value.split(/,\s*/).filter(Boolean);
+    } else if (label === 'koffie') {
+      out.coffee = value;
+    } else if (label.startsWith('foto')) {
+      out.photos = Number.parseInt(value, 10) || 0;
+    } else if (label.startsWith('extra')) {
       for (const name of value.split(/,\s*/).filter(Boolean)) {
         const known = c?.addOns.find((a) => a.name.nl.toLowerCase() === name.toLowerCase()) ?? ADD_ONS.find((a) => a.name.nl.toLowerCase() === name.toLowerCase()) ?? null;
         out.extras.push({ name, known });

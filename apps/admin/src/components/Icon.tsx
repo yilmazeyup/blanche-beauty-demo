@@ -1,5 +1,3 @@
-import type { NailShape } from '@blanche/shared';
-
 const PATHS = {
   sparkle: 'M12 3.5c.6 4.3 2.6 6.4 7 7-4.4.7-6.4 2.7-7 7-.6-4.3-2.6-6.3-7-7 4.4-.6 6.4-2.7 7-7ZM19 3.5v3M17.5 5h3',
   calendar: 'M3.75 9.25a4 4 0 0 1 4-4h8.5a4 4 0 0 1 4 4v7a4 4 0 0 1-4 4h-8.5a4 4 0 0 1-4-4zM8 3.5V7M16 3.5V7M3.75 10h16.5',
@@ -42,12 +40,21 @@ const PATHS = {
   shapeCoffin: 'M7 21 8.6 4h6.8L17 21',
   shapeStiletto: 'M7 21v-8c0-4 2.4-8 5-11 2.6 3 5 7 5 11v8',
   ruler: 'M4 15.5 15.5 4l4.5 4.5L8.5 20zM8 12l1.8 1.8M10.8 9.2l1.8 1.8M13.6 6.4l1.8 1.8',
+  // The agenda: back and forth, a cup ready at the café, the photos of her nails, a pause, adding, undoing, a series.
+  prev: 'M14.5 6 8.5 12l6 6',
+  next: 'M9.5 6l6 6-6 6',
+  cup: 'M5 9.5h11v4.5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM16 11h1.5a2.5 2.5 0 0 1 0 5H16M8.5 3.5c-.8 1 .8 2 0 3M12 3.5c-.8 1 .8 2 0 3',
+  image: 'M4.5 5.5h15v13h-15zM4.5 15.5l4.2-4.2 3.3 3.3 2.2-2.2 5.3 5.1M15.2 9.3h.01',
+  pause: 'M9 5.5v13M15 5.5v13',
+  plus: 'M12 5v14M5 12h14',
+  undo: 'M9 14 4.5 9.5 9 5M5 9.5h9.5a5 5 0 0 1 0 10H11',
+  repeat: 'M17 3.5l3 3-3 3M4 11.5v-1a4 4 0 0 1 4-4h12M7 20.5l-3-3 3-3M20 12.5v1a4 4 0 0 1-4 4H4',
 } as const;
 
 export type IconName = keyof typeof PATHS;
 
-/** The glyph of each nail shape, for a booking's chip. */
-export const SHAPE_ICON: Record<NailShape, IconName> = {
+/** The glyph of each nail shape, for a booking's chip (older bookings may name a shape no longer offered). */
+export const SHAPE_ICON: Record<string, IconName> = {
   square: 'shapeSquare',
   squoval: 'shapeSquoval',
   round: 'shapeRound',

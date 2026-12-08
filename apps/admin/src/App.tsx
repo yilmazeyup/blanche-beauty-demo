@@ -198,7 +198,7 @@ function Panel() {
         <StudioView key={`studio-${locale}`} appts={appts} day={viewDay} now={now} today={today} events={happened} fast={demo.playing} stations={STATIONS} />
         <Feed items={feed} />
       </div>
-      <Agenda appts={appts} day={viewDay} now={now} today={today} stations={STATIONS} />
+      <Agenda now={now} />
       <Requests />
       <Waitlist />
       <div className="grid-two">

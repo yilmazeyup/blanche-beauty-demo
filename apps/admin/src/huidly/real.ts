@@ -25,7 +25,9 @@ export function realDay(day: Date, today: Date, requests: LiveRequest[], orders:
     .filter((r) => confirmed(r) && r.location === ROOM && sameDay(studioFace(r.start as string), day))
     .map((r) => realAppt(r, c))
     .sort((a, b) => a.start.getTime() - b.start.getTime());
+  // What clients booked themselves; what the studio placed in the agenda is not news for the studio.
   const asked: LiveEvent[] = requests
+    .filter((r) => r.channel !== 'studio' && r.channel !== 'phone')
     .map((r) => ({ r, at: studioFace(r.createdAt) }))
     .filter(({ at }) => sameDay(at, today))
     .map(({ r, at }) => ({ id: `hy-request-${r.id}`, at, kind: 'request', request: r, service: serviceOf(r, c), client: shortName(r) }));
@@ -39,9 +41,12 @@ export function realDay(day: Date, today: Date, requests: LiveRequest[], orders:
 /** Every confirmed appointment as the panel's appointments. */
 export const realAppts = (requests: LiveRequest[], c: Catalog | null): Appt[] => requests.filter(confirmed).map((r) => realAppt(r, c));
 
+/** Placed by the studio itself (a walk-in, a phone call): in the agenda and the studio, but not booked online. */
+const byStudio = (a: Appt) => a.huidly?.channel === 'studio' || a.huidly?.channel === 'phone';
+
 /** What was booked through the site and the app on a day: the appointments' prices and the gift cards sold that day. */
 export function bookedOn(day: Date, appts: Appt[], orders: LiveOrder[]): number {
-  const visits = appts.filter((a) => sameDay(a.start, day)).reduce((sum, a) => sum + a.price, 0);
+  const visits = appts.filter((a) => sameDay(a.start, day) && !byStudio(a)).reduce((sum, a) => sum + a.price, 0);
   const cards = liveOrders(orders)
     .filter((o) => sameDay(studioFace(o.createdAt), day))
     .reduce((sum, o) => sum + o.total, 0);

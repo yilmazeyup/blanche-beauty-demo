@@ -44,6 +44,8 @@ export class HuidlyError extends Error {
   constructor(
     readonly status: number,
     readonly code: string,
+    /** The whole answer, for errors that say more (a time that clashes lists what is in the way). */
+    readonly detail: Record<string, unknown> = {},
   ) {
     super(code);
   }
@@ -104,16 +106,21 @@ async function send<T>(path: string, init: RequestInit, token?: string): Promise
     throw new HuidlyError(0, 'offline');
   }
   if (!res.ok) {
-    const code = await res
+    const detail = await res
       .json()
-      .then((b: { error?: string }) => b.error ?? '')
-      .catch(() => '');
-    throw new HuidlyError(res.status, code || `http-${res.status}`);
+      .then((b: unknown) => (b && typeof b === 'object' ? (b as Record<string, unknown>) : {}))
+      .catch(() => ({}) as Record<string, unknown>);
+    const code = typeof detail.error === 'string' ? detail.error : '';
+    throw new HuidlyError(res.status, code || `http-${res.status}`, detail);
   }
   return (await res.json()) as T;
 }
 
-export const jsonInit = (method: string, body: unknown): RequestInit => ({ method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+export const jsonInit = (method: string, body: unknown): RequestInit => ({
+  method,
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify(body),
+});
 
 /** A call for the team. When Huidly no longer knows the token, the connection is dropped and the panel asks again. */
 export async function teamCall<T>(path: string, init: RequestInit = {}): Promise<T> {
@@ -125,6 +132,20 @@ export async function teamCall<T>(path: string, init: RequestInit = {}): Promise
     if (error instanceof HuidlyError && error.status === 401 && current === stored) keep(null);
     throw error;
   }
+}
+
+/** A file for the team (a booking's photo): fetched with the team token, as a blob. */
+export async function teamBlob(path: string): Promise<Blob> {
+  const stored = current;
+  if (!stored) throw new HuidlyError(401, 'signin-needed');
+  let res: Response;
+  try {
+    res = await fetch(`${BASE}/beheer${path}`, { mode: 'cors', credentials: 'omit', cache: 'no-store', headers: { Authorization: `Bearer ${stored.token}` } });
+  } catch {
+    throw new HuidlyError(0, 'offline');
+  }
+  if (!res.ok) throw new HuidlyError(res.status, `http-${res.status}`);
+  return res.blob();
 }
 
 /** What the studio offers, as Huidly has it (no token needed). */

@@ -1,4 +1,4 @@
-import { LENGTH_NAMES, LOOKS, polishById, SHAPE_NAMES, type CategoryId } from '@blanche/shared';
+import { LENGTH_NAMES, LOOKS, polishById, SHAPE_NAMES, type CategoryId, type L10n } from '@blanche/shared';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { clientFile } from '../data/clients';
@@ -152,7 +152,7 @@ export function RealClientCard({ appt, request: r, onClose }: { appt: Appt; requ
         <div>
           <h3>{name}</h3>
           <p>
-            {t(bookedOnline(r) ? 'card.booked' : 'card.asked', { when: `${dateShort(asked)} ${clock(asked)}` })} · {t(r.channel === 'app' ? 'req.viaApp' : 'req.viaSite')}
+            {t(bookedOnline(r) ? 'card.booked' : 'card.asked', { when: `${dateShort(asked)} ${clock(asked)}` })} · {t(r.channel === 'app' ? 'req.viaApp' : r.channel === 'studio' ? 'req.viaStudio' : r.channel === 'phone' ? 'req.viaPhone' : 'req.viaSite')}
           </p>
         </div>
       </div>
@@ -201,10 +201,10 @@ export function RealClientCard({ appt, request: r, onClose }: { appt: Appt; requ
           ) : null}
           {note.length || note.shape ? (
             <p>
-              <Icon name={note.shape?.id ? SHAPE_ICON[note.shape.id] : 'ruler'} size={15} stroke={1.7} />{' '}
+              <Icon name={note.shape?.id ? (SHAPE_ICON[note.shape.id] ?? 'polish') : 'ruler'} size={15} stroke={1.7} />{' '}
               {[
-                note.length ? `${t('req.length')}: ${note.length.id ? say(LENGTH_NAMES[note.length.id], note.length.name) : note.length.name}` : '',
-                note.shape ? `${t('req.shape')}: ${note.shape.id ? say(SHAPE_NAMES[note.shape.id], note.shape.name) : note.shape.name}` : '',
+                note.length ? `${t('req.length')}: ${note.length.id ? say((LENGTH_NAMES as Record<string, L10n | undefined>)[note.length.id], note.length.name) : note.length.name}` : '',
+                note.shape ? `${t('req.shape')}: ${note.shape.id ? say((SHAPE_NAMES as Record<string, L10n | undefined>)[note.shape.id], note.shape.name) : note.shape.name}` : '',
               ]
                 .filter(Boolean)
                 .join(' · ')}

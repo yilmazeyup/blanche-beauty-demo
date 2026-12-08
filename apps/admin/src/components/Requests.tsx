@@ -1,4 +1,4 @@
-import { LENGTH_NAMES, placeOf, SHAPE_NAMES } from '@blanche/shared';
+import { placeOf } from '@blanche/shared';
 import { useMemo, useState } from 'react';
 
 import { HuidlyError, useHuidlyTeam } from '../huidly/client';
@@ -20,9 +20,10 @@ import {
 } from '../huidly/data';
 import { dayDate, studioFace, studioIso } from '../huidly/time';
 import { Accent, useI18n, type MessageKey } from '../i18n';
-import { photoUrl } from '../photos';
+import { NoteChips } from './agenda/Extras';
+import { treatmentName } from './agenda/model';
 import { SignInForm } from './Connect';
-import { Icon, SHAPE_ICON } from './Icon';
+import { Icon } from './Icon';
 import { Head, useToast } from './ui';
 
 /** Keeps a Latin name or address in one piece inside Arabic text. */
@@ -35,6 +36,9 @@ const ERRORS: Record<string, MessageKey> = {
 };
 
 type View = 'open' | 'upcoming' | 'all';
+
+/** Where a booking came from. */
+const VIA: Record<string, MessageKey> = { site: 'req.viaSite', app: 'req.viaApp', studio: 'req.viaStudio', phone: 'req.viaPhone' };
 
 /**
  * Online afspraken: what clients booked on Blanche's website and app, as it comes in at Huidly. Since 3 Dec 2026 a client
@@ -114,11 +118,10 @@ function RequestCard({ r, all, catalog, onAnswered }: { r: LiveRequest; all: Liv
   const [error, setError] = useState<MessageKey | null>(null);
 
   const treatment = catalog?.treatments.find((x) => x.id === r.treatment);
-  const name = say(r.treatmentName ?? treatment?.name, r.treatment);
+  const name = treatmentName(r, catalog, say);
   // The city of the place, or nothing for a place the studio no longer has (an old request may name one).
   const place = catalog?.locations.find((l) => l.id === r.location)?.city ?? placeOf(r.location)?.city ?? '';
   const specialist = specialistFor(r, catalog);
-  const note = readNote(r.note, catalog);
   const span = partSpan(catalog, r.part);
   const received = studioFace(r.createdAt);
   const start = r.start ? studioFace(r.start) : null;
@@ -154,7 +157,7 @@ function RequestCard({ r, all, catalog, onAnswered }: { r: LiveRequest; all: Liv
         <span className={`chip ${tone}`}>{t(online ? 'req.status.booked' : `req.status.${r.status}`)}</span>
         {r.status === 'cancelled' && r.cancelledBy === 'customer' ? <span className="req-meta">{t('req.byClient')}</span> : null}
         <span className="req-meta">
-          {t(online ? 'req.booked' : 'req.received', { when: `${dateShort(received)} ${clock(received)}` })} · {t(r.channel === 'app' ? 'req.viaApp' : 'req.viaSite')}
+          {t(online ? 'req.booked' : 'req.received', { when: `${dateShort(received)} ${clock(received)}` })} · {t(VIA[r.channel] ?? 'req.viaSite')}
         </span>
       </div>
 
@@ -198,57 +201,7 @@ function RequestCard({ r, all, catalog, onAnswered }: { r: LiveRequest; all: Liv
         </div>
       </div>
 
-      {note.extras.length || note.colour || note.look || note.length || note.shape || note.moment || note.words ? (
-        <div className="req-note">
-          {note.extras.length ? (
-            <span className="note-chip">
-              <Icon name="wand" size={14} />
-              <em>{t('req.extras')}</em>
-              {note.extras.map((x) => (x.known ? `${say(x.known.name, x.name)} (${x.known.from ? `${t('req.fromShort')} ` : ''}${eurExact(x.known.price)})` : x.name)).join(', ')}
-            </span>
-          ) : null}
-          {note.colour ? (
-            <span className="note-chip">
-              <i className="swatch" style={{ background: note.colour.shade?.hex ?? 'transparent' }} />
-              <em>{t('req.colour')}</em>
-              {note.colour.name}
-            </span>
-          ) : null}
-          {note.look ? (
-            <span className="note-chip note-look">
-              {note.look.known ? <img src={photoUrl(note.look.known.photo)} alt="" /> : <Icon name="heart" size={14} />}
-              <em>{t('req.look')}</em>
-              {note.look.name}
-            </span>
-          ) : null}
-          {note.length ? (
-            <span className="note-chip">
-              <Icon name="ruler" size={14} />
-              <em>{t('req.length')}</em>
-              {note.length.id ? say(LENGTH_NAMES[note.length.id], note.length.name) : note.length.name}
-            </span>
-          ) : null}
-          {note.shape ? (
-            <span className="note-chip">
-              <Icon name={note.shape.id ? SHAPE_ICON[note.shape.id] : 'polish'} size={15} stroke={1.7} />
-              <em>{t('req.shape')}</em>
-              {note.shape.id ? say(SHAPE_NAMES[note.shape.id], note.shape.name) : note.shape.name}
-            </span>
-          ) : null}
-          {note.moment ? (
-            <span className="note-chip">
-              <Icon name={note.moment === 'quiet' ? 'moon' : 'chat'} size={14} />
-              <em>{t('req.moment')}</em>
-              {t(note.moment === 'quiet' ? 'req.moment.quiet' : 'req.moment.chat')}
-            </span>
-          ) : null}
-          {note.words ? (
-            <q className="req-words" dir="auto">
-              {note.words}
-            </q>
-          ) : null}
-        </div>
-      ) : null}
+      <NoteChips r={r} catalog={catalog} team={Boolean(team)} />
 
       {r.message && r.status !== 'requested' ? (
         <p className="req-message">
@@ -294,7 +247,7 @@ function RequestCard({ r, all, catalog, onAnswered }: { r: LiveRequest; all: Liv
  * free quarters within the part of the day asked for, the length and a message. A request for a place the studio no
  * longer has is confirmed at the studio's place.
  */
-function ConfirmForm({
+export function ConfirmForm({
   r,
   all,
   catalog,
@@ -396,7 +349,7 @@ function ConfirmForm({
   );
 }
 
-function CancelForm({ busy, onSend, onBack }: { busy: boolean; onSend: (body: Answer) => void; onBack: () => void }) {
+export function CancelForm({ busy, onSend, onBack }: { busy: boolean; onSend: (body: Answer) => void; onBack: () => void }) {
   const { t } = useI18n();
   const [message, setMessage] = useState('');
   return (
