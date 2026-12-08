@@ -1,6 +1,7 @@
 import { addDays, dateKey, startOfDay } from './format';
 import { atTime, hash } from './random';
-import { placesFor, serviceById, type AddOnId, type Service, type ServiceId } from './catalog';
+import { placesFor, serviceById, type AddOnId, type ArtId, type Service, type ServiceId } from './catalog';
+import type { NailLength, NailShape } from './nails';
 import { studioHours, type StudioLocationId } from './studio';
 import { STYLISTS, stylistById, worksAt, type Stylist, type StylistId } from './team';
 
@@ -10,8 +11,14 @@ export type Booking = {
   stylistId: StylistId;
   location: StudioLocationId;
   start: Date;
-  /** Nail art and other extras picked with it. */
+  /** Extras of the old menu (before 8 Dec 2026); nail art is now a level of its own (the service). */
   addOns?: AddOnId[];
+  /** The designs she picked within her nail art level. */
+  art?: ArtId[];
+  shape?: NailShape;
+  length?: NailLength;
+  /** A drink from Blanche Café, ready when she comes in (paid in the café). */
+  coffee?: string;
   /** A gel colour from the shade studio or a saved look, so the stylist can prepare. */
   shadeId?: string;
   lookId?: string;
@@ -97,7 +104,7 @@ export function firstSlot(
 }
 
 /**
- * Lisa's history at Blanche, all with Hawin: BIAB with a gel colour (True Red) three weeks ago and a nude one before
+ * Lisa's history at Blanche, all with Hawin: BIAB with a gel colour (True Red, nail art level 2) three weeks ago and a nude one before
  * that, a Korean lash lift, and a brow lamination coming up. The BIAB is due again, which Home suggests.
  */
 export function initialBookings(now: Date): Booking[] {
@@ -108,7 +115,8 @@ export function initialBookings(now: Date): Booking[] {
     { id: 'bb-next', serviceId: 'brow-lamination', stylistId: 'hawin', location: 'nijmegen', start: atTime(next, '16:30') },
     {
       id: 'bb-biab',
-      serviceId: 'biab-color',
+      serviceId: 'biab-art-2',
+      art: ['gel-polish'],
       stylistId: 'hawin',
       location: 'nijmegen',
       start: atTime(addDays(today, -20), '18:00'),
@@ -116,7 +124,7 @@ export function initialBookings(now: Date): Booking[] {
       lookId: 'look-red',
     },
     { id: 'bb-lift', serviceId: 'lash-lift', stylistId: 'hawin', location: 'nijmegen', start: atTime(addDays(today, -41), '11:00') },
-    { id: 'bb-biab-0', serviceId: 'biab-nude', stylistId: 'hawin', location: 'nijmegen', start: atTime(addDays(today, -48), '17:30'), addOns: ['sparkle'] },
+    { id: 'bb-biab-0', serviceId: 'biab-nude', stylistId: 'hawin', location: 'nijmegen', start: atTime(addDays(today, -48), '17:30') },
   ];
 }
 

@@ -1,27 +1,31 @@
 // One treatment: what it is, how a visit goes, how long it lasts, the nail art that goes with it, aftercare and the
 // questions people ask, with the booking button close by.
-import { $, addOnsOf, byId, categoryName, data, esc, img, L, link, lookSpec, money, onUpdate, params, photoOf, reveal, S, treatments } from '../core.js';
+import { $, byId, categoryName, data, esc, img, L, link, lookSpec, minutesOf, onUpdate, params, photoOf, priceLine, reveal, S, treatments } from '../core.js';
 import { arrow } from '../shell.js';
 
 const STICKER = { nails: 'cherry', lashes: 'lilac', brows: 'honey' };
+/** Treatments of the menu before 8 Dec 2026 that old links may still name, and what took their place. */
+const REPLACED = { 'biab-color': 'biab-art-2', manicure: 'biab-nude', 'biab-removal': 'biab-nude', 'brow-lash-combo': 'brow-lamination' };
 const FAQ = { nails: 3, lashes: 3, brows: 3 };
 
 export function start() {
   const main = $('#main');
   onUpdate(() => {
-    const t = byId[params.get('id')] ?? treatments()[0];
+    const t = byId[params.get('id')] ?? byId[REPLACED[params.get('id')]] ?? treatments()[0];
     document.title = `${L(t.name)} · Blanche`;
     const steps = data.content.steps[t.category] ?? [];
     const care = data.content.aftercare[t.category] ?? [];
-    const extras = addOnsOf(t);
+    // BIAB on the hands: Hawin's three nail art levels, with what each holds, its price and its time.
+    const levels = t.group === 'biab-hands' ? treatments().filter((x) => x.group === 'biab-hands' && Number(x.level) > 0) : [];
+    const designs = (n) => (data.catalog.nailArt ?? []).filter((d) => d.level === n);
     const others = treatments().filter((x) => x.category === t.category && x.id !== t.id);
     // The studio's named sets made with this treatment (data/content.json looks), each booked exactly like that.
     const looks = data.content.looks.filter((l) => l.service === t.id);
-    /** Under a look, after its colour, length and shape (lookSpec): its nail art, e.g. "Chrome · Mixed art". */
-    const lookLine = (l) => l.addOns.map((id) => L(extras.find((x) => x.id === id)?.name)).filter(Boolean).join(' · ');
+    /** Under a look, after its colour, length and shape (lookSpec): its nail art designs, e.g. "Chrome · French". */
+    const lookLine = (l) => (l.art ?? []).map((id) => L((data.catalog.nailArt ?? []).find((d) => d.id === id)?.name)).filter(Boolean).join(' · ');
     const facts = [
-      [S('duration'), S('minutes', { m: t.minutes })],
-      [S('price'), money(t.priceFrom)],
+      [S('duration'), S('minutes', { m: minutesOf(t) })],
+      [S('price'), priceLine(t)],
       ...(t.lasts && L(t.lasts) !== '—' ? [[S('lastsLabel'), esc(L(t.lasts))]] : []),
       ...(t.refillDays ? [[S('refillLabel'), S('refillAfter', { d: t.refillDays })]] : []),
       [S('where'), t.locations.map((id) => esc(data.catalog.locations.find((l) => l.id === id)?.city ?? id)).join(' · ')],
@@ -47,10 +51,18 @@ export function start() {
           : ''
       }
       ${
-        extras.length
-          ? `<section class="band extras-band"><div class="band-head" data-reveal><p class="eyebrow">${S('nailArt')}</p><h2 class="title">${S('extrasTitle')}</h2></div>
-             <ul class="addons wide" data-reveal>${extras.map((a) => `<li><span>${esc(L(a.name))}</span><span class="dots"></span><b>${a.from ? `${S('from')} ` : ''}${money(a.price)}</b></li>`).join('')}</ul>
-             <p class="fine">${S('nailArtNote')}</p></section>`
+        levels.length
+          ? `<section class="band extras-band"><div class="band-head" data-reveal><p class="eyebrow">${S('nailArt')}</p><h2 class="title">${S('extrasTitle')}</h2><p class="lede">${S('artLevelsNote')}</p></div>
+             <div class="plans art-levels-band" data-reveal>${levels
+               .map((x) => {
+                 const n = Number(x.level);
+                 const names = n < 3 ? designs(n).map((d) => L(d.name)).join(', ') : '';
+                 return `<article class="plan"><h3>${S('artLevel', { n })}</h3><p>${esc(S(`artScope${n}`))}${names ? `: ${esc(names)}` : ''}</p>
+                   <ul class="ticks"><li>${S('minutes', { m: minutesOf(x) })}</li></ul>
+                   <p class="plan-price"><b>${priceLine(x)}</b></p>
+                   <a class="link" href="${link(`afspraak/?behandeling=${x.id}`)}">${S('bookLevel')} ${arrow}</a></article>`;
+               })
+               .join('')}</div></section>`
           : ''
       }
       ${
@@ -82,7 +94,7 @@ export function start() {
         others.length
           ? `<section class="band more-band"><div class="band-head" data-reveal><p class="eyebrow">${esc(categoryName(t.category))}</p><h2 class="title">${S('alsoNice')}</h2></div>
              <div class="more">${others
-               .map((x) => `<a class="more-card" data-reveal href="${link(`behandeling/?id=${x.id}`)}"><img src="${photoOf(x)}" alt="" loading="lazy" /><span><b>${esc(L(x.name))}</b><small>${money(x.priceFrom)}</small></span></a>`)
+               .map((x) => `<a class="more-card" data-reveal href="${link(`behandeling/?id=${x.id}`)}"><img src="${photoOf(x)}" alt="" loading="lazy" /><span><b>${esc(L(x.name))}</b><small>${priceLine(x)}</small></span></a>`)
                .join('')}</div></section>`
           : ''
       }`;

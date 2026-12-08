@@ -1,8 +1,9 @@
 {
  "photos": {
   "biab-nude": "nails-nude",
-  "biab-color": "nails-red",
-  "manicure": "nails-pink",
+  "biab-art-1": "nails-pink",
+  "biab-art-2": "nails-chrome",
+  "biab-art-3": "nails-cherrymint",
   "biab-removal": "nails-work",
   "toes-nude": "nails-toes",
   "toes-french": "nails-toes",
@@ -10,8 +11,8 @@
   "lash-lift-tint": "lashes-up",
   "lash-tint": "lashes-up",
   "brow-lamination": "brows-lami",
-  "brow-shape": "brows-map",
-  "brow-lash-combo": "brows-serum"
+  "brow-lamination-tint": "brows-serum",
+  "brow-shape": "brows-map"
  },
  "categoryPhotos": {
   "nails": "nails-nude",
@@ -30,12 +31,12 @@
     "it": "Unghie"
    },
    "tagline": {
-    "nl": "BIAB, nail art & manicure",
-    "en": "BIAB, nail art & manicure",
-    "ar": "BIAB ورسم الأظافر والمانيكير",
-    "fr": "BIAB, nail art & manucure",
-    "de": "BIAB, Nail Art & Maniküre",
-    "it": "BIAB, nail art & manicure"
+    "nl": "BIAB & nail art, handen en voeten",
+    "en": "BIAB & nail art, hands and feet",
+    "ar": "BIAB ورسم الأظافر لليدين والقدمين",
+    "fr": "BIAB & nail art, mains et pieds",
+    "de": "BIAB & Nail Art, Hände und Füße",
+    "it": "BIAB & nail art, mani e piedi"
    }
   },
   {
@@ -68,12 +69,12 @@
     "it": "Sopracciglia"
    },
    "tagline": {
-    "nl": "Lamination & shaping",
-    "en": "Lamination & shaping",
-    "ar": "التثبيت والتشكيل",
-    "fr": "Lamination & restructuration",
-    "de": "Lamination & Formen",
-    "it": "Laminazione & modellatura"
+    "nl": "Lamination, verven & shaping",
+    "en": "Lamination, tint & shaping",
+    "ar": "التثبيت والصبغ والتشكيل",
+    "fr": "Lamination, teinture & restructuration",
+    "de": "Lamination, Färben & Formen",
+    "it": "Laminazione, tinta & modellatura"
    }
   }
  ],
@@ -604,8 +605,11 @@
    "id": "look-red",
    "name": "True Red",
    "photo": "nails-red",
-   "service": "biab-color",
-   "addOns": [],
+   "level": 2,
+   "service": "biab-art-2",
+   "art": [
+    "gel-polish"
+   ],
    "shade": "truered",
    "length": "short",
    "shape": "oval",
@@ -616,10 +620,10 @@
    "id": "look-cherry-french",
    "name": "Cherry French",
    "photo": "nails-art",
-   "service": "biab-nude",
-   "addOns": [
-    "french",
-    "mixed"
+   "level": 2,
+   "service": "biab-art-2",
+   "art": [
+    "french"
    ],
    "shade": "bliss",
    "length": "long",
@@ -630,10 +634,9 @@
    "id": "look-sparkle",
    "name": "Blanche’s Sparkle",
    "photo": "nails-sparkle",
-   "service": "biab-nude",
-   "addOns": [
-    "sparkle"
-   ],
+   "level": 2,
+   "service": "biab-art-2",
+   "art": [],
    "shade": "bliss",
    "length": "medium",
    "shape": "almond",
@@ -644,8 +647,9 @@
    "id": "look-chrome-drops",
    "name": "Chrome Drops",
    "photo": "nails-chrome",
-   "service": "biab-color",
-   "addOns": [
+   "level": 2,
+   "service": "biab-art-2",
+   "art": [
     "chrome"
    ],
    "shade": "bride",
@@ -657,11 +661,14 @@
    "id": "look-peony",
    "name": "Peony",
    "photo": "nails-peony",
-   "service": "biab-color",
-   "addOns": [],
+   "level": 2,
+   "service": "biab-art-2",
+   "art": [
+    "gel-polish"
+   ],
    "shade": "peony",
    "length": "short",
-   "shape": "squoval",
+   "shape": "square",
    "by": "hawin",
    "own": true
   },
@@ -669,8 +676,9 @@
    "id": "look-cat-club",
    "name": "Cat Club",
    "photo": "nails-cat",
-   "service": "biab-nude",
-   "addOns": [
+   "level": 3,
+   "service": "biab-art-3",
+   "art": [
     "mixed"
    ],
    "shade": "gelato",
@@ -682,8 +690,9 @@
    "id": "look-classic-french",
    "name": "Classic French",
    "photo": "nails-french",
-   "service": "biab-nude",
-   "addOns": [
+   "level": 2,
+   "service": "biab-art-2",
+   "art": [
     "french"
    ],
    "shade": "bride",
@@ -695,9 +704,10 @@
    "id": "look-blue-aura",
    "name": "Blue Aura",
    "photo": "nails-blue",
-   "service": "biab-color",
-   "addOns": [
-    "mixed"
+   "level": 2,
+   "service": "biab-art-2",
+   "art": [
+    "blooming-gel"
    ],
    "shade": "dorblu",
    "length": "short",
@@ -708,8 +718,9 @@
    "id": "look-laguna",
    "name": "Laguna",
    "photo": "nails-nude",
+   "level": "nude",
    "service": "biab-nude",
-   "addOns": [],
+   "art": [],
    "shade": "bride",
    "length": "medium",
    "shape": "square",
@@ -720,9 +731,10 @@
    "id": "look-domino-dots",
    "name": "Domino Dots",
    "photo": "nails-domino",
-   "service": "biab-nude",
-   "addOns": [
-    "polka"
+   "level": 3,
+   "service": "biab-art-3",
+   "art": [
+    "mixed"
    ],
    "shade": "bliss",
    "length": "medium",
@@ -733,13 +745,13 @@
    "id": "look-molten-chrome",
    "name": "Molten Chrome",
    "photo": "nails-molten",
-   "service": "biab-nude",
-   "addOns": [
-    "chrome",
+   "level": 3,
+   "service": "biab-art-3",
+   "art": [
     "mixed"
    ],
    "shade": "bride",
-   "length": "short",
+   "length": "medium",
    "shape": "oval",
    "own": true
   },
@@ -747,10 +759,9 @@
    "id": "look-strawberry-dots",
    "name": "Strawberry Dots",
    "photo": "nails-strawberry",
-   "service": "biab-color",
-   "addOns": [
-    "polka"
-   ],
+   "level": 2,
+   "service": "biab-art-2",
+   "art": [],
    "shade": "bloomy",
    "length": "short",
    "shape": "round",
@@ -760,10 +771,9 @@
    "id": "look-pastel-waves",
    "name": "Pastel Waves",
    "photo": "nails-pastel",
-   "service": "biab-nude",
-   "addOns": [
-    "stripes"
-   ],
+   "level": 2,
+   "service": "biab-art-2",
+   "art": [],
    "shade": "bliss",
    "length": "medium",
    "shape": "square",
@@ -773,8 +783,11 @@
    "id": "look-lilac-haze",
    "name": "Lilac Haze",
    "photo": "nails-mauve",
-   "service": "biab-color",
-   "addOns": [],
+   "level": 2,
+   "service": "biab-art-2",
+   "art": [
+    "chrome"
+   ],
    "shade": "lace",
    "length": "long",
    "shape": "almond",
@@ -784,26 +797,27 @@
    "id": "look-petrol-swirl",
    "name": "Petrol Swirl",
    "photo": "nails-petrol",
-   "service": "biab-color",
-   "addOns": [
+   "level": 3,
+   "service": "biab-art-3",
+   "art": [
     "mixed"
    ],
    "shade": "leaf",
-   "length": "short",
-   "shape": "round",
+   "length": "medium",
+   "shape": "oval",
    "own": true
   },
   {
    "id": "look-colour-pop-french",
    "name": "Colour Pop French",
    "photo": "nails-colorpop",
-   "service": "biab-nude",
-   "addOns": [
-    "french",
+   "level": 3,
+   "service": "biab-art-3",
+   "art": [
     "mixed"
    ],
    "shade": "bliss",
-   "length": "medium",
+   "length": "long",
    "shape": "almond",
    "own": true
   },
@@ -811,21 +825,23 @@
    "id": "look-golden-drops",
    "name": "Golden Drops",
    "photo": "nails-golden",
-   "service": "biab-nude",
-   "addOns": [
-    "chrome"
+   "level": 3,
+   "service": "biab-art-3",
+   "art": [
+    "mixed"
    ],
-   "shade": "sand",
-   "length": "medium",
-   "shape": "almond",
+   "shade": "lipgloss",
+   "length": "short",
+   "shape": "round",
    "own": true
   },
   {
    "id": "look-cherry-mint",
    "name": "Cherry Mint",
    "photo": "nails-cherrymint",
-   "service": "biab-color",
-   "addOns": [
+   "level": 3,
+   "service": "biab-art-3",
+   "art": [
     "mixed"
    ],
    "shade": "flannel",
@@ -837,14 +853,174 @@
    "id": "look-red-polka",
    "name": "Red Polka",
    "photo": "nails-redpolka",
-   "service": "biab-color",
-   "addOns": [
-    "polka",
+   "level": 3,
+   "service": "biab-art-3",
+   "art": [
     "mixed"
    ],
    "shade": "glam",
    "length": "medium",
    "shape": "almond",
+   "own": true
+  },
+  {
+   "id": "look-little-heart",
+   "name": "Little Heart",
+   "photo": "nails-pink",
+   "level": 1,
+   "service": "biab-art-1",
+   "art": [],
+   "shade": "clouds",
+   "length": "medium",
+   "shape": "almond",
+   "own": true
+  },
+  {
+   "id": "look-fine-line",
+   "name": "Fine Line",
+   "photo": "nails-fineline",
+   "level": 1,
+   "service": "biab-art-1",
+   "art": [
+    "dots"
+   ],
+   "shade": "nude",
+   "length": "short",
+   "shape": "square",
+   "own": true
+  },
+  {
+   "id": "look-red-ribbon",
+   "name": "Red Ribbon",
+   "photo": "nails-ribbon",
+   "level": 2,
+   "service": "biab-art-2",
+   "art": [],
+   "shade": "truered",
+   "length": "long",
+   "shape": "almond",
+   "own": true
+  },
+  {
+   "id": "look-butter-french",
+   "name": "Butter French",
+   "photo": "nails-butter",
+   "level": 2,
+   "service": "biab-art-2",
+   "art": [
+    "french"
+   ],
+   "shade": "gelato",
+   "length": "short",
+   "shape": "square",
+   "own": true
+  },
+  {
+   "id": "look-ballet-pink",
+   "name": "Ballet Pink",
+   "photo": "nails-ballet",
+   "level": "nude",
+   "service": "biab-nude",
+   "art": [],
+   "shade": "bride",
+   "length": "long",
+   "shape": "square",
+   "own": true
+  },
+  {
+   "id": "look-cafe-latte",
+   "name": "Café Latte",
+   "photo": "nails-latte",
+   "level": "nude",
+   "service": "biab-nude",
+   "art": [],
+   "shade": "nude",
+   "length": "short",
+   "shape": "square",
+   "own": true
+  },
+  {
+   "id": "look-pink-lemonade",
+   "name": "Pink Lemonade",
+   "photo": "nails-lemonade",
+   "level": 3,
+   "service": "biab-art-3",
+   "art": [
+    "mixed"
+   ],
+   "shade": "flirt",
+   "length": "long",
+   "shape": "almond",
+   "own": true
+  },
+  {
+   "id": "look-lucky-stars",
+   "name": "Lucky Stars",
+   "photo": "nails-stars",
+   "level": 3,
+   "service": "biab-art-3",
+   "art": [
+    "mixed"
+   ],
+   "shade": "fire",
+   "length": "short",
+   "shape": "round",
+   "own": true
+  },
+  {
+   "id": "look-graffiti-pastel",
+   "name": "Graffiti Pastel",
+   "photo": "nails-graffiti",
+   "level": 3,
+   "service": "biab-art-3",
+   "art": [
+    "mixed"
+   ],
+   "shade": "lace",
+   "length": "short",
+   "shape": "oval",
+   "own": true
+  },
+  {
+   "id": "look-flower-market",
+   "name": "Flower Market",
+   "photo": "nails-flowers",
+   "level": 3,
+   "service": "biab-art-3",
+   "art": [
+    "mixed"
+   ],
+   "shade": "peach",
+   "length": "short",
+   "shape": "round",
+   "own": true
+  },
+  {
+   "id": "look-cherry-stars",
+   "name": "Cherry Stars",
+   "photo": "nails-cherrystars",
+   "level": 3,
+   "service": "biab-art-3",
+   "art": [
+    "mixed"
+   ],
+   "shade": "wine",
+   "length": "short",
+   "shape": "round",
+   "own": true
+  },
+  {
+   "id": "look-tiny-charms",
+   "name": "Tiny Charms",
+   "photo": "nails-charms",
+   "level": 3,
+   "service": "biab-art-3",
+   "art": [
+    "mixed"
+   ],
+   "shade": "bride",
+   "length": "short",
+   "shape": "round",
    "own": true
   }
  ],

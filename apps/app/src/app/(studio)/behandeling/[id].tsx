@@ -3,7 +3,6 @@ import { useState } from 'react';
 import { useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AddOnChips } from '@/components/AddOnChips';
 import { Button, IconButton } from '@/components/Button';
 import { Icon } from '@/components/Icon';
 import { LookCard } from '@/components/LookCard';
@@ -13,8 +12,12 @@ import { Footer, Rail, Screen, Section } from '@/components/Screen';
 import { Tag } from '@/components/Tag';
 import { Txt } from '@/components/Txt';
 import {
-  addOnById,
   AFTERCARE,
+  ART_SCOPE,
+  artOf,
+  BOOKING_TEXT,
+  REPLACED,
+  servicesInGroup,
   CATEGORIES,
   categoryById,
   isServiceId,
@@ -24,7 +27,7 @@ import {
   PRODUCTS,
   serviceById,
   STEPS,
-  type AddOnId,
+  type ArtLevel,
   type Service,
 } from '@/data';
 import { useI18n } from '@/i18n';
@@ -34,7 +37,8 @@ import { useTheme } from '@/theme';
 
 export default function ServiceScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  if (!id || !isServiceId(id)) return <Redirect href="/boeken" />;
+  // A treatment of the old menu (BIAB + gelkleur, …) shows what took its place.
+  if (!id || !(isServiceId(id) || id in REPLACED)) return <Redirect href="/boeken" />;
   return <Detail service={serviceById(id)} />;
 }
 
@@ -45,8 +49,11 @@ function Detail({ service }: { service: Service }) {
   const { wide } = useLayout();
   const { t, text, euro } = useI18n();
   const category = categoryById(service.category);
-  const [extras, setExtras] = useState<AddOnId[]>([]);
-  const extra = extras.reduce((sum, id) => sum + addOnById(id).price, 0);
+  /** "70", or "95–100" when the visit's length depends on the design (level 3 nail art). */
+  const minutes = service.minutesFrom ? `${service.minutesFrom}–${service.minutes}` : String(service.minutes);
+  const priceText = (s: Service) => (s.priceTo ? t('common.from', { price: euro(s.price) }) : euro(s.price));
+  // BIAB on the hands: Hawin's three nail art levels, each booked as it is.
+  const levels = service.group === 'biab-hands' ? servicesInGroup('biab-hands').filter((s) => (s.level ?? 0) > 0) : [];
   // Who gives it where, as Huidly knows it: Hawin (nails, lashes and brows) and Kinga (nails), in Nijmegen. Shown by
   // name and what they do; there are no portraits.
   const team = placesFor(service).flatMap((place) => specialistsAt(place, service.category).map((s) => ({ ...s, place: locationBlanche(place) })));
@@ -54,14 +61,14 @@ function Detail({ service }: { service: Service }) {
     CATEGORIES.filter((c) => categories.includes(c.id))
       .map((c) => text(c.name))
       .join(' · ');
-  const looks = service.id === 'biab-nude' || service.id === 'biab-color' ? LOOKS : [];
+  const looks = service.group === 'biab-hands' ? LOOKS.filter((l) => l.service === service.id) : [];
   const products = PRODUCTS.filter((p) => p.after?.includes(service.category)).slice(0, 3);
   const hero = wide ? 460 : Math.round(Math.min(Math.max(height * 0.56, 400), 520));
 
-  const book = (location?: string, specialist?: string) =>
+  const book = (location?: string, specialist?: string, serviceId: string = service.id) =>
     router.push({
       pathname: '/afspraak/[serviceId]',
-      params: { serviceId: service.id, addOns: extras.join(','), ...(location ? { location } : null), ...(specialist ? { specialist } : null) },
+      params: { serviceId, ...(location ? { location } : null), ...(specialist ? { specialist } : null) },
     });
 
   const footer = (
@@ -69,10 +76,10 @@ function Detail({ service }: { service: Service }) {
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
         <View style={{ flex: 1 }}>
           <Txt variant="caption" color={theme.c.muted}>
-            {extras.length ? t('service.withExtras', { n: extras.length }) : t('common.minutes', { n: service.minutes })}
+            {t('common.minutes', { n: minutes })}
           </Txt>
           <Txt variant="price" style={{ fontSize: 28, lineHeight: 34 }}>
-            {euro(service.price + extra)}
+            {priceText(service)}
           </Txt>
         </View>
         <Button label={t('service.request')} iconAfter="arrow" onPress={() => book()} style={{ flex: 1.4 }} />
@@ -110,7 +117,7 @@ function Detail({ service }: { service: Service }) {
           {text(service.short)}
         </Txt>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 2 }}>
-          <Tag label={t('common.minutes', { n: service.minutes })} icon="clock" />
+          <Tag label={t('common.minutes', { n: minutes })} icon="clock" />
           {text(service.lasts) === '—' ? null : <Tag label={t('service.lasts', { time: text(service.lasts) })} icon="sparkle" />}
           {service.refill ? <Tag label={t('service.refillAfter', { days: service.refill.days })} icon="refresh" /> : null}
         </View>
@@ -132,10 +139,27 @@ function Detail({ service }: { service: Service }) {
         ))}
       </View>
 
-      {service.addOns?.length ? (
+      {levels.length ? (
         <View style={{ paddingHorizontal: 20, gap: 12 }}>
-          <Txt variant="title">{t('service.extras')}</Txt>
-          <AddOnChips service={service} value={extras} onChange={setExtras} />
+          <Txt variant="title">{text(BOOKING_TEXT.artAdd)}</Txt>
+          <View style={{ flexDirection: wide ? 'row' : 'column', gap: 10 }}>
+            {levels.map((s) => {
+              const n = (s.level ?? 1) as ArtLevel;
+              return (
+                <Tap key={s.id} onPress={() => book(undefined, undefined, s.id)} style={{ flex: wide ? 1 : undefined }}>
+                  <View style={{ gap: 4, padding: 16, borderRadius: theme.r, backgroundColor: theme.c.field, borderWidth: 1, borderColor: theme.c.line }}>
+                    <Txt variant="bodyStrong">{text(BOOKING_TEXT.level).replace('{n}', String(n))}</Txt>
+                    <Txt variant="small" color={theme.c.inkSoft}>
+                      {[text(ART_SCOPE[n]), n < 3 ? artOf(n).map((d) => text(d.name)).join(', ') : ''].filter(Boolean).join(': ')}
+                    </Txt>
+                    <Txt variant="caption" color={theme.c.muted}>
+                      {`${priceText(s)} · ${t('common.minutes', { n: s.minutesFrom ? `${s.minutesFrom}–${s.minutes}` : s.minutes })}`}
+                    </Txt>
+                  </View>
+                </Tap>
+              );
+            })}
+          </View>
         </View>
       ) : null}
 

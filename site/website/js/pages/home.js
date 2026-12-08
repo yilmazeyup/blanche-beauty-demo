@@ -1,10 +1,11 @@
 // The home page, classic and clear (Hawin, 2 and 3 Dec 2026; the research in blanche-research-2026-12). It opens with
-// the studio's own film under the title, as nailartclub.nl does, then booking, the real review score and today's hours.
+// the studio's own film under the title, as nailartclub.nl does (since 8 Dec one calm reel between two of her photos),
+// then booking, the real review score and today's hours.
 // Then the three crafts with their treatments; the prices are one click further, on the treatments page (Hawin: not on
 // top). How Blanche works ("Stil of kletsen?" first), the colours of the season on a real hand, looks, gift cards, the
 // app, Instagram, the visit, and working together.
 import { api } from '../api.js';
-import { $, appLink, byId, data, esc, hoursOn, img, inSentence, L, link, listOf, LOCALE, lookSpec, money, onUpdate, reveal, S, saved, state, treatments, weekdayName } from '../core.js';
+import { $, appLink, byId, data, esc, hoursOn, img, inSentence, L, link, listOf, LOCALE, lookSpec, money, onUpdate, reveal, S, saved, shadeArt, state, treatmentForShade, treatments, weekdayName } from '../core.js';
 import { coat } from '../fx.js';
 import { palette, tryOn } from '../kleurstudio.js';
 import { arrow, brand, placeCard } from '../shell.js';
@@ -35,34 +36,41 @@ function reviews() {
 }
 
 /**
- * The studio film, from Blanche's own clips (video/, sources in apps/app/assets/photos/CREDITS.md, made by
- * scripts/studiofilm.py): on a wide screen three tiles side by side (the studio, a brow lamination, and the studio's
- * named sets one after another), on a phone one reel of all of them. Each tile's caption names what is on screen: the
- * set's own name from the looks (data/content.json), switched halfway through each cross-fade. Muted and looping; it
- * plays while in view, with a button to pause it, and not by itself for someone who prefers less motion.
+ * The studio film (8 Dec 2026, after Hawin's notes on the three tiles): one calm reel of her own clips, one at a time with
+ * slow cross-fades (video/studio-film.mp4, and -sm for phones; made by scripts/studiofilm.py, sources in
+ * apps/app/assets/photos/CREDITS.md), between two still photos of her work from the portfolio. The caption under the
+ * reel names what is on screen: a look's own name (data/content.json) or the treatment, switched halfway through each
+ * cross-fade (the times are what the script prints). Muted and looping; it plays while in view, with a button to pause
+ * it, and not by itself for someone who prefers less motion. Phones get the reel alone.
  */
-const FILM = [
-  { name: 'studio-1', parts: [[0, 'studio']] },
-  { name: 'studio-2', parts: [[0, 'brow']] },
-  { name: 'studio-3', parts: [[0, 'look-red'], [3.6, 'look-cherry-french'], [6.8, 'look-molten-chrome'], [11, 'look-classic-french'], [15.3, 'look-sparkle']] },
-];
-const REEL = { name: 'studio-reel', parts: [[0, 'studio'], [3.9, 'brow'], [9.3, 'look-red'], [12.6, 'look-cherry-french'], [15.8, 'look-molten-chrome'], [20, 'look-classic-french'], [24.3, 'look-sparkle'], [28.7, 'studio']] };
-/** What a caption says: the studio, the brow treatment's name, or a look's own name. */
-const filmCaption = (key) =>
-  key === 'studio' ? S('filmStudio') : key === 'brow' ? L(byId['brow-lamination']?.name) : L(data.content.looks.find((l) => l.id === key)?.name) || S('filmStudio');
-const tile = ({ name, parts }, size) => `
-        <figure class="film-tile ${size}"><video muted loop playsinline preload="none" poster="${link(`video/${name}.jpg`)}" data-src="${link(`video/${name}.mp4`)}" data-parts="${esc(JSON.stringify(parts.map(([at, key]) => [at, filmCaption(key)])))}"></video><figcaption aria-live="off">${esc(filmCaption(parts[0][1]))}</figcaption></figure>`;
+const FILM = [[0, 'biab-nude'], [3.8, 'look-red'], [6.9, 'look-cherry-french'], [9.9, 'lash-lift'], [12.6, 'look-colour-pop-french'], [14.8, 'look-classic-french'], [18, 'look-molten-chrome'], [21.2, 'brow-lamination'], [25.4, 'look-sparkle'], [28.6, 'look-strawberry-dots'], [31.4, 'look-graffiti-pastel'], [34.6, 'biab-nude']];
+/** What a caption says: a look's own name, or a treatment's. */
+const filmCaption = (key) => L(data.content.looks.find((l) => l.id === key)?.name) || L(byId[key]?.name) || S('filmStudio');
+/** A still beside the reel: one of her photos from the portfolio (img/werk/), with a way into it. */
+const still = (id, side, href, caption) => `
+        <figure class="film-still ${side}">
+          <a href="${href}" tabindex="-1" aria-hidden="true"><img src="${link(`img/werk/${id}-640.webp`)}" srcset="${link(`img/werk/${id}-640.webp`)} 640w, ${link(`img/werk/${id}-1280.webp`)} 1280w" sizes="(min-width: 901px) 26vw, 10px" alt="" loading="lazy" decoding="async" /></a>
+          <figcaption><a href="${href}">${caption}</a>${arrow}</figcaption>
+        </figure>`;
+const pauseIcon = `<svg class="pause" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 1.5h2.6v11H3zM8.4 1.5H11v11H8.4z" fill="currentColor"/></svg><svg class="play" viewBox="0 0 14 14" aria-hidden="true"><path d="M3.5 1.5 12 7l-8.5 5.5z" fill="currentColor"/></svg>`;
 
 function hero() {
   const p = place();
+  const crafts = data.catalog.categories.filter((c) => c.id !== 'nails').map((c, i) => (i ? inSentence(L(c.name)) : L(c.name)));
   return `
     <section class="intro">
       <div class="intro-head">
         <p class="eyebrow">${S('heroEyebrow')}</p>
         <h1 class="hero-name">Blanche</h1>
       </div>
-      <div class="film" role="group" aria-label="${esc(S('filmLabel'))}">${FILM.map((t) => tile(t, 'wide')).join('')}${tile(REEL, 'narrow')}
-        <button type="button" class="film-toggle" data-film-toggle>${S('filmPause')}</button>
+      <div class="film" role="group" aria-label="${esc(S('filmLabel'))}">${still('img-1782', 'left', link('werk/?soort=lashes'), esc(crafts.join(' & ')))}
+        <figure class="film-main">
+          <div class="film-frame">
+            <video muted loop playsinline preload="none" poster="${link('video/studio-film.jpg')}" data-src="${link('video/studio-film.mp4')}" data-src-sm="${link('video/studio-film-sm.mp4')}"></video>
+            <button type="button" class="film-toggle" data-film-toggle>${pauseIcon}</button>
+          </div>
+          <figcaption><span class="film-name" data-film-name>${esc(filmCaption(FILM[0][1]))}</span><span class="film-where">${esc(place()?.city ?? 'Nijmegen')}</span></figcaption>
+        </figure>${still('ec160ace-cad', 'right', link('werk/'), S('navWork'))}
       </div>
       <div class="intro-foot">
         <div class="actions">
@@ -147,7 +155,7 @@ function shades() {
           <div class="studio-palette"></div>
           <p class="studio-pick" aria-live="polite"></p>
           <div class="actions">
-            <a class="btn btn-cherry" data-book-shade href="${link('afspraak/?behandeling=biab-color')}">${S('bookShade')}</a>
+            <a class="btn btn-cherry" data-book-shade href="${link('afspraak/?behandeling=biab-nude')}">${S('bookShade')}</a>
             <a class="btn btn-line" href="${link('kleurstudio/live/')}">${S('liveEyebrow')} ${arrow}</a>
           </div>
           <p class="fine"><a class="link" href="${link('kleurstudio/')}">${S('openStudio')} ${arrow}</a></p>
@@ -182,7 +190,10 @@ function looks() {
           <h2 class="title">${S('looksTitle')}</h2>
           <p class="lede">${S('looksText')}</p>
         </div>
-        <a class="btn btn-line" href="${appLink('inspiratie')}">${S('swipeInApp')} ${arrow}</a>
+        <div class="actions">
+          <a class="btn btn-line" href="${link('werk/')}">${S('navWork')} ${arrow}</a>
+          <a class="btn btn-line" href="${appLink('inspiratie')}">${S('swipeInApp')} ${arrow}</a>
+        </div>
       </div>
       <div class="looks" tabindex="0" aria-label="${esc(S('inspo'))}">${cards}</div>
     </section>`;
@@ -280,39 +291,45 @@ function listen(main) {
   });
 }
 
-/** The studio film: the tiles on a wide screen, the reel on a phone, playing while they are in view. */
+/** The studio film: one reel (the smaller file on a phone), playing while it is in view; its caption follows the clip. */
 function film(main) {
-  const box = $('.film', main);
-  if (!box) return;
-  const wide = matchMedia('(min-width: 901px)');
+  const video = $('.film-frame video', main);
+  if (!video) return;
   let paused = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let seen = false;
-  const shown = () => [...box.querySelectorAll(`.film-tile.${wide.matches ? 'wide' : 'narrow'} video`)];
   const run = () => {
-    for (const v of box.querySelectorAll('video')) if (!shown().includes(v)) v.pause();
-    for (const v of shown()) {
-      if (!v.getAttribute('src')) v.src = v.dataset.src;
-      v.muted = true;
-      if (paused || !seen) v.pause();
-      else v.play().catch(() => {});
-    }
+    if (!video.getAttribute('src')) video.src = matchMedia('(max-width: 700px)').matches ? video.dataset.srcSm : video.dataset.src;
+    video.muted = true;
+    if (paused || !seen) video.pause();
+    else video.play().catch(() => {});
   };
-  // Each tile's caption follows the clip on screen.
-  for (const v of box.querySelectorAll('video[data-parts]')) {
-    const parts = JSON.parse(v.dataset.parts);
-    if (parts.length < 2) continue;
-    const cap = v.nextElementSibling;
-    v.addEventListener(
-      'timeupdate',
-      () => {
-        const now = parts.filter(([at]) => at <= v.currentTime + 0.05).pop() ?? parts[0];
-        if (cap && cap.textContent !== now[1]) cap.textContent = now[1];
-      },
-      { signal: off.signal },
-    );
-  }
-  const toggle = $('[data-film-toggle]', box);
-  const label = () => (toggle.textContent = paused ? S('filmPlay') : S('filmPause'));
+  const name = $('[data-film-name]', main);
+  const parts = FILM.map(([at, key]) => [at, filmCaption(key)]);
+  let shown = parts[0][1];
+  let swap = 0;
+  video.addEventListener(
+    'timeupdate',
+    () => {
+      const now = (parts.filter(([at]) => at <= video.currentTime + 0.05).pop() ?? parts[0])[1];
+      if (now === shown) return;
+      shown = now;
+      // The old name fades out, the new one in.
+      name.classList.add('swap');
+      clearTimeout(swap);
+      swap = setTimeout(() => {
+        name.textContent = shown;
+        name.classList.remove('swap');
+      }, 230);
+    },
+    { signal: off.signal },
+  );
+  const toggle = $('[data-film-toggle]', main);
+  const label = () => {
+    const text = paused ? S('filmPlay') : S('filmPause');
+    toggle.setAttribute('aria-label', text);
+    toggle.title = text;
+    toggle.classList.toggle('is-paused', paused);
+  };
   toggle.addEventListener('click', () => {
     paused = !paused;
     label();
@@ -326,9 +343,11 @@ function film(main) {
     },
     { threshold: 0.2 },
   );
-  io.observe(box);
-  wide.addEventListener('change', run, { signal: off.signal });
-  off.signal.addEventListener('abort', () => io.disconnect());
+  io.observe(video);
+  off.signal.addEventListener('abort', () => {
+    io.disconnect();
+    clearTimeout(swap);
+  });
 }
 
 /** The live parts of a freshly drawn page. */
@@ -341,7 +360,7 @@ function mount(main) {
   const pick = (shade) => {
     hand.set(shade);
     $('.studio-pick', main).innerHTML = `${S('shadeIs')} <b>${esc(shade.name)}</b>`;
-    $('[data-book-shade]', main).href = link(`afspraak/?behandeling=biab-color&kleur=${shade.id}`);
+    $('[data-book-shade]', main).href = link(`afspraak/?behandeling=${treatmentForShade(shade)}&kleur=${shade.id}${shadeArt(shade)}`);
   };
   palette($('.studio-palette', main), {
     shades: season.map((s) => ({ ...s, family: 'season' })),

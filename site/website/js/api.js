@@ -74,6 +74,30 @@ async function call(method, path, payload) {
   return body;
 }
 
+/** A file as the raw body (a photo), with the same sign-in and errors as call(). */
+async function upload(path, blob) {
+  const headers = { Accept: 'application/json', 'Content-Type': blob.type || 'image/jpeg' };
+  const t = token.get();
+  if (t) headers.Authorization = `Bearer ${t}`;
+  let res;
+  try {
+    res = await fetch(`${API.base}/${path}`, { method: 'POST', headers, body: blob, mode: 'cors', credentials: 'omit' });
+  } catch {
+    throw new ApiError(0, { error: 'offline' });
+  }
+  let body = null;
+  try {
+    body = await res.json();
+  } catch {
+    /* empty answer */
+  }
+  if (!res.ok) {
+    if (res.status === 401) token.set(null);
+    throw new ApiError(res.status, body);
+  }
+  return body;
+}
+
 const q = (o) => new URLSearchParams(Object.entries(o).filter(([, v]) => v != null && v !== '')).toString();
 
 export const api = {
@@ -92,6 +116,8 @@ export const api = {
   appointments: () => call('GET', 'appointments'),
   requestAppointment: (a) => call('POST', 'appointments', a),
   cancelAppointment: (id) => call('POST', `appointments/${encodeURIComponent(id)}/cancel`, {}),
+  /** A photo of her nails for a booked appointment (a JPEG Blob); only the studio sees it, and it goes 30 days after. */
+  appointmentPhoto: (id, blob) => upload(`appointments/${encodeURIComponent(id)}/photos`, blob),
   // The waiting list: a day, or weekdays and parts of the day; the studio mails when a spot comes free
   waitlist: () => call('GET', 'waitlist'),
   joinWaitlist: (w) => call('POST', 'waitlist', w),

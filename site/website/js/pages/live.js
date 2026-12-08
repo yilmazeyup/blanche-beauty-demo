@@ -1,24 +1,37 @@
 // Live op je hand: the camera shows the visitor's own hand with the chosen colour, shape and nail art on the nails
 // (js/live-nails.js; MediaPipe runs on the device and nothing is sent). Without a camera the same works on a photo.
-// The choice travels on to the booking (?kleur, ?vorm, ?extra). It can come in on the URL (?kleur, ?vorm, ?kunst), and
+// The choice travels on to the booking (?behandeling, ?kleur, ?vorm, ?art: the nail art level and design it is). It can come in on the URL (?kleur, ?vorm, ?kunst), and
 // ?terug=app leads back to the app's shade studio. Nothing loads before the visitor starts: MediaPipe is about 23 MB.
-import { $, $$, L, S, data, esc, img, link, onUpdate, params } from '../core.js';
+import { $, $$, L, S, data, esc, img, link, onUpdate, params, treatmentForShade } from '../core.js';
 import { arrow } from '../shell.js';
 import { ARTS, SHAPES, liveNails } from '../live-nails.js';
 
-/** The studio's add-on for each design (catalog → addOns). */
-const ADDON = { french: 'french', chrome: 'chrome', sparkle: 'sparkle', dots: 'polka', stripes: 'stripes', flowers: 'flowers', mixed: 'mixed' };
+/**
+ * Each design of the try-on as Hawin's menu books it (catalog.nailArt): its nail art level and, where her levels name
+ * it, the design. Dots and stripes on two nails per hand are level 1; French, chrome and flowers (blooming gel) on all
+ * nails level 2; a different design on every nail level 3. Sparkle has no design of its own on her menu: level 2.
+ */
+const DESIGN = {
+  dots: { level: 1, art: 'dots' },
+  stripes: { level: 1, art: 'stripes' },
+  french: { level: 2, art: 'french' },
+  chrome: { level: 2, art: 'chrome' },
+  flowers: { level: 2, art: 'blooming-gel' },
+  sparkle: { level: 2, art: null },
+  mixed: { level: 3, art: 'mixed' },
+};
 /** A photo with the whole hand in it, so MediaPipe finds it; for visitors without a camera. */
 const SAMPLE = 'nails-hand';
 const POSTER = 'nails-red';
 
 /** Small outlines of the four shapes, for the shape buttons (a nail seen from above, tip up). */
 const SHAPE_ICON = {
+  square: 'M7 30V7.5Q7 6 8.5 6h7Q17 6 17 7.5V30',
   round: 'M7 30V12a5 5 0 0 1 10 0v18',
-  squoval: 'M7 30V8.5Q7 6 9.5 6h5Q17 6 17 8.5V30',
+  oval: 'M7 30V11C7 6.5 9.5 3.5 12 3.5S17 6.5 17 11v19',
   almond: 'M7 30V15C7 9 10 4.5 12 3c2 1.5 5 6 5 12v15',
-  coffin: 'M7 30V14l2.6-10h4.8L17 14v16',
 };
+const OLD_SHAPES = { squoval: 'square', coffin: 'square', ballerina: 'square', stiletto: 'almond' };
 const shapeIcon = (shape) =>
   `<svg viewBox="0 0 24 34" width="20" height="28" aria-hidden="true"><path d="${SHAPE_ICON[shape]}" fill="currentColor" fill-opacity=".14" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
 
@@ -29,7 +42,7 @@ export function start() {
   const shades = data.content.polish;
   const pick = {
     shade: shades.find((s) => s.id === params.get('kleur')) ?? shades.find((s) => s.id === 'truered') ?? shades[0],
-    shape: SHAPES.includes(params.get('vorm')) ? params.get('vorm') : 'round',
+    shape: SHAPES.includes(params.get('vorm')) ? params.get('vorm') : (OLD_SHAPES[params.get('vorm')] ?? 'round'),
     art: ARTS.includes(params.get('kunst')) ? params.get('kunst') : 'none',
   };
   const fromApp = params.get('terug') === 'app';
@@ -101,16 +114,20 @@ export function start() {
     },
   });
 
-  /** A design's name: the studio's own add-on name from the menu, in the visitor's language. */
+  /** A design's name: as Hawin's menu names it (catalog.nailArt), in the visitor's language; Sparkle as it is. */
   const artName = (a) => {
-    const addOn = data.catalog.addOns?.find((x) => x.id === ADDON[a]);
-    return addOn ? L(addOn.name) : S('art_none');
+    if (a === 'none') return S('art_none');
+    if (a === 'sparkle') return 'Sparkle';
+    const design = (data.catalog.nailArt ?? []).find((x) => x.id === DESIGN[a]?.art);
+    return design ? L(design.name) : a;
   };
   const lookLine = () => [S(`shape_${pick.shape}`), pick.art === 'none' ? '' : artName(pick.art)].filter(Boolean).join(' · ');
   const bookUrl = () => {
-    const treatment = pick.art === 'french' || pick.shade.family === 'nude' ? 'biab-nude' : 'biab-color';
-    const extra = ADDON[pick.art] ? `&extra=${ADDON[pick.art]}` : '';
-    return link(`afspraak/?behandeling=${treatment}&kleur=${pick.shade.id}&vorm=${pick.shape}${extra}`);
+    // No design: a nude shade is BIAB nude, a colour level 2 (gel polish). A design: its level, and the design.
+    const d = DESIGN[pick.art];
+    const treatment = d ? `biab-art-${d.level}` : treatmentForShade(pick.shade);
+    const art = d?.art ?? (treatment === 'biab-art-2' ? 'gel-polish' : null);
+    return link(`afspraak/?behandeling=${treatment}&kleur=${pick.shade.id}&vorm=${pick.shape}${art ? `&art=${art}` : ''}`);
   };
 
   function showStatus() {

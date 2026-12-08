@@ -1,5 +1,6 @@
 // Privacy: what the site keeps and why, in Dutch (binding) and English. Accounts, requests and orders are kept in Huidly,
-// the studio's booking system; the site sets no cookies and uses no tracking.
+// the studio's booking system; the site sets no cookies and uses no tracking. The paragraph on photos of her nails with
+// a booking (8 Dec 2026) is in the visitor's own language (js/i18n.js photosPrivacyText).
 import { $, S, data, esc, onUpdate, state } from '../core.js';
 
 const NL = (b) => `
@@ -13,6 +14,8 @@ const NL = (b) => `
   <p>Je gegevens staan in Huidly, het programma waarin de studio werkt (huidly.com). Huidly bewaart ze in Europa (Ierland); je aanvragen worden verwerkt via Microsoft Azure in de Verenigde Staten. Inloggen gaat met een code per e-mail; we bewaren geen wachtwoorden.</p>
   <h2>Hoe lang</h2>
   <p>Zolang je account bestaat. In Mijn Blanche kun je je account zelf verwijderen; afspraken en bestellingen die al bevestigd zijn, bewaart de studio zolang de wet dat vraagt (voor de boekhouding zeven jaar).</p>
+  <h2>Foto’s bij je afspraak</h2>
+  <p>${S('photosPrivacyText')}</p>
   <h2>Camera</h2>
   <p>Bij “Live op je hand” gebruikt de site je camera alleen als je hem zelf aanzet. Je hand wordt op je eigen toestel herkend (met MediaPipe van Google, dat via deze site zelf wordt geladen); het camerabeeld wordt niet opgeslagen en gaat nergens heen, ook niet naar Blanche, Huidly of Google. Een foto die je maakt, blijft op je toestel en wordt alleen bewaard als je dat zelf doet. Ook de omtrek van je nagels wordt op je toestel bepaald, door een klein model: NailNet, voor Blanche getraind op foto’s met een open licentie (<a href="../vendor/nails/CREDITS.md">de bronnen</a>).</p>
   <h2>Cookies</h2>
@@ -31,6 +34,8 @@ const EN = (b) => `
   <p>Your details are kept in Huidly, the program the studio works in (huidly.com), which stores them in Europe (Ireland); your requests are processed through Microsoft Azure in the United States. You sign in with a code by e-mail; no passwords are kept.</p>
   <h2>How long</h2>
   <p>As long as your account exists. You can delete it yourself in My Blanche; appointments and orders already confirmed are kept as long as the law requires (seven years for the books).</p>
+  <h2>${S('photosPrivacyTitle')}</h2>
+  <p>${S('photosPrivacyText')}</p>
   <h2>Camera</h2>
   <p>“Live on your hand” only uses your camera when you switch it on yourself. Your hand is recognised on your own device (with Google’s MediaPipe, served by this site itself); the camera image is not stored and goes nowhere, not to Blanche, Huidly or Google. A photo you take stays on your device until you save it yourself. The outline of your nails is found on your device too, by a small model: NailNet, trained for Blanche on openly licensed photos (<a href="../vendor/nails/CREDITS.md">the sources</a>).</p>
   <h2>Cookies</h2>

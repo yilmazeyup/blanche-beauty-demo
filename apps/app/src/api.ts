@@ -124,6 +124,11 @@ export type Catalog = {
     refillDays?: number | null;
     popular?: boolean;
     fresh?: boolean;
+    /** Level 3 nail art: "from" this price up to `priceTo`, 95 to 100 minutes. */
+    priceTo?: number;
+    minutesFrom?: number;
+    /** What booking asks for it: shape, length, colour, look, photos. */
+    options?: string[];
   }[];
   /** Nail art and taking off an old set: booked on top of a BIAB treatment, never on their own. */
   addOns?: { id: string; name?: HuidlyText; price?: number; minutes?: number; from?: boolean }[];
@@ -201,6 +206,13 @@ export type RemoteAppointment = {
   /** What the studio wrote with its answer. */
   message?: string | null;
   cancelledBy?: string | null;
+  /** What she chose so the studio can prepare (Huidly since 8 Dec 2026): her nail art designs, shape, length, a drink
+   * from the café ready when she comes in, and how many photos of her nails came with it. */
+  nailArt?: string[];
+  shape?: string | null;
+  length?: string | null;
+  coffee?: string | null;
+  photos?: number;
   createdAt?: string;
   updatedAt?: string;
 };
@@ -323,8 +335,35 @@ export const api = {
   // confirms with an exact time.
   appointments: () => call<{ appointments: RemoteAppointment[] }>('GET', 'appointments'),
   // `channel` tells the studio the request came from the app (Huidly stores it; the website sends nothing, which is "site").
-  requestAppointment: (a: { treatment: string; location: string; date: string; part: DayPart; start?: string; extras?: string[]; specialist?: string; note?: string }) =>
-    call<{ appointment: RemoteAppointment }>('POST', 'appointments', { ...a, channel: 'app' }),
+  requestAppointment: (a: {
+    treatment: string;
+    location: string;
+    date: string;
+    part: DayPart;
+    start?: string;
+    extras?: string[];
+    specialist?: string;
+    note?: string;
+    art?: string[];
+    shape?: string;
+    length?: string;
+    coffee?: string;
+  }) => call<{ appointment: RemoteAppointment }>('POST', 'appointments', { ...a, channel: 'app' }),
+  /** A photo of her nails for a booked appointment (a JPEG Blob, the web build); only the studio sees it, 30 days long. */
+  appointmentPhoto: async (id: string, photo: Blob) => {
+    const headers: Record<string, string> = { Accept: 'application/json', 'Content-Type': photo.type || 'image/jpeg' };
+    const t = token.get();
+    if (t) headers.Authorization = `Bearer ${t}`;
+    let res: Response;
+    try {
+      res = await fetch(`${API_BASE}/appointments/${encodeURIComponent(id)}/photos`, { method: 'POST', headers, body: photo, credentials: 'omit' });
+    } catch {
+      throw new ApiError(0, { error: 'offline' });
+    }
+    const body = (await res.json().catch(() => null)) as { photos?: number; error?: string } | null;
+    if (!res.ok) throw new ApiError(res.status, body);
+    return body;
+  },
   cancelAppointment: (id: string) => call<{ appointment: RemoteAppointment }>('POST', `appointments/${encodeURIComponent(id)}/cancel`, {}),
   // The waiting list: a full day, or a moment that suits her better; the studio mails her when a time comes free.
   waitlist: () => call<{ waitlist: WaitEntry[] }>('GET', 'waitlist'),

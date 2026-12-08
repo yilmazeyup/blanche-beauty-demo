@@ -26,7 +26,11 @@
 const VENDOR = new URL('../vendor/mediapipe/', import.meta.url);
 const LOG_HOST = 'odml.pa.googleapis.com';
 
-export const SHAPES = ['round', 'squoval', 'almond', 'coffin'];
+/** Hawin's four shapes ("Nail shapes", 6 Dec 2026), as the booking and the app have them. */
+export const SHAPES = ['square', 'round', 'oval', 'almond'];
+/** Shapes of older links and looks, as one of hers. */
+const OLD_SHAPES = { squoval: 'square', coffin: 'square', ballerina: 'square', stiletto: 'almond' };
+const shapeOf = (shape) => (SHAPES.includes(shape) ? shape : (OLD_SHAPES[shape] ?? 'round'));
 export const ARTS = ['none', 'french', 'chrome', 'sparkle', 'dots', 'stripes', 'flowers', 'mixed'];
 /** Mixed art: a different design per finger, thumb first. */
 const MIXED = ['french', 'dots', 'none', 'sparkle', 'stripes'];
@@ -130,7 +134,7 @@ const FINGERS = [
   { joint: 19, tip: 20, width: 0.37, cuticle: 0.52 },
 ];
 /** How far each shape reaches past the fingertip, as a share of the last bone. */
-const REACH = { round: 0.08, squoval: 0.12, almond: 0.38, coffin: 0.4 };
+const REACH = { square: 0.12, round: 0.08, oval: 0.22, almond: 0.38 };
 
 /** True when the back of the hand faces the camera. MediaPipe names hands as if the image were mirrored; this rule
  *  holds for both hands, mirrored or not, because the name and the turn of wrist, index and pinky flip together. */
@@ -170,7 +174,7 @@ function nailsOf(points, shape, back) {
     const uy = (b.y - a.y) / bone;
     const width = knuckles * f.width;
     const start = f.cuticle * bone;
-    const length = Math.max(bone - start + REACH[shape] * bone, width * 0.5);
+    const length = Math.max(bone - start + REACH[shapeOf(shape)] * bone, width * 0.5);
     const natural = Math.max(bone - start + REACH.round * bone, width * 0.5);
     return { finger, x: a.x + ux * start, y: a.y + uy * start, angle: Math.atan2(uy, ux), length, natural, width, z: b.z };
   });
@@ -208,27 +212,25 @@ function outline(ctx, length, width, shape) {
   const base = Math.min(L * 0.2, r * 0.8); // how far the cuticle's corners sit from its middle
   ctx.beginPath();
   ctx.moveTo(base, -r);
-  if (shape === 'squoval') {
-    const k = Math.min(r * 0.5, L * 0.25);
+  const form = shapeOf(shape);
+  if (form === 'square') {
+    // Straight free edge, corners only just softened.
+    const k = Math.min(r * 0.22, L * 0.1);
     ctx.lineTo(L - k, -r);
     ctx.quadraticCurveTo(L, -r, L, -r + k);
     ctx.lineTo(L, r - k);
     ctx.quadraticCurveTo(L, r, L - k, r);
-  } else if (shape === 'almond') {
+  } else if (form === 'almond') {
     const s = L * 0.5;
     ctx.lineTo(s, -r);
     ctx.bezierCurveTo(s + (L - s) * 0.55, -r, L - (L - s) * 0.1, -r * 0.34, L, 0);
     ctx.bezierCurveTo(L - (L - s) * 0.1, r * 0.34, s + (L - s) * 0.55, r, s, r);
-  } else if (shape === 'coffin') {
-    const s = L * 0.45;
-    const t = r * 0.44;
-    const k = r * 0.14;
+  } else if (form === 'oval') {
+    // Longer and softer than round, without the almond's point.
+    const s = L * 0.55;
     ctx.lineTo(s, -r);
-    ctx.lineTo(L - k, -t);
-    ctx.quadraticCurveTo(L, -t, L, -t + k);
-    ctx.lineTo(L, t - k);
-    ctx.quadraticCurveTo(L, t, L - k, t);
-    ctx.lineTo(s, r);
+    ctx.bezierCurveTo(s + (L - s) * 0.62, -r, L, -r * 0.62, L, 0);
+    ctx.bezierCurveTo(L, r * 0.62, s + (L - s) * 0.62, r, s, r);
   } else {
     const k = Math.min(r * 0.95, L * 0.45);
     ctx.lineTo(L - k, -r);
@@ -525,7 +527,7 @@ const layerCanvas = canvasOf(LAYER);
 /**
  * One nail painted on its own outline. NailNet's answer (CROP × CROP probabilities, the nail pointing up) becomes a clean
  * shape (nailShape), and the coat, design, curve and light are painted in the nail's frame and cut to it. A chosen shape
- * longer than the real nail (almond, coffin) adds its outline beyond the free edge. Returns false when the answer holds
+ * longer than the real nail (almond, oval) adds its outline beyond the free edge. Returns false when the answer holds
  * no nail of a believable size, so the caller draws the nail from the finger's points instead.
  */
 /** A shape's hull (crop pixels) in the frame's pixels: the inverse of cropInto. */
@@ -649,7 +651,7 @@ function paintMasked(ctx, nail, look, light, shape, roi) {
   s.fillStyle = '#fff';
   s.fill();
   const want = nail.length * k;
-  if ((look.shape === 'almond' || look.shape === 'coffin') && want > L) {
+  if ((shapeOf(look.shape) === 'almond' || shapeOf(look.shape) === 'oval') && want > L) {
     s.save();
     s.translate(cx, base);
     s.rotate(-Math.PI / 2);

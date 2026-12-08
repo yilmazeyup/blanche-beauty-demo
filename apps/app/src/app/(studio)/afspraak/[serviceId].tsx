@@ -1,12 +1,11 @@
 import * as Haptics from 'expo-haptics';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { ScrollView, View, type ScrollViewInstance } from 'react-native';
+import { createElement, useEffect, useMemo, useRef, useState } from 'react';
+import { Platform, ScrollView, View, type ScrollViewInstance } from 'react-native';
 
 import { api, asApiError, DAY_PARTS, dayOf, isoDay, PART_KEY, partAt, type ApiError, type DayPart } from '@/api';
-import { AddOnChips } from '@/components/AddOnChips';
 import { Button, IconButton } from '@/components/Button';
-import { Chips } from '@/components/Chips';
+import { Chips, NailShapeMark } from '@/components/Chips';
 import { Field, Notice } from '@/components/Field';
 import { Icon } from '@/components/Icon';
 import { FadeIn, Tap } from '@/components/Motion';
@@ -17,22 +16,35 @@ import { SignedInAs, SignIn } from '@/components/SignIn';
 import { Txt } from '@/components/Txt';
 import {
   addDays,
-  addOnById,
+  ART_SCOPE,
+  artOf,
+  asks,
+  BOOKING_TEXT,
+  CAFE_DRINKS,
+  CAFE_TEXT,
   categoryById,
   DEALS,
   isServiceId,
   LENGTH_NAMES,
+  levelService,
   locationBlanche,
   lookById,
+  LOOKS,
   NAIL_LENGTHS,
   NAIL_SHAPES,
   placesFor,
   POLISH,
+  REPLACED,
   rewardById,
   serviceById,
+  servicesInGroup,
   SHAPE_NAMES,
+  shapeOf,
   studioHours,
-  type AddOnId,
+  type ArtId,
+  type ArtLevel,
+  type BlanchePhoto,
+  type Look,
   type NailLength,
   type NailShape,
   type Service,
@@ -55,7 +67,10 @@ import { useTheme } from '@/theme';
 // day and time are then chosen already.
 type Params = {
   serviceId: string;
+  /** Old links: extras of the menu before 8 Dec 2026, no longer asked. */
   addOns?: string;
+  /** The designs within the nail art level, "chrome,french". */
+  art?: string;
   look?: string;
   shade?: string;
   deal?: string;
@@ -71,25 +86,39 @@ type Params = {
 
 export default function BookingScreen() {
   const params = useLocalSearchParams<Params>();
-  if (!params.serviceId || !isServiceId(params.serviceId)) return <Redirect href="/boeken" />;
-  return <Booking service={serviceById(params.serviceId)} params={params} />;
+  // A link of the old menu (BIAB + gelkleur, …) books what took its place.
+  if (!params.serviceId || !(isServiceId(params.serviceId) || params.serviceId in REPLACED)) return <Redirect href="/boeken" />;
+  return <Booking start={serviceById(params.serviceId)} params={params} />;
 }
 
 const isDay = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
 const isTime = (v: unknown): v is string => typeof v === 'string' && /^\d{2}:\d{2}$/.test(v);
 const isLength = (v: unknown): v is NailLength => NAIL_LENGTHS.includes(v as NailLength);
 const isShape = (v: unknown): v is NailShape => NAIL_SHAPES.includes(v as NailShape);
+/** "70", or "95–100" when the visit's length depends on the design. */
+const minutesOf = (s: Service) => (s.minutesFrom ? `${s.minutesFrom}–${s.minutes}` : String(s.minutes));
+const levelOf = (s: Service) => (s.level ?? 0) as 0 | ArtLevel;
+
+/** A real example from Hawin's work (one of her looks) for a length, a shape or a level, her own first, no photo twice. */
+function exampleOf(field: 'length' | 'shape' | 'level', value: string | number, used: Set<BlanchePhoto>): Look | null {
+  const looks = LOOKS.filter((l) => l[field] === value).sort((a, b) => Number(Boolean(b.own)) - Number(Boolean(a.own)));
+  const look = looks.find((l) => !used.has(l.photo)) ?? looks[0] ?? null;
+  if (look) used.add(look.photo);
+  return look;
+}
 
 /**
- * Afspraak maken, as on the studio's Salonized page: the treatment with its extras, colour, look or deal; for nails the
- * length and shape; the place (only when there is more than one); who does it (Hawin or Kinga for nails, or no
+ * Afspraak maken, as on the studio's Salonized page and Hawin's menu (6 Dec 2026): the treatment (BIAB on the hands with
+ * an optional nail art level and its designs, on the feet nude or French), then only what it asks (its options: length
+ * and shape with real examples from her looks, colour, look, photos of her nails on the web); the place (only when there
+ * is more than one); who does it (Hawin or Kinga for nails, or no
  * preference); a day, a part of the day (ochtend, middag, avond) and a free time from Huidly; quiet or a chat ("Stil of
  * kletsen?"); a note; and who you are. Where the studio books at once (Huidly says `instant`, Blanche since 3 Dec 2026)
  * the picked time is confirmed right away; otherwise it is a request for a part of the day that the studio confirms
  * with a time. A full day, or no time that suits her, leads to the waiting list. What the studio needs to know beyond
  * the treatment and the chosen specialist travels in the note, in Dutch.
  */
-function Booking({ service, params }: { service: Service; params: Params }) {
+function Booking({ start, params }: { start: Service; params: Params }) {
   const theme = useTheme();
   const { wide } = useLayout();
   const { t, text, euro, dayShort, weekday } = useI18n();
@@ -98,7 +127,8 @@ function Booking({ service, params }: { service: Service; params: Params }) {
   // Her mobile number for the reminder by text message (Huidly's job "sms"), asked once when her account has none.
   const [phone, setPhone] = useState('');
 
-  const places = placesFor(service);
+  // Every level of a treatment is given at the same places: where the treatment she started with is.
+  const places = placesFor(start);
   const askedPlace = (params.location ?? params.locatie) as StudioLocationId | undefined;
   const [location, setLocation] = useState<StudioLocationId>(() =>
     askedPlace && places.includes(askedPlace) ? askedPlace : places.includes('nijmegen') ? 'nijmegen' : places[0],
@@ -106,18 +136,35 @@ function Booking({ service, params }: { service: Service; params: Params }) {
   const place = locationBlanche(location);
 
   const look = params.look ? lookById(params.look) : undefined;
-  const nails = service.category === 'nails';
-  const shade = nails ? POLISH.find((p) => p.id === (params.shade || look?.shade)) : undefined;
+  const shade = start.category === 'nails' ? POLISH.find((p) => p.id === (params.shade || look?.shade)) : undefined;
+  // BIAB nude takes a nude shade: any other colour is nail art level 2 (gel polish).
+  const [service, setService] = useState<Service>(() => (start.id === 'biab-nude' && shade && shade.family !== 'nude' ? levelService(2) : start));
+  /** Whether booking asks this for the treatment (its options: shape, length, colour, look, photos). */
+  const ask = (o: Parameters<typeof asks>[1]) => asks(service, o);
+  const level = levelOf(service);
+  const [art, setArt] = useState<ArtId[]>(() => {
+    const asked = (params.art ? params.art.split(',') : (look?.art ?? [])) as ArtId[];
+    return start.id === 'biab-nude' && service.id !== start.id ? ['gel-polish'] : asked;
+  });
+  const designs = level > 0 ? artOf(level as ArtLevel) : [];
+  const chosenArt = art.filter((a) => designs.some((d) => d.id === a));
   const deal = params.deal ? DEALS.find((d) => d.id === params.deal && d.service === service.id) : undefined;
-  const [extras, setExtras] = useState<AddOnId[]>(() =>
-    (params.addOns ? params.addOns.split(',') : (look?.addOns ?? [])).filter((x): x is AddOnId => !!x && service.addOns?.includes(x as AddOnId) === true),
-  );
   // The nails as she wants them: a look brings its own length and shape (estimated from its photo), she may change them.
   const [length, setLength] = useState<NailLength | null>(() => (isLength(params.lengte) ? params.lengte : (look?.length ?? null)));
-  const [shape, setShape] = useState<NailShape | null>(() => (isShape(params.vorm) ? params.vorm : (look?.shape ?? null)));
-  const minutes = service.minutes + extras.reduce((sum, id) => sum + addOnById(id).minutes, 0);
-  const price = deal ? deal.price : service.price + extras.reduce((sum, id) => sum + addOnById(id).price, 0);
-  const priceFrom = !deal && extras.some((id) => addOnById(id).from);
+  const [shape, setShape] = useState<NailShape | null>(() => shapeOf(params.vorm) ?? (look?.shape ?? null));
+  const [levelsOpen, setLevelsOpen] = useState(level > 0);
+  const [coffee, setCoffee] = useState('');
+  const [photos, setPhotos] = useState<{ blob: Blob; url: string }[]>([]);
+  const [photoError, setPhotoError] = useState(false);
+  const minutes = minutesOf(service);
+  const price = deal ? deal.price : service.price;
+  const priceFrom = !deal && Boolean(service.priceTo);
+  /** Another level (or nude or French on the feet): its designs, and what it does not ask, are let go. */
+  const pick = (next: Service) => {
+    setService(next);
+    setArt((a) => (levelOf(next) > 0 ? a.filter((x) => artOf(levelOf(next) as ArtLevel).some((d) => d.id === x)) : []));
+    setError(null);
+  };
 
   // Who gives this craft there, as Huidly knows it: Hawin does nails, lashes and brows, Kinga nails. Where more than one
   // can, the client may choose, or leave it to the studio; a name tapped on the treatment page or a look's maker comes
@@ -130,8 +177,8 @@ function Booking({ service, params }: { service: Service; params: Params }) {
   const specialist = team.length > 1 ? who?.id : undefined;
 
   const treatment = huidlyTreatment(service);
-  // The extras make the visit longer, so the free times are asked for with them.
-  const availability = useAvailability(treatment, location, specialist, extras.join(','));
+  // Nail art is a treatment of its own (each level its length), so the free times follow the treatment.
+  const availability = useAvailability(treatment, location, specialist, '');
   const instant = availability.instant;
   const days = useMemo(() => Array.from({ length: DAYS_AHEAD }, (_, i) => addDays(availability.from, i)), [availability.from]);
   const partsOn = (day: string | null): DayPart[] => (day && availability.open?.get(day)) || [];
@@ -176,7 +223,7 @@ function Booking({ service, params }: { service: Service; params: Params }) {
     const index = days.findIndex((d) => isoDay(d) === day);
     if (index > 3 && !theme.rtl) strip.current?.scrollTo({ x: (index - 1) * 70, animated: false });
   }, [day, days, theme.rtl]);
-  // What was chosen and is no longer free (other extras, another stylist, a fresh answer) is let go.
+  // What was chosen and is no longer free (another level, another stylist, a fresh answer) is let go.
   useEffect(() => {
     if (part && !partsOn(day).includes(part)) setPart(null);
     if (time && !timesOn(day, part).includes(time)) setTime(null);
@@ -203,16 +250,18 @@ function Booking({ service, params }: { service: Service; params: Params }) {
 
   const send = async () => {
     if (!me || !day || !part || (instant && !time)) return;
+    const drink = CAFE_DRINKS.find((d) => d.id === coffee);
     const note = noteFor({
       service,
-      extras: extras.map(addOnById),
-      shade,
-      length,
-      shape,
-      look,
+      art: designs.filter((d) => chosenArt.includes(d.id)),
+      shade: ask('colour') ? shade : null,
+      length: ask('length') ? length : null,
+      shape: ask('shape') ? shape : null,
+      look: ask('look') ? look : null,
       deal,
       reward: useVoucher ? voucher : null,
       moment,
+      coffee: drink ?? null,
       own,
     });
     setBusy(true);
@@ -228,10 +277,17 @@ function Booking({ service, params }: { service: Service; params: Params }) {
         date: day,
         part,
         ...(instant && time ? { start: time } : {}),
-        ...(extras.length ? { extras } : {}),
         ...(specialist ? { specialist } : {}),
+        ...(level > 0 && chosenArt.length ? { art: chosenArt } : {}),
+        ...(ask('shape') && shape ? { shape } : {}),
+        ...(ask('length') && length ? { length } : {}),
+        ...(coffee ? { coffee } : {}),
         ...(note ? { note } : {}),
       });
+      // Then her photos (the web build), one by one: the booking stands even when one does not get through.
+      if (r?.appointment && ask('photos')) {
+        for (const p of photos) await api.appointmentPhoto(r.appointment.id, p.blob).catch(() => null);
+      }
       if (r?.appointment) putAppointment(me.id, r.appointment);
       void loadMine(me.id, true);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
@@ -246,7 +302,7 @@ function Booking({ service, params }: { service: Service; params: Params }) {
           part,
           price: String(price),
           ...(specialist ? { specialist } : {}),
-          ...(a?.status === 'confirmed' && a.start ? { status: 'confirmed', start: a.start, minutes: String(a.minutes ?? minutes), instant: '1' } : {}),
+          ...(a?.status === 'confirmed' && a.start ? { status: 'confirmed', start: a.start, minutes: String(a.minutes ?? service.minutes), instant: '1' } : {}),
         },
       });
     } catch (e) {
@@ -331,13 +387,13 @@ function Booking({ service, params }: { service: Service; params: Params }) {
               {text(service.name)}
             </Txt>
             <Txt variant="small" color={theme.c.inkSoft} numberOfLines={2}>
-              {[t('common.minutes', { n: minutes }), ...extras.map((id) => `+ ${text(addOnById(id).name)}`)].join(' · ')}
+              {[t('common.minutes', { n: minutes }), ...designs.filter((d) => chosenArt.includes(d.id)).map((d) => text(d.name))].join(' · ')}
             </Txt>
-            {look || shade ? (
+            {(look && ask('look')) || (shade && ask('colour')) ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 }}>
                 {shade ? <View style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: shade.hex, borderWidth: 1, borderColor: 'rgba(64, 39, 42, 0.18)' }} /> : null}
                 <Txt variant="caption" color={theme.c.inkSoft} numberOfLines={1} style={{ flexShrink: 1 }}>
-                  {look ? t('book.look', { name: look.name }) : t('book.shade', { name: shade!.name })}
+                  {look && ask('look') ? t('book.look', { name: look.name }) : t('book.shade', { name: shade!.name })}
                 </Txt>
               </View>
             ) : null}
@@ -352,36 +408,52 @@ function Booking({ service, params }: { service: Service; params: Params }) {
             </Txt>
           </Tap>
         </View>
-        <AddOnChips service={service} value={extras} onChange={setExtras} row />
+        {service.group === 'biab-hands' ? (
+          <Levels service={service} open={levelsOpen} onOpen={() => setLevelsOpen((o) => !o)} onPick={pick} />
+        ) : service.group === 'biab-feet' ? (
+          <View style={{ gap: 8 }}>
+            <Txt variant="tag" color={theme.c.muted}>
+              {text(BOOKING_TEXT.feet)}
+            </Txt>
+            <Pills
+              label={text(BOOKING_TEXT.feet)}
+              value={service.id}
+              onChange={(id) => pick(serviceById(id))}
+              wrap
+              options={servicesInGroup('biab-feet').map((s) => ({ value: s.id, label: `${text(s.name)} · ${euro(s.price)}` }))}
+            />
+          </View>
+        ) : null}
+        {designs.length && level < 3 ? (
+          <View style={{ gap: 8 }}>
+            <Txt variant="tag" color={theme.c.muted}>
+              {text(BOOKING_TEXT.artWhich)}
+            </Txt>
+            <Chips
+              multi
+              label={text(BOOKING_TEXT.artWhich)}
+              value={chosenArt}
+              onToggle={(v) => setArt((list) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]))}
+              options={designs.map((d) => ({ value: d.id, label: text(d.name) }))}
+            />
+          </View>
+        ) : level === 3 ? (
+          <Txt variant="small" color={theme.c.inkSoft}>
+            {text(BOOKING_TEXT.artMixed)}
+          </Txt>
+        ) : null}
+        {start.id === 'biab-nude' && service.id !== start.id && shade ? (
+          <Txt variant="caption" color={theme.c.muted}>
+            {text(BOOKING_TEXT.nudeShade)}
+          </Txt>
+        ) : null}
       </View>
 
-      {nails ? (
-        <View style={{ gap: 14 }}>
-          {label(t('book.nails'), t('book.nailsSub'))}
-          <View style={{ gap: 8 }}>
-            <Txt variant="tag" color={theme.c.muted}>
-              {t('book.length')}
-            </Txt>
-            <Chips
-              label={t('book.length')}
-              value={length ? [length] : []}
-              onToggle={(v) => setLength((l) => (l === v ? null : v))}
-              options={NAIL_LENGTHS.map((v) => ({ value: v, label: text(LENGTH_NAMES[v]) }))}
-            />
-          </View>
-          <View style={{ gap: 8 }}>
-            <Txt variant="tag" color={theme.c.muted}>
-              {t('book.shapeLabel')}
-            </Txt>
-            <Chips
-              label={t('book.shapeLabel')}
-              value={shape ? [shape] : []}
-              onToggle={(v) => setShape((s) => (s === v ? null : v))}
-              options={NAIL_SHAPES.map((v) => ({ value: v, label: text(SHAPE_NAMES[v]), shape: v }))}
-            />
-          </View>
-        </View>
+      {ask('length') || ask('shape') ? (
+        <NailPick length={ask('length') ? length : undefined} shape={ask('shape') ? shape : undefined} onLength={setLength} onShape={setShape} />
       ) : null}
+
+      {ask('photos') && Platform.OS === 'web' ? <NailPhotos photos={photos} onChange={setPhotos} error={photoError} onError={setPhotoError} /> : null}
 
       {deal ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12, paddingHorizontal: 14, borderRadius: theme.r, borderWidth: 1, borderColor: theme.c.lineStrong }}>
@@ -658,6 +730,17 @@ function Booking({ service, params }: { service: Service; params: Params }) {
         />
       </View>
 
+      <View style={{ gap: 12 }}>
+        {label(text(CAFE_TEXT.atBooking), text(CAFE_TEXT.atBookingSub))}
+        <Pills
+          label={text(CAFE_TEXT.atBooking)}
+          value={coffee}
+          onChange={setCoffee}
+          wrap
+          options={[{ value: '', label: text(CAFE_TEXT.noDrink) }, ...CAFE_DRINKS.map((d) => ({ value: d.id, label: `${text(d.name)} · ${euro(d.price)}` }))]}
+        />
+      </View>
+
       {voucher ? (
         <Tap
           onPress={() => setUseVoucher((v) => !v)}
@@ -732,6 +815,240 @@ function Booking({ service, params }: { service: Service; params: Params }) {
       </View>
     </Screen>
   );
+}
+
+/**
+ * BIAB on the hands: nude, and behind "Nail art toevoegen" Hawin's three levels, each with a real example from her work,
+ * what it holds, its price and its time. Closing the levels goes back to nude.
+ */
+function Levels({ service, open, onOpen, onPick }: { service: Service; open: boolean; onOpen: () => void; onPick: (s: Service) => void }) {
+  const theme = useTheme();
+  const { text, euro, t } = useI18n();
+  const used = new Set<BlanchePhoto>();
+  const card = (s: Service) => {
+    const n = levelOf(s);
+    const look = exampleOf('level', n || 'nude', used);
+    const on = s.id === service.id;
+    const title = n ? text(BOOKING_TEXT.level).replace('{n}', String(n)) : text(s.name);
+    return (
+      <Tap
+        key={s.id}
+        onPress={() => onPick(s)}
+        accessibilityRole="radio"
+        accessibilityState={{ checked: on }}
+        style={{ flexBasis: 150, flexGrow: 1, maxWidth: 260, borderRadius: theme.r, overflow: 'hidden', backgroundColor: on ? theme.c.ink : theme.c.field, borderWidth: 1, borderColor: on ? theme.c.ink : theme.c.lineStrong }}
+      >
+        {look ? <Photo photo={look.photo} style={{ height: 110 }} /> : <View style={{ height: 110, backgroundColor: theme.c.sand }} />}
+        <View style={{ padding: 12, gap: 3 }}>
+          <Txt variant="bodyStrong" color={on ? theme.c.onInk : theme.c.ink}>
+            {title}
+          </Txt>
+          {n ? (
+            <Txt variant="caption" color={on ? theme.c.onInkSoft : theme.c.inkSoft}>
+              {[text(ART_SCOPE[n]), n < 3 ? artOf(n).map((d) => text(d.name)).join(', ') : ''].filter(Boolean).join(': ')}
+            </Txt>
+          ) : null}
+          <Txt variant="caption" color={on ? theme.c.onInkSoft : theme.c.muted}>
+            {`${s.priceTo ? t('common.from', { price: euro(s.price) }) : euro(s.price)} · ${t('common.minutes', { n: minutesOf(s) })}`}
+          </Txt>
+        </View>
+      </Tap>
+    );
+  };
+  const all = servicesInGroup('biab-hands').sort((a, b) => levelOf(a) - levelOf(b));
+  return (
+    <View style={{ gap: 10 }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>{all.filter((s) => !levelOf(s)).map(card)}</View>
+      <Tap
+        onPress={() => {
+          if (open && levelOf(service) > 0) onPick(levelService(0));
+          onOpen();
+        }}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
+        style={{ minHeight: 40, justifyContent: 'center', alignSelf: 'flex-start' }}
+      >
+        <Txt variant="smallStrong" style={{ textDecorationLine: 'underline' }}>{`${open ? '−' : '+'} ${text(BOOKING_TEXT.artAdd)}`}</Txt>
+      </Tap>
+      {open ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>{all.filter((s) => levelOf(s) > 0).map(card)}</View> : null}
+    </View>
+  );
+}
+
+/** Length and shape, each with a real example from her looks (or a drawn nail): tap again to leave it open. */
+function NailPick({
+  length,
+  shape,
+  onLength,
+  onShape,
+}: {
+  /** Undefined: not asked for this treatment. */
+  length?: NailLength | null;
+  shape?: NailShape | null;
+  onLength: (v: NailLength | null) => void;
+  onShape: (v: NailShape | null) => void;
+}) {
+  const theme = useTheme();
+  const { t, text } = useI18n();
+  const used = new Set<BlanchePhoto>();
+  const tile = (key: string, label: string, on: boolean, look: Look | null, mark: React.ReactNode, onPress: () => void) => (
+    <Tap
+      key={key}
+      onPress={onPress}
+      accessibilityRole="radio"
+      accessibilityState={{ checked: on }}
+      style={{ width: 92, borderRadius: theme.r, overflow: 'hidden', backgroundColor: on ? theme.c.ink : theme.c.field, borderWidth: 1, borderColor: on ? theme.c.ink : theme.c.lineStrong }}
+    >
+      {look ? (
+        <Photo photo={look.photo} style={{ height: 72 }} />
+      ) : (
+        <View style={{ height: 72, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.c.sand }}>{mark}</View>
+      )}
+      <Txt variant="smallStrong" align="center" color={on ? theme.c.onInk : theme.c.ink} style={{ paddingVertical: 8 }}>
+        {label}
+      </Txt>
+    </Tap>
+  );
+  return (
+    <View style={{ gap: 14 }}>
+      <View style={{ gap: 4 }}>
+        <Txt variant="title">{t('book.nails')}</Txt>
+        <Txt variant="small" color={theme.c.muted}>
+          {t('book.nailsSub')}
+        </Txt>
+      </View>
+      {length !== undefined ? (
+        <View style={{ gap: 8 }}>
+          <Txt variant="tag" color={theme.c.muted}>
+            {t('book.length')}
+          </Txt>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {NAIL_LENGTHS.map((v) =>
+              tile(v, text(LENGTH_NAMES[v]), length === v, exampleOf('length', v, used), <NailShapeMark shape="round" color={theme.c.inkSoft} size={v === 'short' ? 22 : v === 'medium' ? 30 : 38} />, () =>
+                onLength(length === v ? null : v),
+              ),
+            )}
+          </View>
+        </View>
+      ) : null}
+      {shape !== undefined ? (
+        <View style={{ gap: 8 }}>
+          <Txt variant="tag" color={theme.c.muted}>
+            {t('book.shapeLabel')}
+          </Txt>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {NAIL_SHAPES.map((v) =>
+              tile(v, text(SHAPE_NAMES[v]), shape === v, exampleOf('shape', v, used), <NailShapeMark shape={v} color={theme.c.inkSoft} size={32} />, () => onShape(shape === v ? null : v)),
+            )}
+          </View>
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+/**
+ * Photos of her nails, so the studio can prepare (the web build: a file picker of the browser; the native app would
+ * need a photo library package first). Made smaller here, at most 1600 px as a JPEG; sent right after the booking.
+ */
+function NailPhotos({
+  photos,
+  onChange,
+  error,
+  onError,
+}: {
+  photos: { blob: Blob; url: string }[];
+  onChange: (p: { blob: Blob; url: string }[]) => void;
+  error: boolean;
+  onError: (e: boolean) => void;
+}) {
+  const theme = useTheme();
+  const { text } = useI18n();
+  const input = useRef<HTMLInputElement | null>(null);
+  const add = async (files: FileList | null) => {
+    onError(false);
+    const next = [...photos];
+    for (const file of Array.from(files ?? []).slice(0, Math.max(0, 3 - photos.length))) {
+      const small = await shrink(file);
+      if (small) next.push(small);
+      else onError(true);
+    }
+    onChange(next);
+    if (input.current) input.current.value = '';
+  };
+  return (
+    <View style={{ gap: 10 }}>
+      <View style={{ gap: 4 }}>
+        <Txt variant="title">{text(BOOKING_TEXT.photos)}</Txt>
+        <Txt variant="small" color={theme.c.muted}>
+          {text(BOOKING_TEXT.photosSub)}
+        </Txt>
+      </View>
+      {photos.length ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          {photos.map((p, i) => (
+            <View key={p.url} style={{ width: 84, height: 84, borderRadius: theme.r, overflow: 'hidden', backgroundColor: theme.c.sand }}>
+              {createElement('img', { src: p.url, alt: '', style: { width: '100%', height: '100%', objectFit: 'cover', display: 'block' } })}
+              <Tap
+                onPress={() => onChange(photos.filter((_, j) => j !== i))}
+                accessibilityLabel={text(BOOKING_TEXT.remove)}
+                style={{ position: 'absolute', top: 4, right: 4, width: 26, height: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(64, 39, 42, 0.82)' }}
+              >
+                <Icon name="close" size={14} color={theme.c.onInk} />
+              </Tap>
+            </View>
+          ))}
+        </View>
+      ) : null}
+      {photos.length < 3 ? (
+        <>
+          {createElement('input', {
+            ref: input,
+            type: 'file',
+            accept: 'image/jpeg,image/png,image/webp,image/heic,image/heif',
+            multiple: true,
+            style: { display: 'none' },
+            onChange: (e: { target: HTMLInputElement }) => void add(e.target.files),
+          })}
+          <Button label={text(BOOKING_TEXT.photosAdd)} kind="outline" size="sm" icon="plus" onPress={() => input.current?.click()} />
+        </>
+      ) : null}
+      {error ? <Notice text={text(BOOKING_TEXT.photoUnreadable)} /> : null}
+      <Txt variant="caption" color={theme.c.muted}>
+        {text(BOOKING_TEXT.photosPrivacy)}
+      </Txt>
+    </View>
+  );
+}
+
+/** A photo made smaller in the browser: at most 1600 px on its long side, as a JPEG; null when it cannot be read. */
+async function shrink(file: File): Promise<{ blob: Blob; url: string } | null> {
+  try {
+    let pic: ImageBitmap | HTMLImageElement;
+    try {
+      pic = await createImageBitmap(file, { imageOrientation: 'from-image' });
+    } catch {
+      const url = URL.createObjectURL(file);
+      pic = await new Promise<HTMLImageElement>((done, fail) => {
+        const el = new Image();
+        el.onload = () => done(el);
+        el.onerror = () => fail(new Error('unreadable'));
+        el.src = url;
+      });
+    }
+    const w = 'naturalWidth' in pic ? pic.naturalWidth : pic.width;
+    const h = 'naturalHeight' in pic ? pic.naturalHeight : pic.height;
+    const scale = Math.min(1, 1600 / Math.max(w, h));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(w * scale));
+    canvas.height = Math.max(1, Math.round(h * scale));
+    canvas.getContext('2d')?.drawImage(pic, 0, 0, canvas.width, canvas.height);
+    if ('close' in pic) pic.close();
+    const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, 'image/jpeg', 0.85));
+    return blob ? { blob, url: URL.createObjectURL(blob) } : null;
+  } catch {
+    return null;
+  }
 }
 
 /** Monday first, as the studio's week reads; 0 is Sunday. */

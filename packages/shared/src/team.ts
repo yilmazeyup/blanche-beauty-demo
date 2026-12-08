@@ -17,8 +17,9 @@ export type Stylist = {
 // Kinga does nails. Both work on every day the studio is open until the studio says otherwise. There are no portraits
 // of them in the apps: they are shown by name.
 export const STYLISTS: Stylist[] = [
-  { id: 'hawin', name: 'Hawin', crafts: ['nails', 'lashes', 'brows'], days: [0, 2, 3, 4, 6] },
-  { id: 'kinga', name: 'Kinga', crafts: ['nails'], days: [0, 2, 3, 4, 6] },
+  // Every day: the studio opens seven days a week since Hawin's "Blanche info" (6 Dec 2026).
+  { id: 'hawin', name: 'Hawin', crafts: ['nails', 'lashes', 'brows'], days: [0, 1, 2, 3, 4, 5, 6] },
+  { id: 'kinga', name: 'Kinga', crafts: ['nails'], days: [0, 1, 2, 3, 4, 5, 6] },
 ];
 
 export function stylistById(id: StylistId): Stylist {

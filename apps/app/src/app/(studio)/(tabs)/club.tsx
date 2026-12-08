@@ -52,10 +52,14 @@ export default function ClubScreen() {
         </Rail>
       </Section>
       <Section title={text(PLANS_TEXT.title)} sub={text(PLANS_TEXT.sub)}>
-        <View style={wide ? { flexDirection: 'row', gap: 14, alignItems: 'stretch' } : { gap: 12 }}>
-          {PLANS.map((plan) => (
-            <View key={plan.id} style={{ flex: wide ? 1 : undefined }}>
-              <PlanCard plan={plan} />
+        <View style={{ gap: wide ? 14 : 12 }}>
+          {(['single', 'combi'] as const).map((kind) => (
+            <View key={kind} style={wide ? { flexDirection: 'row', gap: 14, alignItems: 'stretch' } : { gap: 12 }}>
+              {PLANS.filter((plan) => plan.kind === kind).map((plan) => (
+                <View key={plan.id} style={{ flex: wide ? 1 : undefined }}>
+                  <PlanCard plan={plan} />
+                </View>
+              ))}
             </View>
           ))}
         </View>
@@ -255,12 +259,12 @@ function Friends() {
 }
 
 /**
- * A subscription: what it holds, its rhythm and terms, the price a month next to what the same visits cost. Nothing is on
- * sale yet (a proposal), so the button asks the studio about it on WhatsApp instead of putting it in the cart.
+ * One of Blanche's subscriptions: what it holds, the visit's length and the price per visit next to the price without
+ * it. Signing up happens in the studio, so the button asks the studio about it on WhatsApp.
  */
 function PlanCard({ plan }: { plan: Plan }) {
   const theme = useTheme();
-  const { text, euro } = useI18n();
+  const { t, text, euro } = useI18n();
   const ask = () => {
     const message = text(PLANS_TEXT.askMessage).replace('{name}', text(plan.name));
     Linking.openURL(`https://wa.me/${STUDIO.phoneLink.replace(/\D/g, '')}?text=${encodeURIComponent(message)}`).catch(() => {});
@@ -268,21 +272,17 @@ function PlanCard({ plan }: { plan: Plan }) {
   return (
     <View style={{ flex: 1, borderRadius: theme.r, padding: 18, gap: 14, backgroundColor: theme.c.field, borderWidth: 1, borderColor: theme.c.line }}>
       <View style={{ gap: 6 }}>
-        <Tag label={text(PLANS_TEXT.proposal)} caps outline color={theme.c.muted} />
+        <Tag label={text(plan.kind === 'combi' ? PLANS_TEXT.combi : PLANS_TEXT.single)} caps outline color={theme.c.muted} />
         <Txt variant="title">{text(plan.name)}</Txt>
         <Txt variant="small" color={theme.c.inkSoft}>
           {text(plan.body)}
         </Txt>
       </View>
-      <View style={{ gap: 6, paddingTop: 12, borderTopWidth: 1, borderTopColor: theme.c.line }}>
-        {[plan.rhythm, ...PLANS_TEXT.perks].map((perk, i) => (
-          <View key={i} style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
-            <Icon name="check" size={15} color={theme.c.inkSoft} />
-            <Txt variant="small" color={theme.c.inkSoft} style={{ flexShrink: 1 }}>
-              {text(perk)}
-            </Txt>
-          </View>
-        ))}
+      <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', paddingTop: 12, borderTopWidth: 1, borderTopColor: theme.c.line }}>
+        <Icon name="clock" size={15} color={theme.c.inkSoft} />
+        <Txt variant="small" color={theme.c.inkSoft}>
+          {t('common.minutes', { n: plan.minutes })}
+        </Txt>
       </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10, marginTop: 'auto' }}>
         <View style={{ flex: 1, minWidth: 150, gap: 2 }}>
@@ -291,7 +291,7 @@ function PlanCard({ plan }: { plan: Plan }) {
               {euro(plan.price)}
             </Txt>
             <Txt variant="small" color={theme.c.muted}>
-              {text(PLANS_TEXT.perMonth)}
+              {text(PLANS_TEXT.perVisit)}
             </Txt>
           </View>
           <Txt variant="caption" color={theme.c.muted}>

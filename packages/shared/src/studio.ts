@@ -16,15 +16,15 @@ export const LOCATIONS_BLANCHE: StudioLocation[] = [
     city: 'Nijmegen',
     address: 'Sint Annastraat 1',
     postcode: '6524 EA',
-    // Opening hours as on Blanche's Salonized page (3 Dec 2026, confirmed by the user).
+    // Opening hours from Hawin's own "Blanche info" (6 Dec 2026); they replace the Salonized hours of 3 Dec.
     hours: {
-      0: { open: 9, close: 18 },
-      1: null,
+      0: { open: 9, close: 17 },
+      1: { open: 9, close: 17 },
       2: { open: 9, close: 21 },
-      3: { open: 9, close: 21 },
-      4: { open: 9, close: 20 },
-      5: null,
-      6: { open: 9, close: 18 },
+      3: { open: 9, close: 17 },
+      4: { open: 9, close: 21 },
+      5: { open: 9, close: 17 },
+      6: { open: 9, close: 17 },
     },
   },
 ];

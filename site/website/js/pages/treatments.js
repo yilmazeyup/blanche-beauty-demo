@@ -1,6 +1,7 @@
-// Behandelingen & prijzen: the whole menu by craft, as the studio keeps it in Huidly: what each one is, how long it takes
-// and lasts, the price, and the nail art that goes on top.
-import { $, L, S, data, esc, img, link, money, onUpdate, photoOf, reveal, treatments } from '../core.js';
+// Behandelingen & prijzen: the whole menu by craft, as the studio keeps it in Huidly (Hawin's own menu, 6 Dec 2026):
+// what each one is, how long it takes and lasts, and the price. BIAB comes for the hands (nude and three levels of nail
+// art) and for the feet, each under its own heading.
+import { $, L, S, data, esc, img, link, minutesOf, onUpdate, photoOf, priceLine, reveal, treatments } from '../core.js';
 import { plansSection, plansTab } from '../plans.js';
 
 const row = (t) => `
@@ -8,13 +9,25 @@ const row = (t) => `
     <a class="menu-row-main" href="${link(`behandeling/?id=${t.id}`)}" data-photo="${photoOf(t)}">
       <h3>${esc(L(t.name))}${t.fresh ? ` <span class="tag">${S('new')}</span>` : ''}${t.popular ? ` <span class="tag tag-soft">${S('popular')}</span>` : ''}</h3>
       <p>${esc(L(t.description))}</p>
-      <p class="meta">${S('minutes', { m: t.minutes })}${t.lasts && L(t.lasts) !== '—' ? ` · ${S('lasts', { d: esc(L(t.lasts)) })}` : ''}</p>
+      <p class="meta">${S('minutes', { m: minutesOf(t) })}${t.lasts && L(t.lasts) !== '—' ? ` · ${S('lasts', { d: esc(L(t.lasts)) })}` : ''}</p>
     </a>
-    <div class="menu-row-side"><b class="price">${money(t.priceFrom)}</b><a class="btn btn-ink btn-sm" href="${link(`afspraak/?behandeling=${t.id}`)}">${S('book')}</a></div>
+    <div class="menu-row-side"><b class="price">${priceLine(t)}</b><a class="btn btn-ink btn-sm" href="${link(`afspraak/?behandeling=${t.id}`)}">${S('book')}</a></div>
   </article>`;
 
+/** A craft's rows; BIAB under "BIAB · handen" and "BIAB · voeten". */
+function rows(c) {
+  let last = null;
+  return treatments()
+    .filter((t) => t.category === c.id)
+    .map((t) => {
+      const head = t.group && t.group !== last ? `<h3 class="menu-sub">${S(t.group === 'biab-hands' ? 'biabHands' : 'biabFeet')}</h3>` : '';
+      last = t.group ?? null;
+      return head + row(t);
+    })
+    .join('');
+}
+
 function group(c) {
-  const addOns = c.id === 'nails' ? data.catalog.addOns ?? [] : [];
   return `
     <section class="menu-group" id="${c.id}">
       <div class="menu-side" data-reveal>
@@ -23,14 +36,7 @@ function group(c) {
         <p class="lede">${esc(L(data.content.categories.find((x) => x.id === c.id)?.tagline))}</p>
       </div>
       <div class="menu-rows" data-reveal>
-        ${treatments().filter((t) => t.category === c.id).map(row).join('')}
-        ${
-          addOns.length
-            ? `<h3 class="menu-sub">${S('nailArt')}</h3>
-               <ul class="addons">${addOns.map((a) => `<li><span>${esc(L(a.name))}</span><span class="dots"></span><b>${a.from ? `${S('from')} ` : ''}${money(a.price)}</b></li>`).join('')}</ul>
-               <p class="fine">${S('nailArtNote')}</p>`
-            : ''
-        }
+        ${rows(c)}
       </div>
     </section>`;
 }

@@ -20,12 +20,9 @@ export type ChipOption<T extends string | number> = {
 /** One nail seen from above, base at the bottom, tip at the top: the outline that names each shape. */
 const NAIL_PATH: Record<NailShape, string> = {
   square: 'M2 19 L2 3 L12 3 L12 19',
-  squoval: 'M2 19 L2 5.5 Q2 3 4.5 3 L9.5 3 Q12 3 12 5.5 L12 19',
   round: 'M2 19 L2 8 A5 5 0 0 1 12 8 L12 19',
   oval: 'M2 19 L2 8.5 Q2 1.5 7 1.5 Q12 1.5 12 8.5 L12 19',
   almond: 'M2 19 L2 10 Q2 5 7 1 Q12 5 12 10 L12 19',
-  coffin: 'M2 19 L2 10 L4.6 2 L9.4 2 L12 10 L12 19',
-  stiletto: 'M2 19 L2 11 L7 0.8 L12 11 L12 19',
 };
 
 export function NailShapeMark({ shape, color, size = 18 }: { shape: NailShape; color: string; size?: number }) {

@@ -3,8 +3,9 @@ import {
   isServiceId,
   nailNote,
   serviceById,
-  type AddOn,
+  type CafeItem,
   type Deal,
+  type NailArt,
   type Look,
   type NailLength,
   type NailShape,
@@ -72,12 +73,13 @@ export type Moment = 'quiet' | 'chat' | '';
 
 /**
  * What the studio reads with a booking, in Dutch, the studio's language, whatever the app's language:
- * "Extra’s: … · Kleur: … · Lengte: … · Vorm: … · Look: … · Deal: … · Moment: … · <own note>", at most 500 characters.
- * A deal or a Club reward goes in here too; the studio prices the extras.
+ * "Nail art: … · Kleur: … · Lengte: … · Vorm: … · Look: … · Deal: … · Moment: … · Koffie: … · <own note>", at most
+ * 500 characters. Only what the treatment asks is passed in. A deal or a Club reward goes in here too.
  */
 export function noteFor(p: {
   service: Service;
-  extras: AddOn[];
+  /** The designs she picked within her nail art level. */
+  art: NailArt[];
   shade?: PolishShade | null;
   /** The nails' length and shape (nail treatments only). */
   length?: NailLength | null;
@@ -86,12 +88,14 @@ export function noteFor(p: {
   deal?: Deal | null;
   reward?: Reward | null;
   moment: Moment;
+  /** A drink from Blanche Café, ready when she comes in. */
+  coffee?: CafeItem | null;
   own: string;
 }): string {
   const lines: string[] = [];
-  if (p.extras.length) lines.push(`Extra’s: ${p.extras.map((a) => a.name.nl).join(', ')}`);
+  if (p.art.length) lines.push(`Nail art: ${p.art.map((a) => a.name.nl).join(', ')}`);
   if (p.shade) lines.push(`Kleur: ${p.shade.name}`);
-  if (p.service.category === 'nails') lines.push(...nailNote(p.length, p.shape));
+  lines.push(...nailNote(p.length, p.shape));
   if (p.look) lines.push(`Look: ${p.look.name}`);
   if (p.deal) {
     const asked = huidlyTreatment(p.service) !== p.service.id ? ` (${p.service.name.nl})` : '';
@@ -99,6 +103,7 @@ export function noteFor(p: {
   }
   if (p.reward) lines.push(`Beloning: ${p.reward.name.nl}`);
   if (p.moment) lines.push(p.moment === 'quiet' ? 'Moment: liever rustig' : 'Moment: zin in een praatje');
+  if (p.coffee) lines.push(`Koffie: ${p.coffee.name.nl}, klaar bij binnenkomst`);
   const own = p.own.trim();
   if (own) lines.push(own);
   return lines.join(' · ').slice(0, 500);

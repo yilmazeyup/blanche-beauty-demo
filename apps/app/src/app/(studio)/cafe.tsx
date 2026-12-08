@@ -7,7 +7,7 @@ import { QrCode } from '@/components/QrCode';
 import { Screen } from '@/components/Screen';
 import { Tag } from '@/components/Tag';
 import { Txt } from '@/components/Txt';
-import { CAFE, CAFE_MENU, CAFE_TEXT, cafeCode, cafePrice, locationBlanche, MEMBER } from '@/data';
+import { CAFE, CAFE_HOURS, CAFE_MENU, CAFE_TEXT, cafeCode, cafePrice, locationBlanche, MEMBER } from '@/data';
 import { clock, useI18n } from '@/i18n';
 import { useLayout } from '@/layout';
 import { firstName, useAccount } from '@/state/account';
@@ -135,7 +135,7 @@ function Menu() {
           <Tag label={text(CAFE_TEXT.proposal)} caps outline color={theme.c.muted} />
         </View>
         <Txt variant="small" color={theme.c.muted}>
-          {text(CAFE_TEXT.menuSub).replace('{p}', euro(CAFE.oatMilk))}
+          {text(CAFE_TEXT.menuSub).replace('{p}', euro(CAFE.extraShot))}
         </Txt>
       </View>
       {CAFE_MENU.map((group) => (
@@ -162,7 +162,7 @@ function Menu() {
   );
 }
 
-/** Walk in, pay at the bar, open when the studio is: three facts on hairlines. */
+/** Walk in, pay at the bar, ready when you come in for an appointment: three facts on hairlines. */
 function HowItWorks() {
   const theme = useTheme();
   const { text } = useI18n();
@@ -180,7 +180,7 @@ function HowItWorks() {
   );
 }
 
-/** The studio's week, Monday first: the café keeps the same hours (a proposal). */
+/** The café's own week, Monday first (Hawin's hours, 6 Dec 2026). */
 function Hours() {
   const theme = useTheme();
   const { t, text, weekday } = useI18n();
@@ -200,7 +200,7 @@ function Hours() {
       </Txt>
       <View>
         {[1, 2, 3, 4, 5, 6, 0].map((dow) => {
-          const h = place.hours[dow];
+          const h = CAFE_HOURS[dow];
           const on = dow === today;
           return (
             <View key={dow} style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: theme.c.line }}>

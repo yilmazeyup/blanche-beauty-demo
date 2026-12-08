@@ -10,11 +10,13 @@ const NAV = [
   ['#aanbod', 'navTreatments'],
   ['behandelingen/', 'navPrices'],
   ['kleurstudio/', 'navShades'],
+  // The portfolio (8 Dec 2026): in the bar only on very wide screens (css: .nav-work), always in the menu and footer.
+  ['werk/', 'navWork'],
   ['cadeaubon/', 'navGift'],
   ['studio/', 'navStudio'],
 ];
 const href = (path) => (path.startsWith('#') ? `${link('')}${path}` : link(path));
-const TITLES = { treatments: 'navTreatments', booking: 'bookEyebrow', shades: 'navShades', live: 'liveEyebrow', giftcard: 'navGift', account: 'myBlanche', about: 'navStudio', privacy: 'privacy', partners: 'partnersEyebrow' };
+const TITLES = { treatments: 'navTreatments', booking: 'bookEyebrow', shades: 'navShades', live: 'liveEyebrow', giftcard: 'navGift', account: 'myBlanche', about: 'navStudio', privacy: 'privacy', partners: 'partnersEyebrow', work: 'navWork' };
 
 const globe = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg>`;
 const person = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1.2-4 4.2-6 8-6s6.8 2 8 6"/></svg>`;
@@ -49,8 +51,9 @@ function header() {
   const page = document.body.dataset.page;
   const me = account.current();
   const nav = NAV.map(([path, key]) => {
-    const current = (page === 'treatments' && key === 'navPrices') || (page === 'shades' && key === 'navShades') || (page === 'giftcard' && key === 'navGift') || (page === 'about' && key === 'navStudio');
-    return `<a href="${href(path)}"${key === 'navTreatments' ? ' class="nav-offer"' : ''}${current ? ' aria-current="page"' : ''}>${S(key)}</a>`;
+    const current = (page === 'treatments' && key === 'navPrices') || (page === 'shades' && key === 'navShades') || (page === 'giftcard' && key === 'navGift') || (page === 'about' && key === 'navStudio') || (page === 'work' && key === 'navWork');
+    const cls = key === 'navTreatments' ? ' class="nav-offer"' : key === 'navWork' ? ' class="nav-work"' : '';
+    return `<a href="${href(path)}"${cls}${current ? ' aria-current="page"' : ''}>${S(key)}</a>`;
   }).join('');
   const langs = LANGS.map((l) => `<option value="${l}"${l === state.lang ? ' selected' : ''}>${LANG_NAMES[l]}</option>`).join('');
   $('#top').innerHTML = `
@@ -116,6 +119,7 @@ function footer() {
         <p class="eyebrow">${S('footMore')}</p>
         <a href="${href('#aanbod')}">${S('navTreatments')}</a>
         <a href="${link('behandelingen/')}">${S('navPrices')}</a>
+        <a href="${link('werk/')}">${S('navWork')}</a>
         <a href="${link('cadeaubon/')}">${S('navGift')}</a>
         <a href="${link('cafe/')}">Blanche Café</a>
         <a href="${link('samenwerken/')}">${S('partnersEyebrow')}</a>

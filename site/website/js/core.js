@@ -82,7 +82,13 @@ export const addOnsOf = (t) => (t?.addOns ?? []).map((id) => data.catalog.addOns
 export const locationOf = (id) => data.catalog.locations.find((l) => l.id === id);
 export const photoOf = (t) => img(data.content.photos[t.id] ?? data.content.categoryPhotos[t.category] ?? 'nails-red');
 export const categoryName = (id) => L(data.catalog.categories.find((c) => c.id === id)?.name ?? id);
-export const priceLine = (t) => money(t.priceFrom);
+export const priceLine = (t) => `${t.priceTo ? `${S('from')} ` : ''}${money(t.priceFrom)}`;
+/** A visit's length for "{m} min": "70", or "95–100" when it depends on the design (level 3 nail art). */
+export const minutesOf = (t) => (t.minutesFrom ? `${t.minutesFrom}–${t.minutes}` : String(t.minutes));
+/** The treatment a colour is booked with: a nude shade is BIAB nude; any other colour is nail art level 2 (gel polish). */
+export const treatmentForShade = (shade) => (!shade || shade.family === 'nude' ? 'biab-nude' : 'biab-art-2');
+/** The rest of a booking link for that colour: the design "gel polish" when it is level 2. */
+export const shadeArt = (shade) => (shade && shade.family !== 'nude' ? '&art=gel-polish' : '');
 
 // ── Updates: a new language or the live menu from Huidly ─────────────────
 

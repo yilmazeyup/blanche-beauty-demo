@@ -18,25 +18,31 @@
    "hours": {
     "0": {
      "open": "09:00",
-     "close": "18:00"
+     "close": "17:00"
     },
-    "1": null,
+    "1": {
+     "open": "09:00",
+     "close": "17:00"
+    },
     "2": {
      "open": "09:00",
      "close": "21:00"
     },
     "3": {
      "open": "09:00",
-     "close": "21:00"
+     "close": "17:00"
     },
     "4": {
      "open": "09:00",
-     "close": "20:00"
+     "close": "21:00"
     },
-    "5": null,
+    "5": {
+     "open": "09:00",
+     "close": "17:00"
+    },
     "6": {
      "open": "09:00",
-     "close": "18:00"
+     "close": "17:00"
     }
    }
   }
@@ -87,14 +93,14 @@
    "id": "biab-nude",
    "category": "nails",
    "name": {
-    "nl": "BIAB Nude",
-    "en": "BIAB Nude",
-    "ar": "BIAB Nude",
-    "fr": "BIAB Nude",
-    "de": "BIAB Nude",
-    "it": "BIAB Nude",
-    "es": "BIAB Nude",
-    "tr": "BIAB Nude"
+    "nl": "BIAB nude",
+    "en": "BIAB nude",
+    "ar": "BIAB nude",
+    "fr": "BIAB nude",
+    "de": "BIAB nude",
+    "it": "BIAB nude",
+    "es": "BIAB nude",
+    "tr": "BIAB nude"
    },
    "description": {
     "nl": "Russische manicure en een sterke BIAB-laag in een zachte nude: verzorgd, natuurlijk en weken mooi.",
@@ -106,8 +112,8 @@
     "es": "Manicura rusa y una capa resistente de BIAB en un nude suave: cuidadas, naturales y bonitas durante semanas.",
     "tr": "Rus manikürü ve yumuşak nude tonda sağlam bir BIAB katmanı: haftalarca bakımlı, doğal ve güzel."
    },
-   "minutes": 60,
-   "priceFrom": 50,
+   "minutes": 70,
+   "priceFrom": 70,
    "insurable": false,
    "locations": [
     "nijmegen"
@@ -122,44 +128,42 @@
     "es": "3 a 4 semanas",
     "tr": "3–4 hafta"
    },
-   "addOns": [
-    "polka",
-    "chrome",
-    "stripes",
-    "french",
-    "flowers",
-    "mixed",
-    "sparkle",
-    "removal"
-   ],
    "refillDays": 21,
-   "popular": true
+   "popular": true,
+   "group": "biab-hands",
+   "level": 0,
+   "options": [
+    "shape",
+    "length",
+    "colour",
+    "photos"
+   ]
   },
   {
-   "id": "biab-color",
+   "id": "biab-art-1",
    "category": "nails",
    "name": {
-    "nl": "BIAB + gelkleur",
-    "en": "BIAB + gel colour",
-    "ar": "BIAB + لون جل",
-    "fr": "BIAB + couleur gel",
-    "de": "BIAB + Gel-Farbe",
-    "it": "BIAB + colore gel",
-    "es": "BIAB + esmalte de gel",
-    "tr": "BIAB + jel renk"
+    "nl": "BIAB nail art · level 1",
+    "en": "BIAB nail art · level 1",
+    "ar": "BIAB مع رسم أظافر · المستوى 1",
+    "fr": "BIAB nail art · niveau 1",
+    "de": "BIAB Nail Art · Level 1",
+    "it": "BIAB nail art · livello 1",
+    "es": "BIAB nail art · nivel 1",
+    "tr": "BIAB nail art · seviye 1"
    },
    "description": {
-    "nl": "Russische manicure, BIAB en een gelkleur naar keuze. Van True Red tot Peony.",
-    "en": "Russian manicure, BIAB and a gel polish in the colour of your choice. From True Red to Peony.",
-    "ar": "مانيكير روسي وBIAB وطلاء جل باللون الذي تختارينه، من True Red إلى Peony.",
-    "fr": "Manucure russe, BIAB et un vernis gel dans la couleur de ton choix. De True Red à Peony.",
-    "de": "Russische Maniküre, BIAB und Gel-Lack in deiner Wunschfarbe. Von True Red bis Peony.",
-    "it": "Manicure russa, BIAB e un semipermanente del colore che vuoi. Da True Red a Peony.",
-    "es": "Manicura rusa, BIAB y un esmalte de gel del color que elijas. De True Red a Peony.",
-    "tr": "Rus manikürü, BIAB ve seçtiğin renkte jel oje. True Red’den Peony’ye."
+    "nl": "BIAB nude met nail art op twee nagels per hand: swirls, dots of stripes.",
+    "en": "BIAB nude with nail art on two nails per hand: swirls, dots or stripes.",
+    "ar": "BIAB نود مع رسم على ظفرين في كل يد: دوامات أو نقاط أو خطوط.",
+    "fr": "BIAB nude avec du nail art sur deux ongles par main : swirls, pois ou rayures.",
+    "de": "BIAB Nude mit Nail Art auf zwei Nägeln pro Hand: Swirls, Punkte oder Streifen.",
+    "it": "BIAB nude con nail art su due unghie per mano: swirl, pois o righe.",
+    "es": "BIAB nude con nail art en dos uñas por mano: swirls, lunares o rayas.",
+    "tr": "Her elde iki tırnağa nail art ile BIAB nude: swirl, puantiye ya da çizgi."
    },
-   "minutes": 75,
-   "priceFrom": 55,
+   "minutes": 80,
+   "priceFrom": 75,
    "insurable": false,
    "locations": [
     "nijmegen"
@@ -174,58 +178,118 @@
     "es": "3 a 4 semanas",
     "tr": "3–4 hafta"
    },
-   "addOns": [
-    "polka",
-    "chrome",
-    "stripes",
-    "french",
-    "flowers",
-    "mixed",
-    "sparkle",
-    "removal"
-   ],
    "refillDays": 21,
-   "popular": true
+   "group": "biab-hands",
+   "level": 1,
+   "options": [
+    "shape",
+    "length",
+    "colour",
+    "look",
+    "photos"
+   ]
   },
   {
-   "id": "manicure",
+   "id": "biab-art-2",
    "category": "nails",
    "name": {
-    "nl": "Manicure",
-    "en": "Manicure",
-    "ar": "مانيكير",
-    "fr": "Manucure",
-    "de": "Maniküre",
-    "it": "Manicure",
-    "es": "Manicura",
-    "tr": "Manikür"
+    "nl": "BIAB nail art · level 2",
+    "en": "BIAB nail art · level 2",
+    "ar": "BIAB مع رسم أظافر · المستوى 2",
+    "fr": "BIAB nail art · niveau 2",
+    "de": "BIAB Nail Art · Level 2",
+    "it": "BIAB nail art · livello 2",
+    "es": "BIAB nail art · nivel 2",
+    "tr": "BIAB nail art · seviye 2"
    },
    "description": {
-    "nl": "Nagelriemen netjes verwijderd en je nagels gevijld of geknipt. Puur verzorgd, zonder kleur.",
-    "en": "Cuticles neatly removed and your nails filed or clipped. Simply groomed, no colour.",
-    "ar": "إزالة الجلد المحيط بعناية وبرد الأظافر أو قصها. عناية خالصة دون لون.",
-    "fr": "Cuticules retirées avec soin et ongles limés ou coupés. Soigné, sans couleur.",
-    "de": "Nagelhaut sauber entfernt und Nägel gefeilt oder geschnitten. Einfach gepflegt, ohne Farbe.",
-    "it": "Cuticole rimosse con cura e unghie limate o tagliate. Curate, senza colore.",
-    "es": "Cutículas retiradas con cuidado y uñas limadas o cortadas. Simplemente cuidadas, sin color.",
-    "tr": "Tırnak etleri özenle alınır, tırnakların törpülenir ya da kesilir. Sadece bakım, renk yok."
+    "nl": "BIAB met één design op al je nagels: French, gelkleur, chrome, blooming gel of babyboom.",
+    "en": "BIAB with one design on all your nails: French, gel polish, chrome, blooming gel or babyboom.",
+    "ar": "BIAB بتصميم واحد على كل أظافرك: فرنسي أو طلاء جل أو كروم أو blooming gel أو babyboom.",
+    "fr": "BIAB avec un même design sur tous tes ongles : french, vernis gel, chrome, blooming gel ou babyboom.",
+    "de": "BIAB mit einem Design auf allen Nägeln: French, Gel-Lack, Chrome, Blooming Gel oder Babyboom.",
+    "it": "BIAB con un solo design su tutte le unghie: french, semipermanente, chrome, blooming gel o babyboom.",
+    "es": "BIAB con un mismo diseño en todas tus uñas: French, esmalte de gel, chrome, blooming gel o babyboom.",
+    "tr": "Tüm tırnaklarına tek bir tasarımla BIAB: French, jel oje, chrome, blooming gel ya da babyboom."
    },
-   "minutes": 30,
-   "priceFrom": 25,
+   "minutes": 85,
+   "priceFrom": 80,
    "insurable": false,
    "locations": [
     "nijmegen"
    ],
    "lasts": {
-    "nl": "1 à 2 weken",
-    "en": "1 to 2 weeks",
-    "ar": "من أسبوع إلى أسبوعين",
-    "fr": "1 à 2 semaines",
-    "de": "1 bis 2 Wochen",
-    "it": "da 1 a 2 settimane",
-    "es": "1 a 2 semanas",
-    "tr": "1–2 hafta"
-   }
+    "nl": "3 à 4 weken",
+    "en": "3 to 4 weeks",
+    "ar": "من 3 إلى 4 أسابيع",
+    "fr": "3 à 4 semaines",
+    "de": "3 bis 4 Wochen",
+    "it": "da 3 a 4 settimane",
+    "es": "3 a 4 semanas",
+    "tr": "3–4 hafta"
+   },
+   "refillDays": 21,
+   "group": "biab-hands",
+   "level": 2,
+   "options": [
+    "shape",
+    "length",
+    "colour",
+    "look",
+    "photos"
+   ]
+  },
+  {
+   "id": "biab-art-3",
+   "category": "nails",
+   "name": {
+    "nl": "BIAB nail art · level 3",
+    "en": "BIAB nail art · level 3",
+    "ar": "BIAB مع رسم أظافر · المستوى 3",
+    "fr": "BIAB nail art · niveau 3",
+    "de": "BIAB Nail Art · Level 3",
+    "it": "BIAB nail art · livello 3",
+    "es": "BIAB nail art · nivel 3",
+    "tr": "BIAB nail art · seviye 3"
+   },
+   "description": {
+    "nl": "Nail art op al je nagels, elke nagel een ander design. Vanaf €85, tot €95 afhankelijk van je ontwerp.",
+    "en": "Nail art on all your nails, every nail a different design. From €85, up to €95 depending on your design.",
+    "ar": "رسم على كل أظافرك، لكل ظفر تصميم مختلف. من 85 يورو حتى 95 يورو حسب التصميم.",
+    "fr": "Du nail art sur tous tes ongles, un design différent par ongle. À partir de 85 €, jusqu’à 95 € selon ton design.",
+    "de": "Nail Art auf allen Nägeln, jeder Nagel ein anderes Design. Ab 85 €, bis 95 € je nach Design.",
+    "it": "Nail art su tutte le unghie, ogni unghia un design diverso. Da 85 €, fino a 95 € in base al design.",
+    "es": "Nail art en todas tus uñas, cada uña con un diseño distinto. Desde 85 €, hasta 95 € según tu diseño.",
+    "tr": "Tüm tırnaklarına nail art, her tırnağa ayrı bir tasarım. Tasarımına göre 85 €’dan 95 €’ya kadar."
+   },
+   "minutes": 100,
+   "priceFrom": 85,
+   "priceTo": 95,
+   "minutesFrom": 95,
+   "insurable": false,
+   "locations": [
+    "nijmegen"
+   ],
+   "lasts": {
+    "nl": "3 à 4 weken",
+    "en": "3 to 4 weeks",
+    "ar": "من 3 إلى 4 أسابيع",
+    "fr": "3 à 4 semaines",
+    "de": "3 bis 4 Wochen",
+    "it": "da 3 a 4 settimane",
+    "es": "3 a 4 semanas",
+    "tr": "3–4 hafta"
+   },
+   "refillDays": 21,
+   "group": "biab-hands",
+   "level": 3,
+   "options": [
+    "shape",
+    "length",
+    "colour",
+    "look",
+    "photos"
+   ]
   },
   {
    "id": "biab-removal",
@@ -265,7 +329,10 @@
     "it": "—",
     "es": "—",
     "tr": "—"
-   }
+   },
+   "options": [
+    "photos"
+   ]
   },
   {
    "id": "toes-nude",
@@ -291,7 +358,7 @@
     "tr": "Sandalet mevsimi için ayak tırnaklarına BIAB: güzel ve sağlam tırnaklar. Sadece kozmetik; nasır ya da tırnak bakımı yapılmaz."
    },
    "minutes": 70,
-   "priceFrom": 50,
+   "priceFrom": 70,
    "insurable": false,
    "locations": [
     "nijmegen"
@@ -305,7 +372,11 @@
     "it": "da 4 a 6 settimane",
     "es": "4 a 6 semanas",
     "tr": "4–6 hafta"
-   }
+   },
+   "group": "biab-feet",
+   "options": [
+    "photos"
+   ]
   },
   {
    "id": "toes-french",
@@ -331,7 +402,7 @@
     "tr": "Ayak tırnaklarına BIAB ve net bir French uç. Sadece kozmetik; nasır ya da tırnak bakımı yapılmaz."
    },
    "minutes": 80,
-   "priceFrom": 55,
+   "priceFrom": 80,
    "insurable": false,
    "locations": [
     "nijmegen"
@@ -345,7 +416,11 @@
     "it": "da 4 a 6 settimane",
     "es": "4 a 6 semanas",
     "tr": "4–6 hafta"
-   }
+   },
+   "group": "biab-feet",
+   "options": [
+    "photos"
+   ]
   },
   {
    "id": "lash-lift",
@@ -371,7 +446,7 @@
     "tr": "Blanche’ta yeni: kendi kirpiklerin kökünden nazikçe kaldırılır; rimel olmadan açık, canlı bir bakış."
    },
    "minutes": 50,
-   "priceFrom": 60,
+   "priceFrom": 70,
    "insurable": false,
    "locations": [
     "nijmegen"
@@ -387,7 +462,8 @@
     "tr": "6–8 hafta"
    },
    "popular": true,
-   "fresh": true
+   "fresh": true,
+   "options": []
   },
   {
    "id": "lash-lift-tint",
@@ -413,7 +489,7 @@
     "tr": "Boyalı Korean lash lift: uçlarına kadar daha koyu, etkisi daha da güçlü."
    },
    "minutes": 60,
-   "priceFrom": 65,
+   "priceFrom": 75,
    "insurable": false,
    "locations": [
     "nijmegen"
@@ -427,7 +503,8 @@
     "it": "da 6 a 8 settimane",
     "es": "6 a 8 semanas",
     "tr": "6–8 hafta"
-   }
+   },
+   "options": []
   },
   {
    "id": "lash-tint",
@@ -467,7 +544,8 @@
     "it": "da 4 a 6 settimane",
     "es": "4 a 6 semanas",
     "tr": "4–6 hafta"
-   }
+   },
+   "options": []
   },
   {
    "id": "brow-lamination",
@@ -492,8 +570,8 @@
     "es": "Los pelos de tus cejas peinados y fijados, para unas cejas más llenas y elevadas que se mantienen todo el día.",
     "tr": "Kaş kılların şekillendirilip sabitlenir; gün boyu yerinde duran, daha dolgun ve kalkık kaşlar."
    },
-   "minutes": 55,
-   "priceFrom": 50,
+   "minutes": 50,
+   "priceFrom": 60,
    "insurable": false,
    "locations": [
     "nijmegen"
@@ -508,7 +586,49 @@
     "es": "6 a 8 semanas",
     "tr": "6–8 hafta"
    },
-   "popular": true
+   "popular": true,
+   "options": []
+  },
+  {
+   "id": "brow-lamination-tint",
+   "category": "brows",
+   "name": {
+    "nl": "Brow lamination + verven",
+    "en": "Brow lamination + tint",
+    "ar": "Brow lamination + صبغ",
+    "fr": "Brow lamination + teinture",
+    "de": "Brow Lamination + Färben",
+    "it": "Brow lamination + tinta",
+    "es": "Laminado de cejas + tinte",
+    "tr": "Kaş laminasyonu + boya"
+   },
+   "description": {
+    "nl": "Brow lamination met je brows meteen geverfd: vol, in model en ook zonder make-up goed zichtbaar.",
+    "en": "Brow lamination with a tint: full, styled brows that show even without make-up.",
+    "ar": "Brow lamination مع الصبغ: حواجب كثيفة ومصففة تظهر حتى دون مكياج.",
+    "fr": "La brow lamination avec teinture : des sourcils pleins et disciplinés, visibles même sans maquillage.",
+    "de": "Brow Lamination mit Färben: volle, geformte Brauen, die auch ohne Make-up sichtbar sind.",
+    "it": "Brow lamination con tinta: sopracciglia piene e ordinate, visibili anche senza trucco.",
+    "es": "Laminado de cejas con tinte: cejas llenas y peinadas que se ven incluso sin maquillaje.",
+    "tr": "Boyalı kaş laminasyonu: makyajsız da belirgin, dolgun ve şekilli kaşlar."
+   },
+   "minutes": 60,
+   "priceFrom": 65,
+   "insurable": false,
+   "locations": [
+    "nijmegen"
+   ],
+   "lasts": {
+    "nl": "6 à 8 weken",
+    "en": "6 to 8 weeks",
+    "ar": "من 6 إلى 8 أسابيع",
+    "fr": "6 à 8 semaines",
+    "de": "6 bis 8 Wochen",
+    "it": "da 6 a 8 settimane",
+    "es": "6 a 8 semanas",
+    "tr": "6–8 hafta"
+   },
+   "options": []
   },
   {
    "id": "brow-shape",
@@ -548,132 +668,11 @@
     "it": "da 3 a 4 settimane",
     "es": "3 a 4 semanas",
     "tr": "3–4 hafta"
-   }
+   },
+   "options": []
   }
  ],
- "addOns": [
-  {
-   "id": "polka",
-   "name": {
-    "nl": "Polka dots",
-    "en": "Polka dots",
-    "ar": "Polka dots",
-    "fr": "Polka dots",
-    "de": "Polka dots",
-    "it": "Polka dots",
-    "es": "Lunares",
-    "tr": "Puantiye"
-   },
-   "price": 5,
-   "minutes": 10
-  },
-  {
-   "id": "chrome",
-   "name": {
-    "nl": "Chrome",
-    "en": "Chrome",
-    "ar": "Chrome",
-    "fr": "Chrome",
-    "de": "Chrome",
-    "it": "Chrome",
-    "es": "Cromado",
-    "tr": "Krom"
-   },
-   "price": 5,
-   "minutes": 10
-  },
-  {
-   "id": "stripes",
-   "name": {
-    "nl": "Stripes & swirls",
-    "en": "Stripes & swirls",
-    "ar": "خطوط ودوامات",
-    "fr": "Rayures & swirls",
-    "de": "Stripes & Swirls",
-    "it": "Righe & swirl",
-    "es": "Rayas y espirales",
-    "tr": "Çizgi ve kıvrımlar"
-   },
-   "price": 7,
-   "minutes": 10
-  },
-  {
-   "id": "french",
-   "name": {
-    "nl": "French tip",
-    "en": "French tip",
-    "ar": "French tip",
-    "fr": "French tip",
-    "de": "French tip",
-    "it": "French tip",
-    "es": "Punta francesa",
-    "tr": "French uç"
-   },
-   "price": 10,
-   "minutes": 10
-  },
-  {
-   "id": "flowers",
-   "name": {
-    "nl": "Bloemetjes",
-    "en": "Flowers",
-    "ar": "زهور",
-    "fr": "Fleurs",
-    "de": "Blümchen",
-    "it": "Fiori",
-    "es": "Flores",
-    "tr": "Çiçekler"
-   },
-   "price": 10,
-   "minutes": 15
-  },
-  {
-   "id": "mixed",
-   "name": {
-    "nl": "Mixed art",
-    "en": "Mixed art",
-    "ar": "Mixed art",
-    "fr": "Mixed art",
-    "de": "Mixed art",
-    "it": "Mixed art",
-    "es": "Arte mixto",
-    "tr": "Karışık desen"
-   },
-   "price": 10,
-   "minutes": 25,
-   "from": true
-  },
-  {
-   "id": "sparkle",
-   "name": {
-    "nl": "Blanche’s Sparkle set",
-    "en": "Blanche’s Sparkle set",
-    "ar": "Blanche’s Sparkle set",
-    "fr": "Blanche’s Sparkle set",
-    "de": "Blanche’s Sparkle set",
-    "it": "Blanche’s Sparkle set",
-    "es": "Blanche’s Sparkle set",
-    "tr": "Blanche’s Sparkle set"
-   },
-   "price": 15,
-   "minutes": 20
-  },
-  {
-   "id": "removal",
-   "name": {
-    "nl": "Oude BIAB eraf",
-    "en": "Remove old BIAB",
-    "ar": "إزالة BIAB القديم",
-    "fr": "Retrait de l’ancien BIAB",
-    "de": "Altes BIAB entfernen",
-    "it": "Rimozione vecchio BIAB",
-    "es": "Retirar el BIAB anterior",
-    "tr": "Eski BIAB’ı çıkarma"
-   },
-   "price": 10,
-   "minutes": 15
-  }
- ],
+ "addOns": [],
  "specialists": [
   {
    "id": "hawin",
@@ -686,9 +685,11 @@
    ],
    "days": [
     0,
+    1,
     2,
     3,
     4,
+    5,
     6
    ]
   },
@@ -701,9 +702,11 @@
    ],
    "days": [
     0,
+    1,
     2,
     3,
     4,
+    5,
     6
    ]
   }
@@ -718,6 +721,366 @@
   "countries": [
    "NL",
    "BE"
+  ]
+ },
+ "nailArt": [
+  {
+   "id": "swirls",
+   "level": 1,
+   "name": {
+    "nl": "Swirls",
+    "en": "Swirls",
+    "ar": "Swirls",
+    "fr": "Swirls",
+    "de": "Swirls",
+    "it": "Swirls",
+    "es": "Swirls",
+    "tr": "Swirls"
+   }
+  },
+  {
+   "id": "dots",
+   "level": 1,
+   "name": {
+    "nl": "Dots",
+    "en": "Dots",
+    "ar": "نقاط",
+    "fr": "Pois",
+    "de": "Punkte",
+    "it": "Pois",
+    "es": "Lunares",
+    "tr": "Puantiye"
+   }
+  },
+  {
+   "id": "stripes",
+   "level": 1,
+   "name": {
+    "nl": "Stripes",
+    "en": "Stripes",
+    "ar": "خطوط",
+    "fr": "Rayures",
+    "de": "Streifen",
+    "it": "Righe",
+    "es": "Rayas",
+    "tr": "Çizgiler"
+   }
+  },
+  {
+   "id": "french",
+   "level": 2,
+   "name": {
+    "nl": "French",
+    "en": "French",
+    "ar": "French",
+    "fr": "French",
+    "de": "French",
+    "it": "French",
+    "es": "French",
+    "tr": "French"
+   }
+  },
+  {
+   "id": "gel-polish",
+   "level": 2,
+   "name": {
+    "nl": "Gelkleur",
+    "en": "Gel polish",
+    "ar": "طلاء جل",
+    "fr": "Vernis gel",
+    "de": "Gel-Lack",
+    "it": "Semipermanente",
+    "es": "Esmalte de gel",
+    "tr": "Jel oje"
+   }
+  },
+  {
+   "id": "chrome",
+   "level": 2,
+   "name": {
+    "nl": "Chrome",
+    "en": "Chrome",
+    "ar": "Chrome",
+    "fr": "Chrome",
+    "de": "Chrome",
+    "it": "Chrome",
+    "es": "Chrome",
+    "tr": "Chrome"
+   }
+  },
+  {
+   "id": "blooming-gel",
+   "level": 2,
+   "name": {
+    "nl": "Blooming gel",
+    "en": "Blooming gel",
+    "ar": "Blooming gel",
+    "fr": "Blooming gel",
+    "de": "Blooming gel",
+    "it": "Blooming gel",
+    "es": "Blooming gel",
+    "tr": "Blooming gel"
+   }
+  },
+  {
+   "id": "babyboom",
+   "level": 2,
+   "name": {
+    "nl": "Babyboom",
+    "en": "Babyboom",
+    "ar": "Babyboom",
+    "fr": "Babyboom",
+    "de": "Babyboom",
+    "it": "Babyboom",
+    "es": "Babyboom",
+    "tr": "Babyboom"
+   }
+  },
+  {
+   "id": "mixed",
+   "level": 3,
+   "name": {
+    "nl": "Elke nagel anders",
+    "en": "Every nail different",
+    "ar": "كل ظفر مختلف",
+    "fr": "Chaque ongle différent",
+    "de": "Jeder Nagel anders",
+    "it": "Ogni unghia diversa",
+    "es": "Cada uña distinta",
+    "tr": "Her tırnak farklı"
+   }
+  }
+ ],
+ "cafe": {
+  "name": "Blanche Café",
+  "hours": {
+   "0": {
+    "open": "08:00",
+    "close": "17:00"
+   },
+   "1": {
+    "open": "08:00",
+    "close": "16:00"
+   },
+   "2": {
+    "open": "08:00",
+    "close": "16:00"
+   },
+   "3": {
+    "open": "08:00",
+    "close": "16:00"
+   },
+   "4": {
+    "open": "08:00",
+    "close": "16:00"
+   },
+   "5": {
+    "open": "08:00",
+    "close": "16:00"
+   },
+   "6": {
+    "open": "08:00",
+    "close": "17:00"
+   }
+  },
+  "menu": [
+   {
+    "id": "matcha",
+    "name": {
+     "nl": "Matcha",
+     "en": "Matcha",
+     "ar": "ماتشا",
+     "fr": "Matcha",
+     "de": "Matcha",
+     "it": "Matcha",
+     "es": "Matcha",
+     "tr": "Matcha"
+    },
+    "price": 7.0
+   },
+   {
+    "id": "latte-warm",
+    "name": {
+     "nl": "Latte (warm)",
+     "en": "Latte (hot)",
+     "ar": "لاتيه (ساخن)",
+     "fr": "Latte (chaud)",
+     "de": "Latte (warm)",
+     "it": "Latte (caldo)",
+     "es": "Latte (caliente)",
+     "tr": "Latte (sıcak)"
+    },
+    "price": 4.5
+   },
+   {
+    "id": "latte-cold",
+    "name": {
+     "nl": "Latte (koud)",
+     "en": "Latte (cold)",
+     "ar": "لاتيه (بارد)",
+     "fr": "Latte (froid)",
+     "de": "Latte (kalt)",
+     "it": "Latte (freddo)",
+     "es": "Latte (frío)",
+     "tr": "Latte (soğuk)"
+    },
+    "price": 4.8
+   },
+   {
+    "id": "cappuccino",
+    "name": {
+     "nl": "Cappuccino",
+     "en": "Cappuccino",
+     "ar": "كابتشينو",
+     "fr": "Cappuccino",
+     "de": "Cappuccino",
+     "it": "Cappuccino",
+     "es": "Cappuccino",
+     "tr": "Cappuccino"
+    },
+    "price": 4.0
+   },
+   {
+    "id": "espresso",
+    "name": {
+     "nl": "Espresso",
+     "en": "Espresso",
+     "ar": "إسبريسو",
+     "fr": "Espresso",
+     "de": "Espresso",
+     "it": "Espresso",
+     "es": "Espresso",
+     "tr": "Espresso"
+    },
+    "price": 3.0
+   },
+   {
+    "id": "americano",
+    "name": {
+     "nl": "Americano",
+     "en": "Americano",
+     "ar": "أمريكانو",
+     "fr": "Americano",
+     "de": "Americano",
+     "it": "Americano",
+     "es": "Americano",
+     "tr": "Americano"
+    },
+    "price": 3.5
+   },
+   {
+    "id": "espresso-double",
+    "name": {
+     "nl": "Espresso (dubbel)",
+     "en": "Espresso (double)",
+     "ar": "إسبريسو (مزدوج)",
+     "fr": "Espresso (double)",
+     "de": "Espresso (doppelt)",
+     "it": "Espresso (doppio)",
+     "es": "Espresso (doble)",
+     "tr": "Espresso (duble)"
+    },
+    "price": 3.8
+   },
+   {
+    "id": "flat-white",
+    "name": {
+     "nl": "Flat white",
+     "en": "Flat white",
+     "ar": "فلات وايت",
+     "fr": "Flat white",
+     "de": "Flat white",
+     "it": "Flat white",
+     "es": "Flat white",
+     "tr": "Flat white"
+    },
+    "price": 4.5
+   },
+   {
+    "id": "iced-coffee",
+    "name": {
+     "nl": "Iced coffee",
+     "en": "Iced coffee",
+     "ar": "قهوة مثلجة",
+     "fr": "Iced coffee",
+     "de": "Iced coffee",
+     "it": "Iced coffee",
+     "es": "Iced coffee",
+     "tr": "Iced coffee"
+    },
+    "price": 5.0
+   },
+   {
+    "id": "iced-coffee-syrup",
+    "name": {
+     "nl": "Iced coffee + siroop",
+     "en": "Iced coffee + syrup",
+     "ar": "قهوة مثلجة + شراب",
+     "fr": "Iced coffee + sirop",
+     "de": "Iced Coffee + Sirup",
+     "it": "Iced coffee + sciroppo",
+     "es": "Iced coffee + sirope",
+     "tr": "Iced coffee + şurup"
+    },
+    "price": 5.5
+   },
+   {
+    "id": "extra-shot",
+    "name": {
+     "nl": "Extra espresso shot",
+     "en": "Extra espresso shot",
+     "ar": "جرعة إسبريسو إضافية",
+     "fr": "Shot d’espresso en plus",
+     "de": "Extra Espresso-Shot",
+     "it": "Shot di espresso extra",
+     "es": "Chupito extra de espresso",
+     "tr": "Ekstra espresso shot"
+    },
+    "price": 1.0,
+    "extra": true
+   },
+   {
+    "id": "tea",
+    "name": {
+     "nl": "Thee",
+     "en": "Tea",
+     "ar": "شاي",
+     "fr": "Thé",
+     "de": "Tee",
+     "it": "Tè",
+     "es": "Té",
+     "tr": "Çay"
+    },
+    "price": 3.0
+   },
+   {
+    "id": "matcha-syrup",
+    "name": {
+     "nl": "Matcha + siroop",
+     "en": "Matcha + syrup",
+     "ar": "ماتشا + شراب",
+     "fr": "Matcha + sirop",
+     "de": "Matcha + Sirup",
+     "it": "Matcha + sciroppo",
+     "es": "Matcha + sirope",
+     "tr": "Matcha + şurup"
+    },
+    "price": 7.5
+   },
+   {
+    "id": "matcha-warm",
+    "name": {
+     "nl": "Matcha warm",
+     "en": "Hot matcha",
+     "ar": "ماتشا ساخنة",
+     "fr": "Matcha chaud",
+     "de": "Matcha warm",
+     "it": "Matcha caldo",
+     "es": "Matcha caliente",
+     "tr": "Sıcak matcha"
+    },
+    "price": 6.5
+   }
   ]
  }
 }

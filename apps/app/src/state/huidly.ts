@@ -1,4 +1,4 @@
-import { ADD_ONS, CATEGORIES, LOCALES, LOCATIONS_BLANCHE, SERVICES, STUDIO, STYLISTS, type AddOnId, type L10n, type StudioLocationId } from '@blanche/shared';
+import { ADD_ONS, CATEGORIES, LOCALES, LOCATIONS_BLANCHE, SERVICES, STUDIO, STYLISTS, type AddOnId, type BookingOption, type L10n, type StudioLocationId } from '@blanche/shared';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { AppState } from 'react-native';
 
@@ -61,6 +61,7 @@ const hour = (hhmm: string) => {
 
 const isLocation = (id: string): id is StudioLocationId => LOCATIONS_BLANCHE.some((l) => l.id === id);
 const isAddOn = (id: string): id is AddOnId => ADD_ONS.some((a) => a.id === id);
+const OPTIONS: BookingOption[] = ['shape', 'length', 'colour', 'look', 'photos'];
 const finite = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n);
 
 export function applyCatalog(c: Catalog) {
@@ -113,6 +114,10 @@ export function applyCatalog(c: Catalog) {
     own.lasts = texts(own.lasts, tr.lasts);
     if (finite(tr.refillDays) && tr.refillDays > 0) own.refill = { service: own.refill?.service ?? own.id, days: tr.refillDays };
     if (Array.isArray(tr.addOns)) own.addOns = tr.addOns.filter(isAddOn);
+    // Hawin's menu (8 Dec 2026): a price "from" with its top, a length range, and what booking asks for it.
+    if (finite(tr.priceTo)) own.priceTo = tr.priceTo;
+    if (finite(tr.minutesFrom)) own.minutesFrom = tr.minutesFrom;
+    if (Array.isArray(tr.options)) own.options = tr.options.filter((o): o is BookingOption => OPTIONS.includes(o as BookingOption));
     const at = (tr.locations ?? []).filter(isLocation);
     if (at.length) own.at = at;
     if (typeof tr.popular === 'boolean') own.popular = tr.popular || undefined;

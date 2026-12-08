@@ -159,6 +159,8 @@ main { display: block; min-height: 60vh; }
 /* Five links need a wide screen: below 1440px the first one (Behandelingen, the offer on the home page) steps back from
    the bar, so Prijzen and the rest stay on one line; it stays in the menu and the footer. */
 @media (max-width: 1439px) { .top-nav a.nav-offer { display: none; } }
+/* The portfolio joins the bar only where a sixth link fits (8 Dec 2026); it is always in the menu and the footer. */
+@media (max-width: 1679px) { .top-nav a.nav-work { display: none; } }
 .top-nav a { font: 500 12px/1 var(--body); letter-spacing: 0.16em; text-transform: uppercase; text-decoration: none; padding: 8px 0; border-bottom: 1px solid transparent; }
 .top-nav a:hover, .top-nav a[aria-current] { border-color: var(--espresso); }
 .top-brand { text-decoration: none; justify-self: center; }
@@ -210,13 +212,33 @@ main { display: block; min-height: 60vh; }
 .intro-head .display { max-width: 15ch; margin-inline: auto; font-size: clamp(2.8rem, 1.2rem + 4.6vw, 6.2rem); }
 /* The studio's name, big, in the logo's script (3 Dec 2026: the opening says just "Blanche"). */
 .hero-name { margin: 0; font: 400 clamp(5.5rem, 2.5rem + 8.5vw, 12rem) / 1 var(--script); padding-inline: 0.14em; color: var(--espresso); }
-.film { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px; }
-.film-tile { position: relative; margin: 0; aspect-ratio: 4 / 5; max-height: calc(100svh - var(--head) - 120px); min-height: 360px; overflow: hidden; background: var(--sand); }
-.film-tile video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.film-tile figcaption { position: absolute; inset-inline-start: 16px; bottom: 16px; padding: 7px 12px; font-size: 13px; letter-spacing: 0.03em; color: var(--cream); background: rgba(64, 39, 42, 0.72); }
-.film-tile.narrow { display: none; }
-.film-toggle { position: absolute; inset-inline-end: 16px; bottom: 16px; min-height: 36px; padding: 0 14px; border: 0; font: 600 13px/1 var(--body); letter-spacing: 0.03em; color: var(--espresso); background: var(--cream); cursor: pointer; }
-.film-toggle:hover { background: var(--sand); }
+/* The home page has the big name, so the small one in the bar steps back there (8 Dec 2026); it keeps its place. */
+body[data-page='home'] .top-brand { visibility: hidden; }
+/* The studio film (8 Dec 2026, after Hawin's notes on the three tiles): one calm reel in the middle, one clip at a time,
+   between two still photos of her work set a little higher and lower, like a magazine spread; captions under the
+   pictures, never over them. Phones show the reel alone. */
+.film { position: relative; display: grid; grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.2fr) minmax(0, 0.82fr); align-items: start; gap: clamp(20px, 3.2vw, 64px); padding: 0 var(--gutter); }
+.film figure { margin: 0; }
+.film-main { grid-column: 2; }
+.film-frame { position: relative; width: min(100%, calc((100svh - var(--head) - 110px) * 4 / 5)); aspect-ratio: 4 / 5; min-height: 320px; margin-inline: auto; overflow: hidden; background: var(--sand); }
+.film-frame video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.film-still.left { margin-top: clamp(56px, 9vw, 168px); }
+.film-still.right { align-self: end; margin-bottom: clamp(36px, 5vw, 96px); }
+.film-still > a { display: block; overflow: hidden; background: var(--sand); }
+.film-still img { display: block; width: 100%; aspect-ratio: 3 / 4; object-fit: cover; transition: opacity 0.3s ease-out; }
+.film-still > a:hover img { opacity: 0.9; }
+.film figcaption { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--hair); font: 500 11px/1.35 var(--body); letter-spacing: 0.16em; text-transform: uppercase; color: var(--chocolate); }
+.film-main figcaption { width: min(100%, calc((100svh - var(--head) - 110px) * 4 / 5)); margin-inline: auto; }
+.film figcaption a { text-decoration: none; }
+.film figcaption a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.film-name { transition: opacity 0.22s ease-out; }
+.film-name.swap { opacity: 0; }
+.film-where { color: var(--cacao); }
+.film-toggle { position: absolute; inset-inline-end: 12px; bottom: 12px; display: grid; place-items: center; width: 38px; height: 38px; padding: 0; border: 0; color: var(--espresso); background: rgba(255, 253, 248, 0.88); cursor: pointer; }
+.film-toggle svg { width: 13px; height: 13px; }
+.film-toggle .play, .film-toggle.is-paused .pause { display: none; }
+.film-toggle.is-paused .play { display: block; }
+.film-toggle:hover { background: var(--cream); }
 .film-toggle:focus-visible { outline: 2px solid var(--espresso); outline-offset: 2px; }
 .intro-foot { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 20px 48px; padding: clamp(28px, 3vw, 44px) var(--gutter) clamp(32px, 3.5vw, 52px); }
 .intro-foot .lede { max-width: 52ch; margin: 0; }
@@ -473,6 +495,31 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--e
 .wait-done { margin: 0; font: 400 clamp(20px, 1.8vw, 24px)/1.3 var(--serif); }
 .choice.shut { cursor: default; }
 .choice.shut > span { opacity: 0.4; background: transparent; }
+/* Booking: BIAB nude or a nail art level, photos of her nails, a drink from the café (Hawin's menu, 6 Dec 2026). */
+.art-pick { display: grid; gap: 10px; margin-top: 12px; }
+.art-toggle { justify-self: start; }
+.art-levels { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
+.art-level > span { height: 100%; align-content: start; }
+.photo-pick { display: grid; gap: 8px; margin-top: 18px; }
+.photo-pick .field-label, .photo-pick .fine { margin: 0; }
+.photo-pick .field-label small { font-weight: 400; color: var(--cacao); }
+.photo-thumbs { display: flex; flex-wrap: wrap; gap: 10px; }
+.photo-thumb { position: relative; margin: 0; width: 92px; aspect-ratio: 1; background: var(--field); box-shadow: inset 0 0 0 1px var(--hair); }
+.photo-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.photo-remove { position: absolute; top: 4px; right: 4px; width: 26px; height: 26px; border: 0; background: rgba(64, 39, 42, 0.82); color: var(--cream); font: 600 16px/26px var(--body); cursor: pointer; }
+.photo-add { justify-self: start; cursor: pointer; }
+.photo-add:focus-within { outline: 2px solid var(--bordeaux); outline-offset: 2px; }
+.coffee-pick { margin-top: 18px; }
+.coffee-pick .fine { margin: 0 0 10px; }
+/* Pickers with a real example from Hawin's work (her looks), or a drawn outline where none fits. */
+.choice.pic > span { justify-items: start; }
+.choice.pic img, .choice.pic .pick-outline { width: 64px; height: 64px; object-fit: cover; display: block; margin-bottom: 6px; background: var(--sand); }
+.choice.pic .pick-outline { padding: 10px 18px; color: var(--cacao); box-sizing: border-box; }
+.choice.pic input:checked + span .pick-outline { color: var(--cream); background: rgba(255, 253, 248, 0.08); }
+.choices.pics .choice.small > span { padding: 8px 10px 10px; min-width: 84px; }
+.art-pick > .art-level { max-width: 340px; }
+.art-level.pic img, .art-level.pic .pick-outline { width: 100%; height: 132px; object-fit: cover; }
+.art-level.pic .pick-outline { padding: 22px 0; }
 .nail-pick { margin-top: 4px; }
 .nail-pick .field-label small { font-weight: 400; color: var(--cacao); }
 .nail-pick .fine { margin: 10px 0 0; }
@@ -607,9 +654,11 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--e
   .intro-head { padding: 28px var(--gutter) 20px; text-align: start; }
   .intro-head .display { margin-inline: 0; font-size: clamp(2.6rem, 1.6rem + 4vw, 3.6rem); }
   .hero-name { font-size: clamp(4.4rem, 2rem + 12vw, 6.5rem); padding-inline: 0.06em; }
-  .film { grid-template-columns: minmax(0, 1fr); }
-  .film-tile.wide { display: none; }
-  .film-tile.narrow { display: block; min-height: 0; max-height: 68svh; margin-inline: auto; width: min(100%, calc(68svh * 4 / 5)); }
+  .film { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 0; }
+  .film-still { display: none; }
+  .film-main { grid-column: 1; }
+  .film-frame, .film-main figcaption { width: min(100%, calc(74svh * 4 / 5)); min-height: 0; }
+  .film-main figcaption { padding-inline: var(--gutter); border-top: 0; margin-top: 10px; padding-top: 0; }
   .intro-foot { grid-template-columns: minmax(0, 1fr); padding-top: 24px; }
   .detail { min-height: 0; }
   .detail-photo { aspect-ratio: 4 / 5; max-height: 70svh; }

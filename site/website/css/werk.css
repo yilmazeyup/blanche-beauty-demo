@@ -1,0 +1,81 @@
+/* Blanche · website · Ons werk (8 Dec 2026): every photo and clip from the studio in one calm, full-width wall of
+   pictures in their own proportions, filters per craft, and a lightbox. Square corners and fades only, like the rest. */
+
+.werk-head .fine { margin-top: 18px; font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; }
+
+.werk { padding: clamp(28px, 3vw, 44px) var(--gutter) 0; }
+.werk-filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: clamp(20px, 2.4vw, 32px); }
+.werk-filters button {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 42px; padding: 0 16px; border: 0; border-radius: var(--radius);
+  box-shadow: inset 0 0 0 1px var(--hair); background: transparent; color: var(--espresso); cursor: pointer;
+  font: 500 12px/1 var(--body); letter-spacing: 0.14em; text-transform: uppercase; transition: background-color 0.15s, color 0.15s;
+}
+.werk-filters button:hover { box-shadow: inset 0 0 0 1px var(--espresso); }
+.werk-filters button[aria-pressed='true'] { background: var(--espresso); color: var(--cream); box-shadow: none; }
+.werk-filters button:focus-visible { outline: 2px solid var(--espresso); outline-offset: 2px; }
+.werk-n { font-weight: 400; letter-spacing: 0.04em; opacity: 0.7; }
+:root[lang='ar'] .werk-filters button { letter-spacing: 0; text-transform: none; font-size: 14px; }
+
+/* The wall: columns (four, three or two; js/pages/work.js fills them in the list's order), each picture whole. */
+.werk-grid { display: flex; align-items: flex-start; gap: 12px; }
+.werk-col { flex: 1 1 0; min-width: 0; display: grid; gap: 12px; align-content: start; }
+.werk-item {
+  position: relative; display: block; width: 100%; margin: 0; padding: 0; border: 0; border-radius: 0;
+  background: var(--sand); cursor: zoom-in; overflow: hidden;
+}
+.werk-item[hidden] { display: none; }
+.werk-item img, .werk-item video { display: block; width: 100%; height: auto; transition: opacity 0.3s ease-out; }
+.werk-item:hover img, .werk-item:hover video { opacity: 0.88; }
+.werk-item:focus-visible { outline: 2px solid var(--espresso); outline-offset: 2px; }
+.werk-tag {
+  position: absolute; inset-inline-start: 10px; top: 10px; padding: 5px 8px; font: 500 10px/1 var(--body); letter-spacing: 0.16em;
+  text-transform: uppercase; color: var(--espresso); background: rgba(255, 253, 248, 0.88);
+}
+.werk-consent { margin-top: 18px; font-size: 13px; }
+
+.werk-end { padding-bottom: clamp(72px, 8vw, 128px); }
+.werk-end-line { display: grid; justify-items: start; gap: 4px; padding-top: clamp(40px, 4vw, 64px); border-top: 1px solid var(--hair); }
+.werk-end-line .title { margin: 0; }
+
+/* The lightbox: the photo as large as the screen allows, on the studio's dark brown; its name and the booking below. */
+.werk-box {
+  width: 100vw; max-width: none; height: 100svh; max-height: none; margin: 0; padding: 0; border: 0;
+  background: rgba(40, 24, 26, 0.97); color: var(--cream); overflow: hidden;
+}
+.werk-box[open] { display: grid; grid-template-rows: minmax(0, 1fr) auto; animation: werk-in 0.22s ease-out both; }
+.werk-box::backdrop { background: rgba(40, 24, 26, 0.6); }
+@keyframes werk-in { from { opacity: 0; } }
+.werk-box-stage { display: grid; place-items: center; min-height: 0; padding: clamp(56px, 6vh, 80px) clamp(56px, 7vw, 120px) 12px; }
+.werk-box-stage img, .werk-box-stage video { display: block; max-width: 100%; max-height: calc(100svh - 190px); width: auto; height: auto; object-fit: contain; animation: werk-in 0.25s ease-out both; }
+.werk-box-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  padding: 14px clamp(20px, 7vw, 120px) max(18px, env(safe-area-inset-bottom));
+}
+.werk-box-name { margin: 0; font: 400 clamp(22px, 2vw, 30px)/1.2 var(--serif); }
+.werk-box-n { margin: 4px 0 0; font-size: 13px; letter-spacing: 0.08em; color: #cdb9b6; }
+.werk-box .btn-cherry { background: var(--cream); color: var(--espresso); }
+.werk-box .btn-cherry:hover { background: var(--sand); color: var(--espresso); }
+.werk-box-btn {
+  position: absolute; display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; border-radius: var(--radius);
+  background: rgba(255, 253, 248, 0.08); color: var(--cream); cursor: pointer; transition: background-color 0.15s;
+}
+.werk-box-btn:hover { background: rgba(255, 253, 248, 0.18); }
+.werk-box-btn:focus-visible { outline: 2px solid var(--cream); outline-offset: 2px; }
+.werk-box-btn svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.werk-box-btn.close { top: 14px; inset-inline-end: 14px; }
+.werk-box-btn.prev, .werk-box-btn.next { top: calc(50% - 24px - 36px); }
+.werk-box-btn.prev { inset-inline-start: clamp(8px, 2vw, 32px); }
+.werk-box-btn.next { inset-inline-end: clamp(8px, 2vw, 32px); }
+:root[dir='rtl'] .werk-box-btn.prev svg, :root[dir='rtl'] .werk-box-btn.next svg { transform: scaleX(-1); }
+
+@media (max-width: 700px) {
+  .werk-grid, .werk-col { gap: 8px; }
+  .werk-box-stage { padding: 64px 0 8px; }
+  .werk-box-stage img, .werk-box-stage video { max-height: calc(100svh - 230px); }
+  .werk-box-btn.prev, .werk-box-btn.next { top: auto; bottom: 18px; }
+  .werk-box-bar { padding-inline: 76px; justify-content: center; text-align: center; }
+  .werk-box-bar > div { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .werk-box[open], .werk-box-stage img, .werk-box-stage video { animation: none; }
+}

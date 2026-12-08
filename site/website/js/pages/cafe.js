@@ -1,48 +1,28 @@
 // Blanche Café: the coffee corner next to the studio, a name of its own in the Blanche family (the user, 3 Dec 2026:
 // "iki kahve farklı bir brand"; every fifth coffee with a discount; people who only come for coffee are welcome; the
 // café's shop is a system of its own). So this page shows what it is, the menu, the stamp card and when it is open;
-// ordering and paying happen at the café's own till, never online. The menu, its prices, the discount and the hours are
-// a proposal ("voorstel") until the café opens, and the page says so. No photos yet: the café has none of its own, and
-// stock coffee would not be honest. The app shows the same menu (packages/shared/src/cafe.ts); keep both alike.
+// ordering and paying happen at the café's own till, never online. The menu, its prices and the café's own hours are
+// Hawin's ("Blanche info", 6 Dec 2026) and come from Huidly's catalogue (catalog.cafe), where a booking picks a drink
+// to have ready; the stamp card (every fifth coffee half price) is still our proposal and the page says so. No photos
+// yet: the café has none of its own, and stock coffee would not be honest. The app keeps the same menu
+// (packages/shared/src/cafe.ts); keep both alike.
 // The page's own texts are here, per language; the shared ones come from js/i18n.js.
 import { $, LOCALE, S, appLink, data, esc, link, money, onUpdate, reveal, state } from '../core.js';
 import { arrow, hoursList } from '../shell.js';
 
 const t = (nl, en, ar, fr, de, it) => ({ nl, en, ar, fr, de, it });
 
-/** Example prices (a proposal), as a coffee bar in Nijmegen asks them in 2026. */
-export const MENU = [
-  {
-    name: t('Koffie', 'Coffee', 'القهوة', 'Café', 'Kaffee', 'Caffè'),
-    items: [
-      [t('Espresso', 'Espresso', 'إسبريسو', 'Espresso', 'Espresso', 'Espresso'), 2.8],
-      [t('Cortado', 'Cortado', 'كورتادو', 'Cortado', 'Cortado', 'Cortado'), 3.3],
-      [t('Cappuccino', 'Cappuccino', 'كابتشينو', 'Cappuccino', 'Cappuccino', 'Cappuccino'), 3.6],
-      [t('Flat white', 'Flat white', 'فلات وايت', 'Flat white', 'Flat White', 'Flat white'), 4],
-      [t('Latte', 'Latte', 'لاتيه', 'Latte', 'Latte', 'Caffè latte'), 4],
-      [t('Iced latte', 'Iced latte', 'لاتيه مثلج', 'Latte glacé', 'Iced Latte', 'Caffè latte freddo'), 4.5],
-    ],
-  },
-  {
-    name: t('Thee & meer', 'Tea & more', 'الشاي وغيره', 'Thé & plus', 'Tee & mehr', 'Tè e altro'),
-    items: [
-      [t('Matcha latte', 'Matcha latte', 'ماتشا لاتيه', 'Matcha latte', 'Matcha Latte', 'Matcha latte'), 4.8],
-      [t('Chai latte', 'Chai latte', 'تشاي لاتيه', 'Chai latte', 'Chai Latte', 'Chai latte'), 4.5],
-      [t('Verse muntthee', 'Fresh mint tea', 'شاي بالنعناع الطازج', 'Thé à la menthe fraîche', 'Frischer Minztee', 'Tè alla menta fresca'), 3.2],
-      [t('Thee', 'Tea', 'شاي', 'Thé', 'Tee', 'Tè'), 2.8],
-      [t('Warme chocolademelk', 'Hot chocolate', 'شوكولاتة ساخنة', 'Chocolat chaud', 'Heiße Schokolade', 'Cioccolata calda'), 3.8],
-    ],
-  },
-  {
-    name: t('Iets lekkers', 'Something sweet', 'شيء حلو', 'Une douceur', 'Etwas Süßes', 'Qualcosa di dolce'),
-    items: [
-      [t('Cookie', 'Cookie', 'كوكيز', 'Cookie', 'Cookie', 'Cookie'), 2.75],
-      [t('Bananenbrood', 'Banana bread', 'خبز الموز', 'Banana bread', 'Bananenbrot', 'Banana bread'), 3.5],
-    ],
-  },
+const GROUPS = [
+  { name: t('Koffie', 'Coffee', 'القهوة', 'Café', 'Kaffee', 'Caffè'), ids: ['espresso', 'espresso-double', 'americano', 'cappuccino', 'flat-white', 'latte-warm', 'latte-cold', 'iced-coffee', 'iced-coffee-syrup'] },
+  { name: t('Matcha & thee', 'Matcha & tea', 'ماتشا وشاي', 'Matcha & thé', 'Matcha & Tee', 'Matcha & tè'), ids: ['matcha', 'matcha-syrup', 'matcha-warm', 'tea'] },
 ];
-/** Oat milk in any coffee, on top. */
-const OAT = 0.5;
+/** The café's menu from the catalogue, in her groups: [name, price] per drink. */
+export const menuGroups = () => {
+  const menu = data.catalog.cafe?.menu ?? [];
+  return GROUPS.map((g) => ({ name: g.name, items: g.ids.map((id) => menu.find((d) => d.id === id)).filter(Boolean).map((d) => [d.name, d.price]) }));
+};
+/** An extra espresso shot in any coffee, on top. */
+const shot = () => data.catalog.cafe?.menu?.find((d) => d.id === 'extra-shot')?.price ?? 1;
 /** Stamps on the example card: three of five. */
 const SAMPLE = 3;
 
@@ -60,10 +40,10 @@ const COPY = {
       ['Zonder afspraak', 'Loop gewoon binnen.'],
       ['Ook alleen voor koffie', 'Je hoeft geen behandeling te hebben.'],
       ['Afrekenen aan de bar', 'Een eigen kassa, los van je afspraak bij Blanche.'],
-      ['Open als de studio', 'Tijdens de openingstijden van de studio.'],
+      ['Elke dag open', 'Ma t/m vr 08:00–16:00, za en zo 08:00–17:00.'],
     ],
     menuTitle: 'De *kaart*.',
-    menuNote: 'Voorbeeldprijzen (voorstel). Havermelk in elke koffie: + {p}. Bestellen en betalen doe je aan de bar; online bestellen kan niet.',
+    menuNote: 'Extra espresso shot: + {p}. Bestellen en betalen doe je aan de bar. Een afspraak bij Blanche? Kies je koffie bij het boeken, dan staat hij klaar.',
     stampTitle: 'Elke vijfde koffie: de *helft* eraf.',
     stampText: 'Je stempelkaart zit in de Blanche-app, naast je afspraken. Geen app? Vraag om een kaartje aan de bar.',
     steps: [
@@ -71,11 +51,11 @@ const COPY = {
       ['Een stempel per koffie', 'Bij elke koffie zetten we een stempel.'],
       ['De vijfde voor de helft', 'Is je kaart vol, dan krijg je je vijfde koffie voor de helft (voorstel). Daarna begint een nieuwe kaart.'],
     ],
-    visitTitle: 'Open als de *studio*.',
-    visitText: 'Blanche Café zit naast de studio en is open tijdens de openingstijden van Blanche (voorstel). Kom wat eerder voor je afspraak, of blijf nog even.',
-    note: 'Blanche Café is een voorstel: de kaart, de prijzen, de stempelkaart en de openingstijden zijn voorbeelden tot de koffiehoek opent.',
+    visitTitle: 'Elke dag *open*.',
+    visitText: 'Blanche Café zit naast de studio en is elke dag open vanaf 08:00. Kom wat eerder voor je afspraak, of blijf nog even.',
+    note: 'De kaart, de prijzen en de openingstijden zijn die van Blanche Café. De stempelkaart is een voorstel.',
     homeTitle: 'Koffie *naast* de studio.',
-    homeText: 'Ook zonder afspraak, ook alleen voor koffie. Elke vijfde koffie de helft eraf (voorstel).',
+    homeText: 'Ook zonder afspraak, elke dag vanaf 08:00. Elke vijfde koffie de helft eraf (voorstel).',
     homeCta: 'Naar Blanche Café',
   },
   en: {
@@ -91,10 +71,10 @@ const COPY = {
       ['No appointment needed', 'Just walk in.'],
       ['Also just for coffee', 'No treatment needed.'],
       ['Pay at the bar', 'A till of its own, separate from your appointment at Blanche.'],
-      ['Open when the studio is', 'During the studio’s opening hours.'],
+      ['Open every day', 'Mon–Fri 08:00–16:00, Sat and Sun 08:00–17:00.'],
     ],
     menuTitle: 'The *menu*.',
-    menuNote: 'Example prices (proposal). Oat milk in any coffee: + {p}. You order and pay at the bar; there is no online ordering.',
+    menuNote: 'Extra espresso shot: + {p}. You order and pay at the bar. An appointment at Blanche? Pick your coffee when you book and it will be ready.',
     stampTitle: 'Every fifth coffee: *half* price.',
     stampText: 'Your stamp card lives in the Blanche app, next to your appointments. No app? Ask for a paper card at the bar.',
     steps: [
@@ -102,11 +82,11 @@ const COPY = {
       ['A stamp per coffee', 'We add a stamp with every coffee.'],
       ['The fifth at half price', 'When your card is full, your fifth coffee is half price (proposal). Then a new card begins.'],
     ],
-    visitTitle: 'Open when the *studio* is.',
-    visitText: 'Blanche Café is right next to the studio and open during Blanche’s opening hours (proposal). Come a little early for your appointment, or stay a while.',
-    note: 'Blanche Café is a proposal: the menu, the prices, the stamp card and the opening hours are examples until the coffee corner opens.',
+    visitTitle: 'Open *every* day.',
+    visitText: 'Blanche Café is right next to the studio and open every day from 08:00. Come a little early for your appointment, or stay a while.',
+    note: 'The menu, the prices and the opening hours are Blanche Café’s own. The stamp card is a proposal.',
     homeTitle: 'Coffee *next* to the studio.',
-    homeText: 'No appointment needed, also just for coffee. Every fifth coffee half price (proposal).',
+    homeText: 'No appointment needed, every day from 08:00. Every fifth coffee half price (proposal).',
     homeCta: 'To Blanche Café',
   },
   ar: {
@@ -122,10 +102,10 @@ const COPY = {
       ['دون موعد', 'ادخلي ببساطة.'],
       ['للقهوة فقط أيضًا', 'لا حاجة إلى جلسة تجميل.'],
       ['الدفع عند البار', 'صندوق دفع خاص، منفصل عن موعدك في Blanche.'],
-      ['مفتوح حين يفتح الاستوديو', 'خلال ساعات عمل الاستوديو.'],
+      ['مفتوح كل يوم', 'من الاثنين إلى الجمعة 08:00–16:00، السبت والأحد 08:00–17:00.'],
     ],
     menuTitle: '*القائمة*.',
-    menuNote: 'أسعار على سبيل المثال (مقترح). حليب الشوفان مع أي قهوة: + {p}. تطلبين وتدفعين عند البار؛ لا يوجد طلب عبر الإنترنت.',
+    menuNote: 'جرعة إسبريسو إضافية: + {p}. تطلبين وتدفعين عند البار. لديك موعد في Blanche؟ اختاري قهوتك عند الحجز وستكون جاهزة.',
     stampTitle: 'كل خامس قهوة *بنصف* السعر.',
     stampText: 'بطاقة الأختام في تطبيق Blanche بجانب مواعيدك. ليس لديك التطبيق؟ اطلبي بطاقة ورقية عند البار.',
     steps: [
@@ -133,11 +113,11 @@ const COPY = {
       ['ختم لكل قهوة', 'نضيف ختمًا مع كل قهوة.'],
       ['الخامسة بنصف السعر', 'عندما تمتلئ بطاقتك، تحصلين على قهوتك الخامسة بنصف السعر (مقترح). ثم تبدأ بطاقة جديدة.'],
     ],
-    visitTitle: 'مفتوح حين يفتح *الاستوديو*.',
-    visitText: 'يقع Blanche Café بجوار الاستوديو مباشرة ويفتح خلال ساعات عمل Blanche (مقترح). تعالي قبل موعدك بقليل، أو ابقي بعض الوقت.',
-    note: 'Blanche Café مقترح: القائمة والأسعار وبطاقة الأختام وساعات العمل أمثلة إلى أن يفتح ركن القهوة.',
+    visitTitle: 'مفتوح *كل* يوم.',
+    visitText: 'يقع Blanche Café بجوار الاستوديو مباشرة ويفتح كل يوم من الساعة 08:00. تعالي قبل موعدك بقليل، أو ابقي بعض الوقت.',
+    note: 'القائمة والأسعار وساعات العمل خاصة بـ Blanche Café. بطاقة الأختام مقترح.',
     homeTitle: 'قهوة *بجوار* الاستوديو.',
-    homeText: 'دون موعد، وللقهوة فقط أيضًا. كل خامس قهوة بنصف السعر (مقترح).',
+    homeText: 'دون موعد، كل يوم من الساعة 08:00. كل خامس قهوة بنصف السعر (مقترح).',
     homeCta: 'إلى Blanche Café',
   },
   fr: {
@@ -153,10 +133,10 @@ const COPY = {
       ['Sans rendez-vous', 'Entre, tout simplement.'],
       ['Aussi juste pour un café', 'Pas besoin d’avoir un soin.'],
       ['On paie au bar', 'Une caisse à part, séparée de ton rendez-vous chez Blanche.'],
-      ['Ouvert comme le studio', 'Pendant les horaires du studio.'],
+      ['Ouvert tous les jours', 'Du lundi au vendredi 8 h–16 h, samedi et dimanche 8 h–17 h.'],
     ],
     menuTitle: 'La *carte*.',
-    menuNote: 'Prix donnés à titre d’exemple (proposition). Lait d’avoine dans chaque café : + {p}. Tu commandes et tu paies au bar ; pas de commande en ligne.',
+    menuNote: 'Shot d’espresso en plus : + {p}. Tu commandes et tu paies au bar. Un rendez-vous chez Blanche ? Choisis ton café en réservant, il sera prêt.',
     stampTitle: 'Chaque cinquième café : à *moitié* prix.',
     stampText: 'Ta carte de fidélité est dans l’app Blanche, à côté de tes rendez-vous. Pas d’app ? Demande une carte papier au bar.',
     steps: [
@@ -164,11 +144,11 @@ const COPY = {
       ['Un tampon par café', 'On ajoute un tampon à chaque café.'],
       ['Le cinquième à moitié prix', 'Quand ta carte est pleine, ton cinquième café est à moitié prix (proposition). Ensuite, une nouvelle carte commence.'],
     ],
-    visitTitle: 'Ouvert comme le *studio*.',
-    visitText: 'Blanche Café est juste à côté du studio et ouvert pendant les horaires de Blanche (proposition). Viens un peu plus tôt pour ton rendez-vous, ou reste un moment.',
-    note: 'Blanche Café est une proposition : la carte, les prix, la carte de fidélité et les horaires sont des exemples jusqu’à l’ouverture du coin café.',
+    visitTitle: 'Ouvert *tous* les jours.',
+    visitText: 'Blanche Café est juste à côté du studio et ouvert tous les jours dès 8 h. Viens un peu plus tôt pour ton rendez-vous, ou reste un moment.',
+    note: 'La carte, les prix et les horaires sont ceux de Blanche Café. La carte de fidélité est une proposition.',
     homeTitle: 'Du café *à côté* du studio.',
-    homeText: 'Sans rendez-vous, aussi juste pour un café. Le cinquième café à moitié prix (proposition).',
+    homeText: 'Sans rendez-vous, tous les jours dès 8 h. Le cinquième café à moitié prix (proposition).',
     homeCta: 'Vers Blanche Café',
   },
   de: {
@@ -184,10 +164,10 @@ const COPY = {
       ['Ohne Termin', 'Komm einfach vorbei.'],
       ['Auch nur auf einen Kaffee', 'Du brauchst keine Behandlung.'],
       ['Bezahlt wird an der Bar', 'Eine eigene Kasse, getrennt von deinem Termin bei Blanche.'],
-      ['Offen wie das Studio', 'Während der Öffnungszeiten des Studios.'],
+      ['Jeden Tag geöffnet', 'Mo–Fr 8–16 Uhr, Sa und So 8–17 Uhr.'],
     ],
     menuTitle: 'Die *Karte*.',
-    menuNote: 'Beispielpreise (Vorschlag). Hafermilch in jedem Kaffee: + {p}. Bestellt und bezahlt wird an der Bar; online bestellen geht nicht.',
+    menuNote: 'Extra Espresso-Shot: + {p}. Bestellt und bezahlt wird an der Bar. Ein Termin bei Blanche? Wähl beim Buchen deinen Kaffee, dann steht er bereit.',
     stampTitle: 'Jeder fünfte Kaffee: zum *halben* Preis.',
     stampText: 'Deine Stempelkarte ist in der Blanche-App, neben deinen Terminen. Keine App? Frag an der Bar nach einer Karte aus Papier.',
     steps: [
@@ -195,11 +175,11 @@ const COPY = {
       ['Ein Stempel pro Kaffee', 'Zu jedem Kaffee setzen wir einen Stempel.'],
       ['Der fünfte zum halben Preis', 'Ist deine Karte voll, bekommst du deinen fünften Kaffee zum halben Preis (Vorschlag). Danach beginnt eine neue Karte.'],
     ],
-    visitTitle: 'Offen wie das *Studio*.',
-    visitText: 'Blanche Café liegt direkt neben dem Studio und ist während der Öffnungszeiten von Blanche geöffnet (Vorschlag). Komm etwas früher zu deinem Termin oder bleib noch ein bisschen.',
-    note: 'Blanche Café ist ein Vorschlag: Karte, Preise, Stempelkarte und Öffnungszeiten sind Beispiele, bis die Kaffee-Ecke öffnet.',
+    visitTitle: '*Jeden* Tag geöffnet.',
+    visitText: 'Blanche Café liegt direkt neben dem Studio und ist jeden Tag ab 8 Uhr geöffnet. Komm etwas früher zu deinem Termin oder bleib noch ein bisschen.',
+    note: 'Karte, Preise und Öffnungszeiten sind die von Blanche Café. Die Stempelkarte ist ein Vorschlag.',
     homeTitle: 'Kaffee *neben* dem Studio.',
-    homeText: 'Ohne Termin, auch nur auf einen Kaffee. Jeder fünfte Kaffee zum halben Preis (Vorschlag).',
+    homeText: 'Ohne Termin, jeden Tag ab 8 Uhr. Jeder fünfte Kaffee zum halben Preis (Vorschlag).',
     homeCta: 'Zu Blanche Café',
   },
   it: {
@@ -215,10 +195,10 @@ const COPY = {
       ['Senza appuntamento', 'Entra e basta.'],
       ['Anche solo per un caffè', 'Non serve un trattamento.'],
       ['Si paga al bancone', 'Una cassa tutta sua, separata dal tuo appuntamento da Blanche.'],
-      ['Aperto come lo studio', 'Negli orari dello studio.'],
+      ['Aperto ogni giorno', 'Lun–ven 8–16, sabato e domenica 8–17.'],
     ],
     menuTitle: 'Il *menù*.',
-    menuNote: 'Prezzi di esempio (proposta). Latte d’avena in ogni caffè: + {p}. Ordini e paghi al bancone; non si ordina online.',
+    menuNote: 'Shot di espresso in più: + {p}. Ordini e paghi al bancone. Un appuntamento da Blanche? Scegli il caffè quando prenoti e sarà pronto.',
     stampTitle: 'Ogni quinto caffè: a *metà* prezzo.',
     stampText: 'La tua tessera timbri è nell’app Blanche, accanto ai tuoi appuntamenti. Niente app? Chiedi una tessera di carta al bancone.',
     steps: [
@@ -226,11 +206,11 @@ const COPY = {
       ['Un timbro per caffè', 'Aggiungiamo un timbro a ogni caffè.'],
       ['Il quinto a metà prezzo', 'Quando la tessera è piena, il quinto caffè è a metà prezzo (proposta). Poi inizia una nuova tessera.'],
     ],
-    visitTitle: 'Aperto come lo *studio*.',
-    visitText: 'Blanche Café è proprio accanto allo studio ed è aperto negli orari di Blanche (proposta). Vieni un po’ prima del tuo appuntamento, o resta ancora un po’.',
-    note: 'Blanche Café è una proposta: menù, prezzi, tessera timbri e orari sono esempi finché l’angolo caffè non apre.',
+    visitTitle: 'Aperto *ogni* giorno.',
+    visitText: 'Blanche Café è proprio accanto allo studio ed è aperto ogni giorno dalle 8. Vieni un po’ prima del tuo appuntamento, o resta ancora un po’.',
+    note: 'Menù, prezzi e orari sono quelli di Blanche Café. La tessera timbri è una proposta.',
     homeTitle: 'Caffè *accanto* allo studio.',
-    homeText: 'Senza appuntamento, anche solo per un caffè. Ogni quinto caffè a metà prezzo (proposta).',
+    homeText: 'Senza appuntamento, ogni giorno dalle 8. Ogni quinto caffè a metà prezzo (proposta).',
     homeCta: 'Vai a Blanche Café',
   },
 };
@@ -272,7 +252,7 @@ export function cafeBand() {
 function page() {
   const c = C();
   const place = data.catalog.locations[0];
-  const menu = MENU.map(
+  const menu = menuGroups().map(
     (g) => `
       <div class="cafe-group">
         <h3>${esc(L(g.name))}</h3>
@@ -303,10 +283,9 @@ function page() {
     <section class="band" id="kaart">
       <div class="band-head row" data-reveal>
         <div><p class="eyebrow">Blanche Café</p><h2 class="title">${accent(c.menuTitle)}</h2></div>
-        <span class="tag">${esc(c.proposal)}</span>
       </div>
       <div class="cafe-menu" data-reveal>${menu}</div>
-      <p class="fine" data-reveal>${esc(c.menuNote).replace('{p}', money(OAT))}</p>
+      <p class="fine" data-reveal>${esc(c.menuNote).replace('{p}', price(shot()))}</p>
     </section>
     <section class="band dark cafe-stamps" id="stempelkaart">
       <div class="band-head" data-reveal>
@@ -331,7 +310,7 @@ function page() {
         <p class="eyebrow">Blanche Café</p>
         <h3>${esc(place?.address ?? '')}</h3>
         <p>${S('insidePure')}</p>
-        <ul class="hours">${place ? hoursList(place) : ''}</ul>
+        <ul class="hours">${data.catalog.cafe ? hoursList(data.catalog.cafe) : ''}</ul>
       </div>
     </section>
     <section class="band">

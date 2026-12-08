@@ -46,8 +46,9 @@ export default function ShadeStudio() {
   };
 
   const book = () => {
-    const service = shade.family === 'nude' && shade.finish === 'milky' ? 'biab-nude' : 'biab-color';
-    router.replace({ pathname: '/afspraak/[serviceId]', params: { serviceId: service, shade: shade.id, addOns: shade.finish === 'chrome' ? 'chrome' : '' } });
+    // A nude shade is BIAB nude; any other colour is nail art level 2 (gel polish), as on Hawin's menu (6 Dec 2026).
+    const nude = shade.family === 'nude';
+    router.replace({ pathname: '/afspraak/[serviceId]', params: { serviceId: nude ? 'biab-nude' : 'biab-art-2', shade: shade.id, ...(nude ? {} : { art: 'gel-polish' }) } });
   };
 
   /**

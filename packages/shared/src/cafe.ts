@@ -1,12 +1,14 @@
 import type { L10n, Locale } from './locales';
 
 // Blanche Café: a coffee corner next to the studio with a name of its own (the user, 3 Dec 2026: "iki kahve farklı bir
-// brand"). Walk in without an appointment, also only for a coffee; every fifth coffee with a discount; ordering and paying
-// at the café's own till, a system apart from the studio's bookings, so the app only shows the menu and the stamp card.
-// The menu, its prices, the discount and the hours are a proposal ("voorstel") until the café opens; the stamps on the
-// demo member's card are demo data. The website keeps the same menu in site/website/js/pages/cafe.js.
+// brand"). Walk in without an appointment, also only for a coffee; ordering and paying at the café's own till, a system
+// apart from the studio's bookings. The menu, its prices and the café's own hours are Hawin's ("Blanche info", Drive,
+// 6 Dec 2026), with the same ids as Huidly's catalogue (catalog.cafe), so a client can have her drink ready when she
+// comes in for an appointment. The stamp card (every fifth coffee half price) is still our proposal ("voorstel"); the
+// stamps on the demo member's card are demo data. The website keeps the same menu in site/website/js/pages/cafe.js.
 
 const t = (nl: string, en: string, ar: string, fr: string, de: string, it: string): L10n => ({ nl, en, ar, fr, de, it });
+const same = (text: string): L10n => ({ nl: text, en: text, ar: text, fr: text, de: text, it: text });
 
 /** The stamp card: a stamp per coffee, and the fifth at half price (a proposal). */
 export const CAFE = {
@@ -17,47 +19,56 @@ export const CAFE = {
   discount: 0.5,
   /** Stamps on the demo member's card. */
   demoStamps: 3,
-  /** Oat milk in any coffee, on top of the price. */
-  oatMilk: 0.5,
+  /** An extra espresso shot in any coffee, on top of the price. */
+  extraShot: 1,
+};
+
+/** The café's own hours, as Date#getDay() values: Monday to Friday 08:00–16:00, Saturday and Sunday 08:00–17:00. */
+export const CAFE_HOURS: Record<number, { open: number; close: number }> = {
+  0: { open: 8, close: 17 },
+  1: { open: 8, close: 16 },
+  2: { open: 8, close: 16 },
+  3: { open: 8, close: 16 },
+  4: { open: 8, close: 16 },
+  5: { open: 8, close: 16 },
+  6: { open: 8, close: 17 },
 };
 
 export type CafeItem = { id: string; name: L10n; note?: L10n; price: number };
-export type CafeGroup = { id: 'coffee' | 'more' | 'sweet'; name: L10n; items: CafeItem[] };
+export type CafeGroup = { id: 'coffee' | 'more'; name: L10n; items: CafeItem[] };
 
-/** Example prices, as a coffee bar in Nijmegen asks them in 2026. */
 export const CAFE_MENU: CafeGroup[] = [
   {
     id: 'coffee',
     name: t('Koffie', 'Coffee', 'القهوة', 'Café', 'Kaffee', 'Caffè'),
     items: [
-      { id: 'espresso', name: t('Espresso', 'Espresso', 'إسبريسو', 'Espresso', 'Espresso', 'Espresso'), price: 2.8 },
-      { id: 'cortado', name: t('Cortado', 'Cortado', 'كورتادو', 'Cortado', 'Cortado', 'Cortado'), price: 3.3 },
-      { id: 'cappuccino', name: t('Cappuccino', 'Cappuccino', 'كابتشينو', 'Cappuccino', 'Cappuccino', 'Cappuccino'), price: 3.6 },
-      { id: 'flat-white', name: t('Flat white', 'Flat white', 'فلات وايت', 'Flat white', 'Flat White', 'Flat white'), price: 4 },
-      { id: 'latte', name: t('Latte', 'Latte', 'لاتيه', 'Latte', 'Latte', 'Caffè latte'), price: 4 },
-      { id: 'iced-latte', name: t('Iced latte', 'Iced latte', 'لاتيه مثلج', 'Latte glacé', 'Iced Latte', 'Caffè latte freddo'), price: 4.5 },
+      { id: 'espresso', name: same('Espresso'), price: 3 },
+      { id: 'espresso-double', name: t('Espresso (dubbel)', 'Espresso (double)', 'إسبريسو (مزدوج)', 'Espresso (double)', 'Espresso (doppelt)', 'Espresso (doppio)'), price: 3.8 },
+      { id: 'americano', name: same('Americano'), price: 3.5 },
+      { id: 'cappuccino', name: same('Cappuccino'), price: 4 },
+      { id: 'flat-white', name: same('Flat white'), price: 4.5 },
+      { id: 'latte-warm', name: t('Latte (warm)', 'Latte (hot)', 'لاتيه (ساخن)', 'Latte (chaud)', 'Latte (warm)', 'Latte (caldo)'), price: 4.5 },
+      { id: 'latte-cold', name: t('Latte (koud)', 'Latte (cold)', 'لاتيه (بارد)', 'Latte (froid)', 'Latte (kalt)', 'Latte (freddo)'), price: 4.8 },
+      { id: 'iced-coffee', name: same('Iced coffee'), price: 5 },
+      { id: 'iced-coffee-syrup', name: t('Iced coffee + siroop', 'Iced coffee + syrup', 'قهوة مثلجة + شراب', 'Iced coffee + sirop', 'Iced Coffee + Sirup', 'Iced coffee + sciroppo'), price: 5.5 },
     ],
   },
   {
     id: 'more',
-    name: t('Thee & meer', 'Tea & more', 'الشاي وغيره', 'Thé & plus', 'Tee & mehr', 'Tè e altro'),
+    name: t('Matcha & thee', 'Matcha & tea', 'ماتشا وشاي', 'Matcha & thé', 'Matcha & Tee', 'Matcha & tè'),
     items: [
-      { id: 'matcha', name: t('Matcha latte', 'Matcha latte', 'ماتشا لاتيه', 'Matcha latte', 'Matcha Latte', 'Matcha latte'), price: 4.8 },
-      { id: 'chai', name: t('Chai latte', 'Chai latte', 'تشاي لاتيه', 'Chai latte', 'Chai Latte', 'Chai latte'), price: 4.5 },
-      { id: 'mint', name: t('Verse muntthee', 'Fresh mint tea', 'شاي بالنعناع الطازج', 'Thé à la menthe fraîche', 'Frischer Minztee', 'Tè alla menta fresca'), price: 3.2 },
-      { id: 'tea', name: t('Thee', 'Tea', 'شاي', 'Thé', 'Tee', 'Tè'), price: 2.8 },
-      { id: 'chocolate', name: t('Warme chocolademelk', 'Hot chocolate', 'شوكولاتة ساخنة', 'Chocolat chaud', 'Heiße Schokolade', 'Cioccolata calda'), price: 3.8 },
-    ],
-  },
-  {
-    id: 'sweet',
-    name: t('Iets lekkers', 'Something sweet', 'شيء حلو', 'Une douceur', 'Etwas Süßes', 'Qualcosa di dolce'),
-    items: [
-      { id: 'cookie', name: t('Cookie', 'Cookie', 'كوكيز', 'Cookie', 'Cookie', 'Cookie'), price: 2.75 },
-      { id: 'banana-bread', name: t('Bananenbrood', 'Banana bread', 'خبز الموز', 'Banana bread', 'Bananenbrot', 'Banana bread'), price: 3.5 },
+      { id: 'matcha', name: same('Matcha'), price: 7 },
+      { id: 'matcha-syrup', name: t('Matcha + siroop', 'Matcha + syrup', 'ماتشا + شراب', 'Matcha + sirop', 'Matcha + Sirup', 'Matcha + sciroppo'), price: 7.5 },
+      { id: 'matcha-warm', name: t('Matcha warm', 'Hot matcha', 'ماتشا ساخنة', 'Matcha chaud', 'Matcha warm', 'Matcha caldo'), price: 6.5 },
+      { id: 'tea', name: t('Thee', 'Tea', 'شاي', 'Thé', 'Tee', 'Tè'), price: 3 },
     ],
   },
 ];
+
+/** Every drink on the menu, for picking one with a booking. */
+export const CAFE_DRINKS: CafeItem[] = CAFE_MENU.flatMap((g) => g.items);
+
+export const cafeDrink = (id: string | null | undefined): CafeItem | undefined => CAFE_DRINKS.find((d) => d.id === id);
 
 /** The words of the café screen; the website keeps its own in js/pages/cafe.js. */
 export const CAFE_TEXT = {
@@ -103,12 +114,12 @@ export const CAFE_TEXT = {
   ),
   menu: t('De kaart', 'The menu', 'القائمة', 'La carte', 'Die Karte', 'Il menù'),
   menuSub: t(
-    'Voorbeeldprijzen. Havermelk in elke koffie: + {p}.',
-    'Example prices. Oat milk in any coffee: + {p}.',
-    'أسعار على سبيل المثال. حليب الشوفان مع أي قهوة: + {p}.',
-    'Prix donnés à titre d’exemple. Lait d’avoine dans chaque café : + {p}.',
-    'Beispielpreise. Hafermilch in jedem Kaffee: + {p}.',
-    'Prezzi di esempio. Latte d’avena in ogni caffè: + {p}.',
+    'Extra espresso shot in je koffie: + {p}.',
+    'An extra espresso shot in your coffee: + {p}.',
+    'جرعة إسبريسو إضافية في قهوتك: + {p}.',
+    'Un shot d’espresso en plus dans ton café : + {p}.',
+    'Ein extra Espresso-Shot in deinem Kaffee: + {p}.',
+    'Uno shot di espresso in più nel tuo caffè: + {p}.',
   ),
   facts: [
     [
@@ -134,34 +145,45 @@ export const CAFE_TEXT = {
       ),
     ],
     [
-      t('Open als de studio', 'Open when the studio is', 'مفتوح حين يفتح الاستوديو', 'Ouvert comme le studio', 'Offen wie das Studio', 'Aperto come lo studio'),
+      t('Klaar als je binnenkomt', 'Ready when you come in', 'جاهزة عند وصولك', 'Prêt à ton arrivée', 'Fertig, wenn du kommst', 'Pronto quando arrivi'),
       t(
-        'Tijdens de openingstijden van de studio.',
-        'During the studio’s opening hours.',
-        'خلال ساعات عمل الاستوديو.',
-        'Pendant les horaires du studio.',
-        'Während der Öffnungszeiten des Studios.',
-        'Negli orari dello studio.',
+        'Een afspraak bij Blanche? Kies bij het boeken je koffie, dan staat hij klaar. Je betaalt hem in het café.',
+        'An appointment at Blanche? Pick your coffee when you book and it will be ready. You pay for it in the café.',
+        'لديك موعد في Blanche؟ اختاري قهوتك عند الحجز وستكون جاهزة. تدفعين ثمنها في المقهى.',
+        'Un rendez-vous chez Blanche ? Choisis ton café en réservant, il sera prêt. Tu le paies au café.',
+        'Ein Termin bei Blanche? Wähl beim Buchen deinen Kaffee, dann steht er bereit. Bezahlt wird im Café.',
+        'Un appuntamento da Blanche? Scegli il caffè quando prenoti e sarà pronto. Lo paghi al bar.',
       ),
     ],
   ] as [L10n, L10n][],
   note: t(
-    'Blanche Café is een voorstel: de kaart, de prijzen, de stempelkaart en de openingstijden zijn voorbeelden tot de koffiehoek opent. De stempels op deze kaart zijn een demo.',
-    'Blanche Café is a proposal: the menu, the prices, the stamp card and the opening hours are examples until the coffee corner opens. The stamps on this card are a demo.',
-    'Blanche Café مقترح: القائمة والأسعار وبطاقة الأختام وساعات العمل أمثلة إلى أن يفتح ركن القهوة. الأختام على هذه البطاقة تجريبية.',
-    'Blanche Café est une proposition : la carte, les prix, la carte de fidélité et les horaires sont des exemples jusqu’à l’ouverture du coin café. Les tampons de cette carte sont une démo.',
-    'Blanche Café ist ein Vorschlag: Karte, Preise, Stempelkarte und Öffnungszeiten sind Beispiele, bis die Kaffee-Ecke öffnet. Die Stempel auf dieser Karte sind eine Demo.',
-    'Blanche Café è una proposta: menù, prezzi, tessera timbri e orari sono esempi finché l’angolo caffè non apre. I timbri di questa tessera sono una demo.',
+    'De kaart, de prijzen en de openingstijden zijn die van Blanche Café. De stempelkaart is een voorstel en de stempels op deze kaart zijn een demo.',
+    'The menu, the prices and the opening hours are Blanche Café’s own. The stamp card is a proposal and the stamps on this card are a demo.',
+    'القائمة والأسعار وساعات العمل خاصة بـ Blanche Café. بطاقة الأختام مقترح، والأختام على هذه البطاقة تجريبية.',
+    'La carte, les prix et les horaires sont ceux de Blanche Café. La carte de fidélité est une proposition et les tampons de cette carte sont une démo.',
+    'Karte, Preise und Öffnungszeiten sind die von Blanche Café. Die Stempelkarte ist ein Vorschlag, die Stempel auf dieser Karte sind eine Demo.',
+    'Menù, prezzi e orari sono quelli di Blanche Café. La tessera timbri è una proposta e i timbri di questa tessera sono una demo.',
   ),
+  /** With a booking: a drink ready when she comes in (paid in the café, nothing online). */
+  atBooking: t('Koffie klaar als je binnenkomt?', 'Coffee ready when you come in?', 'قهوة جاهزة عند وصولك؟', 'Un café prêt à ton arrivée ?', 'Kaffee fertig, wenn du kommst?', 'Un caffè pronto quando arrivi?'),
+  atBookingSub: t(
+    'Kies je drankje, dan staat het klaar. Je betaalt het in het café.',
+    'Pick your drink and it will be ready. You pay for it in the café.',
+    'اختاري مشروبك وسيكون جاهزًا. تدفعين ثمنه في المقهى.',
+    'Choisis ta boisson, elle sera prête. Tu la paies au café.',
+    'Wähl dein Getränk, dann steht es bereit. Bezahlt wird im Café.',
+    'Scegli la bevanda e sarà pronta. La paghi al bar.',
+  ),
+  noDrink: t('Geen drankje', 'No drink', 'دون مشروب', 'Pas de boisson', 'Kein Getränk', 'Nessuna bevanda'),
   /** The card on the home and Club tabs. */
   teaserTitle: t('Koffie naast de studio', 'Coffee next to the studio', 'قهوة بجوار الاستوديو', 'Du café à côté du studio', 'Kaffee neben dem Studio', 'Caffè accanto allo studio'),
   teaserText: t(
-    'Ook zonder afspraak. Elke vijfde koffie de helft eraf.',
-    'No appointment needed. Every fifth coffee half price.',
-    'دون موعد. كل خامس قهوة بنصف السعر.',
-    'Sans rendez-vous. Le cinquième café à moitié prix.',
-    'Ohne Termin. Jeder fünfte Kaffee zum halben Preis.',
-    'Senza appuntamento. Ogni quinto caffè a metà prezzo.',
+    'Ook zonder afspraak, elke dag vanaf 08:00. Elke vijfde koffie de helft eraf.',
+    'No appointment needed, every day from 08:00. Every fifth coffee half price.',
+    'دون موعد، كل يوم من الساعة 08:00. كل خامس قهوة بنصف السعر.',
+    'Sans rendez-vous, tous les jours dès 8 h. Le cinquième café à moitié prix.',
+    'Ohne Termin, jeden Tag ab 8 Uhr. Jeder fünfte Kaffee zum halben Preis.',
+    'Senza appuntamento, ogni giorno dalle 8. Ogni quinto caffè a metà prezzo.',
   ),
   teaserCta: t('Naar Blanche Café', 'To Blanche Café', 'إلى Blanche Café', 'Vers Blanche Café', 'Zu Blanche Café', 'Vai a Blanche Café'),
   hours: t('Openingstijden', 'Opening hours', 'ساعات العمل', 'Horaires', 'Öffnungszeiten', 'Orari'),
