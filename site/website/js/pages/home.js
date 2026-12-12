@@ -49,7 +49,7 @@ const filmCaption = (key) => L(data.content.looks.find((l) => l.id === key)?.nam
 /** A still beside the reel: one of her photos from the portfolio (img/werk/), with a way into it. */
 const still = (id, side, href, caption) => `
         <figure class="film-still ${side}">
-          <a href="${href}" tabindex="-1" aria-hidden="true"><img src="${link(`img/werk/${id}-640.webp`)}" srcset="${link(`img/werk/${id}-640.webp`)} 640w, ${link(`img/werk/${id}-1280.webp`)} 1280w" sizes="(min-width: 901px) 26vw, 10px" alt="" loading="lazy" decoding="async" /></a>
+          <a href="${href}" tabindex="-1" aria-hidden="true"><img src="${link(`img/werk/${id}-640.webp`)}" srcset="${link(`img/werk/${id}-640.webp`)} 640w, ${link(`img/werk/${id}-1280.webp`)} 1280w" sizes="(min-width: 901px) 33vw, 10px" alt="" loading="lazy" decoding="async" /></a>
           <figcaption><a href="${href}">${caption}</a>${arrow}</figcaption>
         </figure>`;
 const pauseIcon = `<svg class="pause" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 1.5h2.6v11H3zM8.4 1.5H11v11H8.4z" fill="currentColor"/></svg><svg class="play" viewBox="0 0 14 14" aria-hidden="true"><path d="M3.5 1.5 12 7l-8.5 5.5z" fill="currentColor"/></svg>`;

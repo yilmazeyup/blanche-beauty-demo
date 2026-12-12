@@ -133,10 +133,7 @@
    "group": "biab-hands",
    "level": 0,
    "options": [
-    "shape",
-    "length",
-    "colour",
-    "photos"
+    "colour"
    ]
   },
   {
@@ -182,8 +179,6 @@
    "group": "biab-hands",
    "level": 1,
    "options": [
-    "shape",
-    "length",
     "colour",
     "look",
     "photos"
@@ -232,8 +227,6 @@
    "group": "biab-hands",
    "level": 2,
    "options": [
-    "shape",
-    "length",
     "colour",
     "look",
     "photos"
@@ -284,8 +277,6 @@
    "group": "biab-hands",
    "level": 3,
    "options": [
-    "shape",
-    "length",
     "colour",
     "look",
     "photos"
@@ -330,9 +321,7 @@
     "es": "—",
     "tr": "—"
    },
-   "options": [
-    "photos"
-   ]
+   "options": []
   },
   {
    "id": "toes-nude",
@@ -374,9 +363,7 @@
     "tr": "4–6 hafta"
    },
    "group": "biab-feet",
-   "options": [
-    "photos"
-   ]
+   "options": []
   },
   {
    "id": "toes-french",
@@ -418,9 +405,7 @@
     "tr": "4–6 hafta"
    },
    "group": "biab-feet",
-   "options": [
-    "photos"
-   ]
+   "options": []
   },
   {
    "id": "lash-lift",

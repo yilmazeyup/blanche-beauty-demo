@@ -308,12 +308,10 @@ function drawPhotos() {
     .join('');
   box.innerHTML = `
     <div class="photo-pick">
-      <p class="field-label">${S('photosTitle')} <small>${S('optional')}</small></p>
-      <p class="fine">${S('photosSub')}</p>
+      <p class="field-label">${S('photosTitle')}</p>
       ${thumbs ? `<div class="photo-thumbs">${thumbs}</div>` : ''}
       ${choice.photos.length < MAX_PHOTOS ? `<label class="btn btn-line photo-add"><input type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" multiple data-photo-input class="sr" />${S('photosAdd')}</label>` : ''}
       ${ui.photoError ? `<p class="form-error" role="alert">${esc(ui.photoError)}</p>` : ''}
-      <p class="fine">${S('photosPrivacy')}</p>
     </div>`;
 }
 

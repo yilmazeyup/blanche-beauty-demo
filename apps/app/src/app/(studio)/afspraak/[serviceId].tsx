@@ -978,12 +978,7 @@ function NailPhotos({
   };
   return (
     <View style={{ gap: 10 }}>
-      <View style={{ gap: 4 }}>
-        <Txt variant="title">{text(BOOKING_TEXT.photos)}</Txt>
-        <Txt variant="small" color={theme.c.muted}>
-          {text(BOOKING_TEXT.photosSub)}
-        </Txt>
-      </View>
+      <Txt variant="title">{text(BOOKING_TEXT.photos)}</Txt>
       {photos.length ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {photos.map((p, i) => (
@@ -1014,9 +1009,6 @@ function NailPhotos({
         </>
       ) : null}
       {error ? <Notice text={text(BOOKING_TEXT.photoUnreadable)} /> : null}
-      <Txt variant="caption" color={theme.c.muted}>
-        {text(BOOKING_TEXT.photosPrivacy)}
-      </Txt>
     </View>
   );
 }

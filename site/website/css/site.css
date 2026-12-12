@@ -208,7 +208,7 @@ main { display: block; min-height: 60vh; }
 
 /* The title, then the studio's own film across the full width (3 Dec 2026, after nailartclub.nl), then booking. */
 .intro { border-bottom: 1px solid var(--hair); }
-.intro-head { padding: clamp(36px, 5vw, 72px) var(--gutter) clamp(24px, 3vw, 44px); text-align: center; }
+.intro-head { padding: clamp(64px, 9vw, 136px) var(--gutter) clamp(24px, 3vw, 44px); text-align: center; }
 .intro-head .display { max-width: 15ch; margin-inline: auto; font-size: clamp(2.8rem, 1.2rem + 4.6vw, 6.2rem); }
 /* The studio's name, big, in the logo's script (3 Dec 2026: the opening says just "Blanche"). */
 .hero-name { margin: 0; font: 400 clamp(5.5rem, 2.5rem + 8.5vw, 12rem) / 1 var(--script); padding-inline: 0.14em; color: var(--espresso); }
@@ -217,18 +217,15 @@ body[data-page='home'] .top-brand { visibility: hidden; }
 /* The studio film (8 Dec 2026, after Hawin's notes on the three tiles): one calm reel in the middle, one clip at a time,
    between two still photos of her work set a little higher and lower, like a magazine spread; captions under the
    pictures, never over them. Phones show the reel alone. */
-.film { position: relative; display: grid; grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.2fr) minmax(0, 0.82fr); align-items: start; gap: clamp(20px, 3.2vw, 64px); padding: 0 var(--gutter); }
+.film { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; gap: clamp(12px, 1.4vw, 24px); padding: 0 var(--gutter); }
 .film figure { margin: 0; }
 .film-main { grid-column: 2; }
-.film-frame { position: relative; width: min(100%, calc((100svh - var(--head) - 110px) * 4 / 5)); aspect-ratio: 4 / 5; min-height: 320px; margin-inline: auto; overflow: hidden; background: var(--sand); }
+.film-frame { position: relative; width: 100%; aspect-ratio: 4 / 5; overflow: hidden; background: var(--sand); }
 .film-frame video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.film-still.left { margin-top: clamp(56px, 9vw, 168px); }
-.film-still.right { align-self: end; margin-bottom: clamp(36px, 5vw, 96px); }
 .film-still > a { display: block; overflow: hidden; background: var(--sand); }
-.film-still img { display: block; width: 100%; aspect-ratio: 3 / 4; object-fit: cover; transition: opacity 0.3s ease-out; }
+.film-still img { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; transition: opacity 0.3s ease-out; }
 .film-still > a:hover img { opacity: 0.9; }
 .film figcaption { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--hair); font: 500 11px/1.35 var(--body); letter-spacing: 0.16em; text-transform: uppercase; color: var(--chocolate); }
-.film-main figcaption { width: min(100%, calc((100svh - var(--head) - 110px) * 4 / 5)); margin-inline: auto; }
 .film figcaption a { text-decoration: none; }
 .film figcaption a:hover { text-decoration: underline; text-underline-offset: 4px; }
 .film-name { transition: opacity 0.22s ease-out; }
@@ -651,13 +648,13 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--e
   :root { --head: 68px; }
   .detail, .studio-pin, .studio-page, .club-band, .gift-band, .app-band, .care-band, .menu-group, .booking, .flow-done, .account-band, .visit-grid, .two-col { grid-template-columns: minmax(0, 1fr); }
   /* On a phone: the title, one reel of the studio, then the words and booking. */
-  .intro-head { padding: 28px var(--gutter) 20px; text-align: start; }
+  .intro-head { padding: 44px var(--gutter) 20px; text-align: start; }
   .intro-head .display { margin-inline: 0; font-size: clamp(2.6rem, 1.6rem + 4vw, 3.6rem); }
   .hero-name { font-size: clamp(4.4rem, 2rem + 12vw, 6.5rem); padding-inline: 0.06em; }
   .film { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 0; }
   .film-still { display: none; }
   .film-main { grid-column: 1; }
-  .film-frame, .film-main figcaption { width: min(100%, calc(74svh * 4 / 5)); min-height: 0; }
+  .film-frame, .film-main figcaption { width: min(100%, calc(74svh * 4 / 5)); min-height: 0; margin-inline: auto; }
   .film-main figcaption { padding-inline: var(--gutter); border-top: 0; margin-top: 10px; padding-top: 0; }
   .intro-foot { grid-template-columns: minmax(0, 1fr); padding-top: 24px; }
   .detail { min-height: 0; }
