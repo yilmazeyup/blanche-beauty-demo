@@ -22,6 +22,7 @@ export const PHOTOS: Record<BlanchePhoto, number> = {
   'nails-cat': require('../assets/photos/nails-cat.jpg'),
   'nails-mauve': require('../assets/photos/nails-mauve.jpg'),
   'nails-work': require('../assets/photos/nails-work.jpg'),
+  'nails-manicure': require('../assets/photos/nails-manicure.jpg'),
   'nails-toes': require('../assets/photos/nails-toes.jpg'),
   'nails-petrol': require('../assets/photos/nails-petrol.jpg'),
   'nails-colorpop': require('../assets/photos/nails-colorpop.jpg'),

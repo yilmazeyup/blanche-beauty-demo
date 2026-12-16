@@ -23,6 +23,7 @@ export type ServiceId =
   | 'brow-lamination'
   | 'brow-lamination-tint'
   | 'brow-shape'
+  | 'manicure'
   | 'biab-removal'
   | LegacyServiceId;
 
@@ -30,11 +31,10 @@ export type ServiceId =
  * Treatments of the menu before 8 Dec 2026, still named by older bookings, links and notes: serviceById gives the
  * treatment that took their place (REPLACED). They are not on the menu any more.
  */
-export type LegacyServiceId = 'biab-color' | 'manicure' | 'brow-lash-combo';
+export type LegacyServiceId = 'biab-color' | 'brow-lash-combo';
 
 export const REPLACED: Record<LegacyServiceId, ServiceId> = {
   'biab-color': 'biab-art-2',
-  manicure: 'biab-nude',
   'brow-lash-combo': 'brow-lamination',
 };
 
@@ -327,6 +327,25 @@ export const SERVICES: Service[] = [
     options: ['colour', 'look', 'photos'],
     group: 'biab-hands',
     level: 3,
+  },
+  {
+    // Not on Hawin's menu of 6 Dec 2026; back on her word of 15 Dec: a plain manicure, at the same price and time as before.
+    id: 'manicure',
+    category: 'nails',
+    name: t('Manicure', 'Manicure', 'مانيكير', 'Manucure', 'Maniküre', 'Manicure'),
+    short: t(
+      'Nagelriemen netjes verwijderd en je nagels gevijld of geknipt. Puur verzorgd, zonder kleur.',
+      'Cuticles neatly removed and your nails filed or clipped. Simply groomed, no colour.',
+      'إزالة الجلد المحيط بعناية وبرد الأظافر أو قصها. عناية خالصة دون لون.',
+      'Cuticules retirées avec soin et ongles limés ou coupés. Soigné, sans couleur.',
+      'Nagelhaut sauber entfernt und Nägel gefeilt oder geschnitten. Einfach gepflegt, ohne Farbe.',
+      'Cuticole rimosse con cura e unghie limate o tagliate. Curate, senza colore.',
+    ),
+    minutes: 30,
+    price: 25,
+    photo: 'nails-manicure',
+    lasts: t('1 à 2 weken', '1 to 2 weeks', 'من أسبوع إلى أسبوعين', '1 à 2 semaines', '1 bis 2 Wochen', 'da 1 a 2 settimane'),
+    options: [],
   },
   {
     // Not on Hawin's menu of 6 Dec 2026, kept on the user's word (8 Dec): taking off a set is a treatment of its own.

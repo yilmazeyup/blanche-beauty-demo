@@ -23,6 +23,7 @@ export const BLANCHE_PHOTOS = [
   'nails-mauve',
   'nails-pastel',
   'nails-work',
+  'nails-manicure',
   'nails-toes',
   'nails-petrol',
   'nails-colorpop',

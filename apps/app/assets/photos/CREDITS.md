@@ -34,6 +34,7 @@ Since 8 Dec 2026 every photo she shared is on the website's portfolio page (site
 | nails-mauve.jpg | Hawin, Drive `Nails/IMG_1102.jpeg` (look Lilac Haze) |
 | nails-toes.jpg | Hawin, Drive `Nails/IMG_3510.jpeg` (BIAB toes) |
 | nails-work.jpg | Hawin, Drive `Nails/IMG_2406.mov`, one frame (BIAB under the lamp; on BIAB removal) |
+| nails-manicure.jpg | Hawin, Drive `Nails/IMG_8323.JPG` (short natural nails; on Manicure, from 15 Dec 2026) |
 | lashes-up.jpg | Hawin, Drive `Lashes/IMG_1782.JPG`, cropped to the eyes (Korean lash lift) |
 | lashes-lift.jpg | Hawin, Drive `Lashes/IMG_3665.PNG`, cropped to the eyes (Korean lash lift; until 8 Dec 2026 https://www.instagram.com/p/DX_1IgxCLHV/, until 7 Dec it was the brow photo) |
 | brows-lami.jpg | Hawin, Drive `Website/IMG_0178.HEIC`, cropped to the brows and eyes (brow lamination, 8 Dec 2026; the same client as the Facetune clip) |

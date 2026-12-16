@@ -5,8 +5,10 @@ import { arrow } from '../shell.js';
 
 const STICKER = { nails: 'cherry', lashes: 'lilac', brows: 'honey' };
 /** Treatments of the menu before 8 Dec 2026 that old links may still name, and what took their place. */
-const REPLACED = { 'biab-color': 'biab-art-2', manicure: 'biab-nude', 'biab-removal': 'biab-nude', 'brow-lash-combo': 'brow-lamination' };
+const REPLACED = { 'biab-color': 'biab-art-2', 'biab-removal': 'biab-nude', 'brow-lash-combo': 'brow-lamination' };
 const FAQ = { nails: 3, lashes: 3, brows: 3 };
+/** Nail treatments that never take a colour: no "try a colour" next to them (a manicure is "zonder kleur"). */
+const NO_COLOUR = ['manicure', 'biab-removal'];
 
 export function start() {
   const main = $('#main');
@@ -40,7 +42,7 @@ export function start() {
           <dl class="facts-list">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
           <div class="actions">
             <a class="btn btn-cherry" href="${link(`afspraak/?behandeling=${t.id}`)}">${S('pickDayTime')}</a>
-            ${t.category === 'nails' ? `<a class="btn btn-line" href="${link('kleurstudio/')}">${S('tryShade')} ${arrow}</a>` : ''}
+            ${t.category === 'nails' && !NO_COLOUR.includes(t.id) ? `<a class="btn btn-line" href="${link('kleurstudio/')}">${S('tryShade')} ${arrow}</a>` : ''}
           </div>
         </div>
       </section>

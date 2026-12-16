@@ -283,6 +283,47 @@
    ]
   },
   {
+   "id": "manicure",
+   "category": "nails",
+   "name": {
+    "nl": "Manicure",
+    "en": "Manicure",
+    "ar": "مانيكير",
+    "fr": "Manucure",
+    "de": "Maniküre",
+    "it": "Manicure",
+    "es": "Manicura",
+    "tr": "Manikür"
+   },
+   "description": {
+    "nl": "Nagelriemen netjes verwijderd en je nagels gevijld of geknipt. Puur verzorgd, zonder kleur.",
+    "en": "Cuticles neatly removed and your nails filed or clipped. Simply groomed, no colour.",
+    "ar": "إزالة الجلد المحيط بعناية وبرد الأظافر أو قصها. عناية خالصة دون لون.",
+    "fr": "Cuticules retirées avec soin et ongles limés ou coupés. Soigné, sans couleur.",
+    "de": "Nagelhaut sauber entfernt und Nägel gefeilt oder geschnitten. Einfach gepflegt, ohne Farbe.",
+    "it": "Cuticole rimosse con cura e unghie limate o tagliate. Curate, senza colore.",
+    "es": "Cutículas retiradas con cuidado y uñas limadas o cortadas. Simplemente cuidadas, sin color.",
+    "tr": "Tırnak etleri özenle alınır, tırnakların törpülenir ya da kesilir. Sadece bakım, renk yok."
+   },
+   "minutes": 30,
+   "priceFrom": 25,
+   "insurable": false,
+   "locations": [
+    "nijmegen"
+   ],
+   "lasts": {
+    "nl": "1 à 2 weken",
+    "en": "1 to 2 weeks",
+    "ar": "من أسبوع إلى أسبوعين",
+    "fr": "1 à 2 semaines",
+    "de": "1 bis 2 Wochen",
+    "it": "da 1 a 2 settimane",
+    "es": "1 a 2 semanas",
+    "tr": "1–2 hafta"
+   },
+   "options": []
+  },
+  {
    "id": "biab-removal",
    "category": "nails",
    "name": {

@@ -18,7 +18,7 @@ const DAYS = 28;
 const PARTS = { morning: 'partMorning', afternoon: 'partAfternoon', evening: 'partEvening' };
 const look = data.content.looks.find((l) => l.id === params.get('look')) ?? null;
 /** Treatments of the menu before 8 Dec 2026 that old links and looks may still name, and what took their place. */
-const REPLACED = { 'biab-color': 'biab-art-2', manicure: 'biab-nude', 'brow-lash-combo': 'brow-lamination' };
+const REPLACED = { 'biab-color': 'biab-art-2', 'brow-lash-combo': 'brow-lamination' };
 const known = (id) => (id && byId[id] ? id : id && byId[REPLACED[id]] ? REPLACED[id] : null);
 /** Nail length and shape: only Hawin's ("Nail shapes", 6 Dec 2026), the same ids as the app and the live try-on (?vorm=). */
 const LENGTHS = ['short', 'medium', 'long'];
