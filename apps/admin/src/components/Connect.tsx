@@ -1,7 +1,8 @@
+import { LOCALE_NAMES, LOCALES, type Locale } from '@blanche/shared';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 
-import { askCode, connect, disconnect, EMBEDDED, HuidlyError, useHuidlyTeam } from '../huidly/client';
-import { useI18n, type MessageKey } from '../i18n';
+import { askCode, connect, disconnect, HuidlyError, LOCAL, useHuidlyTeam, type Team } from '../huidly/client';
+import { Accent, useI18n, useSetLocale, type MessageKey } from '../i18n';
 import { Icon } from './Icon';
 import { useToast } from './ui';
 
@@ -14,72 +15,61 @@ const ERRORS: Record<string, MessageKey> = {
   offline: 'hy.err.offline',
 };
 
-/**
- * The top bar's connection to Huidly, where Blanche's online requests and gift card orders come in. Not connected, one
- * button opens a short form: the team member's e-mail, then the six-digit code Huidly mails. Connected, it shows who
- * it is, with a way to sign out.
- */
-export function HuidlyButton() {
+/** What someone is on the team: admin, front desk, or team member. */
+export const roleKey = (team: Team): MessageKey => (team.role === 'admin' ? 'hy.role.admin' : team.desk ? 'hy.role.desk' : 'hy.role.staff');
+
+/** The language menu, in the top bar and on the sign-in screen. */
+export function LanguageMenu() {
+  const { t, locale } = useI18n();
+  const setLocale = useSetLocale();
+  return (
+    <label className="lang">
+      <Icon name="globe" size={17} />
+      <select value={locale} aria-label={t('top.language')} onChange={(e) => setLocale(e.target.value as Locale)}>
+        {LOCALES.map((code) => (
+          <option key={code} value={code}>
+            {LOCALE_NAMES[code]}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+/** The top bar's "who is signed in": her name and role, and signing out. */
+export function WhoButton() {
   const { t } = useI18n();
   const team = useHuidlyTeam();
   const toast = useToast();
-  const [open, setOpen] = useState(false);
-  const box = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (event: KeyboardEvent) => event.key === 'Escape' && setOpen(false);
-    const onDown = (event: PointerEvent) => !box.current?.contains(event.target as Node) && setOpen(false);
-    window.addEventListener('keydown', onKey);
-    window.addEventListener('pointerdown', onDown);
-    return () => {
-      window.removeEventListener('keydown', onKey);
-      window.removeEventListener('pointerdown', onDown);
-    };
-  }, [open]);
-
-  if (EMBEDDED) return null;
-  if (team) {
-    const name = team.name || team.email;
-    return (
-      <div className="hy-who" title={`${t('hy.connectedAs', { name })} · ${team.email} · ${t(team.role === 'admin' ? 'hy.role.admin' : 'hy.role.staff')}`}>
-        <i className="hy-dot" aria-hidden="true" />
-        <span className="hy-name">{name}</span>
-        <button
-          className="hy-out"
-          onClick={() => {
-            void disconnect();
-            toast(t('hy.signedOut'));
-          }}
-          aria-label={t('hy.signOut')}
-        >
-          <Icon name="logout" size={15} />
-          <span>{t('hy.signOut')}</span>
-        </button>
-      </div>
-    );
-  }
-
+  if (!team) return null;
+  const name = team.name || team.email;
   return (
-    <div className="hy-connect" ref={box}>
-      <button className="btn btn-ink btn-sm" aria-label={t('hy.connect')} aria-expanded={open} aria-controls="hy-pop" onClick={() => setOpen((o) => !o)}>
-        <Icon name="link" size={15} />
-        <span className="hy-label">{t('hy.connect')}</span>
+    <div className="hy-who" title={`${t('hy.connectedAs', { name })} · ${team.email} · ${t(roleKey(team))}`}>
+      <i className="hy-dot" aria-hidden="true" />
+      <span className="hy-name">
+        {name}
+        <small>{t(roleKey(team))}</small>
+      </span>
+      <button
+        className="hy-out"
+        onClick={() => {
+          void disconnect();
+          toast(t('hy.signedOut'));
+        }}
+        aria-label={t('hy.signOut')}
+      >
+        <Icon name="logout" size={15} />
+        <span>{t('hy.signOut')}</span>
       </button>
-      {open ? (
-        <div className="hy-pop" id="hy-pop" role="dialog" aria-label={t('hy.connect')}>
-          <SignInForm onDone={() => setOpen(false)} />
-        </div>
-      ) : null}
     </div>
   );
 }
 
 /**
- * Signing in for the team: the e-mail address at Huidly, then the six-digit code Huidly mails. The panel shows it where
- * the team needs it (answering a request, moving a gift card order); looking needs no signing in.
+ * Signing in for the team: the e-mail address the team member has at Huidly, then the six-digit code Huidly mails. A
+ * Huidly on this computer mails nothing and answers with the code, which is filled in.
  */
-export function SignInForm({ onDone }: { onDone: () => void }) {
+export function SignInForm({ onDone }: { onDone?: () => void }) {
   const { t, locale } = useI18n();
   const toast = useToast();
   const [step, setStep] = useState<'email' | 'code'>('email');
@@ -103,7 +93,7 @@ export function SignInForm({ onDone }: { onDone: () => void }) {
       } else {
         const team = await connect(email.trim(), code.replace(/\D/g, ''));
         toast(t('hy.welcome', { name: team.name || team.email }));
-        onDone();
+        onDone?.();
       }
     } catch (e) {
       setError(ERRORS[e instanceof HuidlyError ? e.code : ''] ?? 'hy.err.generic');
@@ -114,13 +104,11 @@ export function SignInForm({ onDone }: { onDone: () => void }) {
 
   return (
     <div className="hy-signin">
-      <p className="hy-pop-title">{t('hy.connect')}</p>
-      <p className="hy-pop-help">{t('hy.help')}</p>
       <form className="hy-form" onSubmit={submit}>
         {step === 'email' ? (
           <label>
             <span>{t('hy.email')}</span>
-            <input ref={field} type="email" autoComplete="email" dir="ltr" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="naam@blanchebeauty.nl" />
+            <input ref={field} type="email" autoComplete="email" dir="ltr" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder={t('hy.emailPlaceholder')} />
           </label>
         ) : (
           <label>
@@ -130,13 +118,13 @@ export function SignInForm({ onDone }: { onDone: () => void }) {
           </label>
         )}
         <div className="hy-actions">
-          <button className="btn btn-primary btn-sm" type="submit" disabled={busy}>
+          <button className="btn btn-primary" type="submit" disabled={busy}>
             <Icon name={step === 'email' ? 'mail' : 'check'} size={15} />
             {t(step === 'email' ? 'hy.sendCode' : 'hy.connectNow')}
           </button>
           {step === 'code' ? (
             <button
-              className="btn btn-soft btn-sm"
+              className="btn btn-soft"
               type="button"
               onClick={() => {
                 setStep('email');
@@ -156,5 +144,54 @@ export function SignInForm({ onDone }: { onDone: () => void }) {
       </form>
       <p className="hy-pop-note">{t('hy.note')}</p>
     </div>
+  );
+}
+
+/**
+ * The first thing anyone sees without a team token: the studio's name and the sign-in, nothing of the studio's data
+ * (go-live, 20 Dec 2026). The panel itself opens once Huidly knows her as Blanche's admin or team.
+ */
+export function SignInScreen() {
+  const { t } = useI18n();
+  return (
+    <main className="signin-page">
+      <section className="signin-brand" aria-hidden="true">
+        <span className="script">Blanche</span>
+        <span className="brand-chip">{t('top.studio')}</span>
+      </section>
+      <section className="signin-side">
+        <div className="signin-top">
+          {LOCAL ? <span className="chip chip-new">{t('hy.local')}</span> : null}
+          <LanguageMenu />
+        </div>
+        <div className="signin-box">
+          <h1>
+            <Accent text={t('signin.title')} />
+          </h1>
+          <p className="signin-lead">{t('signin.lead')}</p>
+          <SignInForm />
+          <p className="signin-help">{t('hy.help')}</p>
+        </div>
+      </section>
+    </main>
+  );
+}
+
+/** Inside another page: nothing is loaded, only a way to open the panel in its own window. */
+export function EmbeddedNotice() {
+  const { t } = useI18n();
+  return (
+    <main className="signin-page is-embedded">
+      <section className="signin-side">
+        <div className="signin-box">
+          <span className="script">Blanche</span>
+          <h1>{t('embedded.title')}</h1>
+          <p className="signin-lead">{t('embedded.text')}</p>
+          <a className="btn btn-primary" href={window.location.href} target="_blank" rel="noopener">
+            {t('embedded.open')} <Icon name="arrow" size={14} />
+          </a>
+        </div>
+      </section>
+    </main>
   );
 }

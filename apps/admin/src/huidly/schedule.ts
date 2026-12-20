@@ -1,13 +1,13 @@
 import { useEffect, useSyncExternalStore } from 'react';
 
-import { currentTeam, HuidlyError, jsonInit, onTeam, publicCall, teamCall } from './client';
+import { currentTeam, HuidlyError, jsonInit, onTeam, teamCall } from './client';
 import { applyRequest, dropRequest, reloadHuidly, type Channel, type LiveRequest } from './data';
 
 // The studio's week as Huidly plans it (huidly api/src/functions/rooster.js): who works when (her usual week, or the
 // week planned apart from it), the agenda's blocks without a client (pauze, vrij, afwezig) and her hours off from Kliniek.
-// The appointments themselves come with the rest of Huidly's data (./data.ts). Without signing in the panel reads
-// `paneel/schedule` (it names nobody); signed in, `beheer/schedule`, and only then can the team change anything. What is
-// changed here counts at once for the free times Blanche's website and app offer.
+// The appointments themselves come with the rest of Huidly's data (./data.ts). Only once the team has signed in:
+// `beheer/schedule`, where the team changes it too. What is changed here counts at once for the free times Blanche's
+// website and app offer.
 
 /** The studio's clock: "14:30". */
 export type Clock = string;
@@ -58,13 +58,11 @@ function put(key: string, next: ScheduleState) {
   notify();
 }
 
-function fetchRange(from: string, to: string): Promise<Schedule> {
-  const q = `?from=${from}&to=${to}`;
-  return currentTeam() ? teamCall<Schedule>(`/schedule${q}`) : publicCall<Schedule>(`/paneel/schedule${q}`);
-}
+const fetchRange = (from: string, to: string) => teamCall<Schedule>(`/schedule?from=${from}&to=${to}`);
 
-/** Loads a range (once at a time); keeps what was there while it loads, and on an error. */
+/** Loads a range (once at a time); keeps what was there while it loads, and on an error. Nothing before signing in. */
 function load(from: string, to: string): Promise<void> {
+  if (!currentTeam()) return Promise.resolve();
   const key = keyOf(from, to);
   const running = inflight.get(key);
   if (running) return running;
@@ -86,6 +84,12 @@ function load(from: string, to: string): Promise<void> {
 export function reloadSchedule() {
   version += 1;
   inflight.clear();
+  // Signed out: what was read for the team goes; the next one to sign in reads it anew.
+  if (!currentTeam()) {
+    store.clear();
+    notify();
+    return;
+  }
   for (const key of store.keys()) {
     const [from, to] = key.split('|');
     void load(from, to);
@@ -179,6 +183,8 @@ export type NewAppointment = {
   email?: string;
   note?: string;
   channel: Extract<Channel, 'studio' | 'phone'>;
+  /** A client Huidly knows (her file's key): her name, phone and e-mail come from it, and her account is linked. */
+  client?: string;
   force?: boolean;
 };
 

@@ -30,6 +30,7 @@ function makeI18n(locale: Locale) {
   const shortDate = new Intl.DateTimeFormat(intl, { weekday: 'short', day: 'numeric', month: 'short' });
   const dayMonth = new Intl.DateTimeFormat(intl, { day: 'numeric', month: 'short' });
   const monthYear = new Intl.DateTimeFormat(intl, { month: 'long', year: 'numeric' });
+  const dayMonthYear = new Intl.DateTimeFormat(intl, { day: 'numeric', month: 'short', year: 'numeric' });
   const weekday = new Intl.DateTimeFormat(intl, { weekday: 'long' });
   const weekdayShort = new Intl.DateTimeFormat(intl, { weekday: 'short' });
   const or = new Intl.ListFormat(intl, { type: 'disjunction' });
@@ -56,6 +57,8 @@ function makeI18n(locale: Locale) {
     dateShort: (date: Date) => shortDate.format(date).replace(/\./g, ''),
     dayMonth: (date: Date) => dayMonth.format(date).replace(/\./g, ''),
     monthYear: (date: Date) => monthYear.format(date),
+    /** "20 dec 2028": for dates further away, such as how long a gift card or a pass stays valid. */
+    dateYear: (date: Date) => dayMonthYear.format(date).replace(/\./g, ''),
     weekday: (date: Date) => weekday.format(date),
     weekdayShort: (date: Date) => weekdayShort.format(date).replace(/\./g, ''),
     /** "ochtend of middag", "morning or afternoon". */

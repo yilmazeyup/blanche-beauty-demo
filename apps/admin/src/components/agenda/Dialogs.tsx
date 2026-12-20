@@ -3,7 +3,6 @@ import { createPortal } from 'react-dom';
 
 import { mailAppointment, type Conflict } from '../../huidly/schedule';
 import { useI18n } from '../../i18n';
-import { SignInForm } from '../Connect';
 import { Icon } from '../Icon';
 import { ends } from './model';
 
@@ -40,17 +39,6 @@ export function Dialog({ title, onClose, children, wide = false }: { title: stri
         </div>
       </div>
     </OverPage>
-  );
-}
-
-/** Changing the agenda asks for the team's sign-in; the change waiting for it goes through right after. */
-export function SignInDialog({ onClose, onDone }: { onClose: () => void; onDone: () => void }) {
-  const { t } = useI18n();
-  return (
-    <Dialog title={t('hy.connect')} onClose={onClose}>
-      <p className="cal-dialog-lead">{t('cal.signIn')}</p>
-      <SignInForm onDone={onDone} />
-    </Dialog>
   );
 }
 

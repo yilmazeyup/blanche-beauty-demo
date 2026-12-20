@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
 
-import { EMBEDDED, useHuidlyTeam } from '../huidly/client';
 import { specialistFor, useHuidly, type LiveRequest } from '../huidly/data';
 import { changeBlock, Clash, moveAppointment, saveHours, useSchedule, type Block, type Conflict, type DayPlan, type WorkSlot } from '../huidly/schedule';
 import { studioIso } from '../huidly/time';
 import { Accent, useI18n } from '../i18n';
-import { ClashDialog, SignInDialog, UndoBar, type Undo } from './agenda/Dialogs';
+import { ClashDialog, UndoBar, type Undo } from './agenda/Dialogs';
 import {
   apptEvent,
   clamp,
@@ -31,6 +30,8 @@ import {
 import { CreatePanel, DetailsPanel, type Selection } from './agenda/Panels';
 import { Icon } from './Icon';
 import { Head } from './ui';
+import { visitState } from './Visit';
+import { useResource } from '../huidly/resource';
 
 /**
  * The studio's agenda, like a paper diary that answers back (user, 8 Dec 2026: "haftalık düzenlenebilmeli, Google
@@ -39,7 +40,7 @@ import { Head } from './ui';
  * a client, her working hours as the open paper and the rest shaded. With a mouse an appointment or a block is dragged
  * to another time, day or stylist and made longer at its lower edge; dragging over open time places a walk-in, a phone
  * booking or a block; a click opens the details. "Werktijden" turns the same grid into her working hours, for this week
- * only or for every week. Looking needs no signing in; every change asks for the team's sign-in first.
+ * only or for every week.
  */
 
 type View = 'week' | 'day';
@@ -75,7 +76,6 @@ export function Agenda({ now }: { now: Date }) {
   const i18n = useI18n();
   const { t, weekdayShort, dayMonth, monthYear, dayLong, say } = i18n;
   const hy = useHuidly();
-  const team = useHuidlyTeam();
   const phone = useMedia('(max-width: 760px)');
   // A phone shows one day; a tablet opens on one day too (seven days of two lanes are narrow there), and can switch.
   const narrow = useMedia('(max-width: 1023px)');
@@ -102,24 +102,18 @@ export function Agenda({ now }: { now: Date }) {
   // What the grid shows: Huidly's appointments and requests, the schedule's blocks and hours off.
   const events = useMemo(() => laneEvents(hy.requests, hy.catalog, [...plans.values()], days), [hy.requests, hy.catalog, plans, days]);
   const open = useMemo(() => openRequests(hy.requests, hy.catalog, days), [hy.requests, hy.catalog, days]);
+  // Which visits carry a Club item (a reward, deal, friend's code or pass), for a crown on them; nothing without the Club.
+  const club = useResource<{ items: { appointment: string }[] }>(`/club/items?from=${days[0]}&to=${days[days.length - 1]}`, 120000);
+  const withClub = useMemo(() => new Set((club.data?.items ?? []).map((x) => x.appointment)), [club.data]);
 
   // Panels, dialogs and the bar at the bottom.
   const [details, setDetails] = useState<{ type: 'appt' | 'block' | 'away'; id: string } | null>(null);
   const [selection, setSelection] = useState<Selection | null>(null);
   const [undo, setUndo] = useState<Undo | null>(null);
   const [clash, setClash] = useState<{ conflicts: Conflict[]; who: string; retry: () => void } | null>(null);
-  const [signIn, setSignIn] = useState<(() => void) | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
-  /** Runs a change at once for the team; asks to sign in first otherwise, then runs it. */
-  const asTeam = useCallback(
-    (action: () => void) => {
-      // Inside the start page's preview nothing is changed and nobody signs in (huidly/client.ts EMBEDDED).
-      if (EMBEDDED) return;
-      if (team) action();
-      else setSignIn(() => action);
-    },
-    [team],
-  );
+  /** Runs a change: the panel only opens for Blanche's team, signed in (App.tsx). */
+  const asTeam = useCallback((action: () => void) => action(), []);
 
   // ── Working hours, while they are being edited ─────────────────────────
   const [draft, setDraft] = useState<HoursDraft>({});
@@ -684,6 +678,7 @@ export function Agenda({ now }: { now: Date }) {
                               mode={mode}
                               who={nameOf(ev.col)}
                               catalogName={(r) => treatmentName(r, hy.catalog, say)}
+                              club={ev.type === 'appt' && withClub.has(ev.r.id)}
                               onOpen={() => setDetails({ type: ev.type, id: ev.id })}
                             />
                           );
@@ -763,17 +758,6 @@ export function Agenda({ now }: { now: Date }) {
           onClose={() => setClash(null)}
         />
       ) : null}
-      {signIn ? (
-        <SignInDialog
-          onClose={() => setSignIn(null)}
-          onDone={() => {
-            const action = signIn;
-            setSignIn(null);
-            // The team token is there now: the change goes through.
-            window.setTimeout(action, 0);
-          }}
-        />
-      ) : null}
       {undo ? <UndoBar undo={undo} onClose={() => setUndo(null)} /> : null}
     </section>
   );
@@ -789,6 +773,7 @@ function EventBox({
   mode,
   who,
   catalogName,
+  club = false,
   onOpen,
 }: {
   ev: CalEvent;
@@ -799,6 +784,8 @@ function EventBox({
   mode: Mode;
   who: string;
   catalogName: (r: LiveRequest) => string;
+  /** The visit carries a Club item. */
+  club?: boolean;
   onOpen: () => void;
 }) {
   const { t } = useI18n();
@@ -816,16 +803,17 @@ function EventBox({
     const r = ev.r;
     const first = (r.client.name || '').split(/\s+/)[0] || t('cal.client');
     const studio = r.channel === 'studio' || r.channel === 'phone';
-    const extras = [r.coffee ? 'cup' : null, r.photos ? 'image' : null].filter(Boolean) as ('cup' | 'image')[];
+    const state = visitState(r);
+    const extras = [state === 'paid' ? 'coin' : state === 'arrived' ? 'door' : null, club ? 'crown' : null, r.coffee ? 'cup' : null, r.photos ? 'image' : null].filter(Boolean) as ('coin' | 'door' | 'crown' | 'cup' | 'image')[];
     return (
       <button
         type="button"
-        className={`cal-ev is-appt ${colClass(ev.col)} ${studio ? 'is-studio' : 'is-online'} ${past ? 'is-past' : ''} ${running ? 'is-now' : ''} ${faded ? 'is-moving' : ''} ${size}`}
+        className={`cal-ev is-appt ${colClass(ev.col)} ${studio ? 'is-studio' : 'is-online'} ${past ? 'is-past' : ''} ${running ? 'is-now' : ''} ${faded ? 'is-moving' : ''} ${size} visit-${state}`}
         style={style}
         data-ev={ev.id}
         onClick={onClick}
         tabIndex={mode === 'hours' ? -1 : 0}
-        aria-label={`${time}, ${first}, ${catalogName(r)}, ${t('req.with', { name: who })}`}
+        aria-label={`${time}, ${first}, ${catalogName(r)}, ${t('req.with', { name: who })}${state === 'none' ? '' : `, ${t(state === 'paid' ? 'visit.paid' : state === 'noShow' ? 'visit.noShow' : 'visit.arrived')}`}`}
       >
         <span className="cal-ev-time">{toClock(ev.start)}</span>
         <b>{first}</b>

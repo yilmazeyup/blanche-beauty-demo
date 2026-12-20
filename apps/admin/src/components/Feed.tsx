@@ -1,25 +1,93 @@
-import { type LiveEvent } from '../data/live';
+import { addDays, sameDay } from '@blanche/shared';
+import { useState } from 'react';
+
+import type { LiveEvent } from '../data/live';
+import { seesMoney, useHuidlyTeam } from '../huidly/client';
 import { bookedOnline, specialistFor, useHuidly, type Catalog } from '../huidly/data';
+import { feedPath, type FeedDay, type FeedEvent } from '../huidly/feed';
+import { useResource } from '../huidly/resource';
 import { dayDate, studioFace } from '../huidly/time';
 import { useI18n, type I18n } from '../i18n';
-import { giftName } from './GiftOrders';
+import { openClient } from './Clients';
+import { giftLine } from './GiftOrders';
 import { Icon, type IconName } from './Icon';
+import { methodKey } from './Visit';
+import { wishOf } from './Waitlist';
 
-/** An action taken in the panel, shown in the feed next to the day's events. */
-export type ActionItem = { id: string; at: Date; kind: 'reminders'; n: number };
+type Line = { id: string; at: Date; icon: IconName; tone: string; title: string; detail: string; key?: string | null };
 
-export type FeedEntry = LiveEvent | ActionItem;
+const keyOf = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
-function render(e: FeedEntry, i18n: I18n, catalog: Catalog | null): { icon: IconName; tone: string; title: string; detail: string; amount?: string; real?: boolean } {
-  const { t, text, eur, dateShort, clock } = i18n;
+/** An event of Huidly's feed (`GET feed?day=`) as a line. */
+function fromHuidly(e: FeedEvent, i: number, i18n: I18n, catalog: Catalog | null, money: boolean): Line {
+  const { t, say, dateShort, clock, eurExact } = i18n;
+  const at = studioFace(e.at);
+  const client = e.client.name || '·';
+  const treatment = e.appointment?.treatment ?? e.entry?.treatment ?? '';
+  const service = say(catalog?.treatments.find((x) => x.id === treatment)?.name, treatment);
+  const start = e.appointment?.start ? studioFace(e.appointment.start) : null;
+  const who = e.appointment?.specialist ? (catalog?.specialists.find((s) => s.id === e.appointment?.specialist)?.name ?? '') : '';
+  const base = { id: `f-${e.kind}-${e.at}-${i}`, at, key: e.client.key };
+  switch (e.kind) {
+    case 'booked': {
+      const studio = e.appointment?.channel === 'studio' || e.appointment?.channel === 'phone';
+      return {
+        ...base,
+        icon: 'calendar',
+        tone: catalog?.treatments.find((x) => x.id === treatment)?.category ?? 'nails',
+        title: t(studio ? 'ev.placed' : 'ev.booked', { client, service }),
+        detail: start ? t('ev.bookedDetail', { day: dateShort(start), time: clock(start), name: who || '–' }) : service,
+      };
+    }
+    case 'cancelled':
+      return {
+        ...base,
+        icon: 'close',
+        tone: 'ink',
+        title: t(e.cancelledBy === 'customer' ? 'ev.cancelClient' : 'ev.cancelStudio', { client }),
+        detail: start ? t('ev.cancelDetail', { service, day: dateShort(start), time: clock(start) }) : service,
+      };
+    case 'waitlist':
+      return {
+        ...base,
+        icon: 'clock',
+        tone: 'wait',
+        title: t('ev.wait', { client }),
+        detail: `${service}${e.entry?.kind === 'weekly' ? ` · ${t('ev.waitWeekly')}` : e.entry?.date ? ` · ${dateShort(dayDate(e.entry.date))}` : ''}`,
+      };
+    case 'joined':
+      return { ...base, icon: 'user', tone: 'lashes', title: t('ev.joined', { client }), detail: t('ev.joinedDetail') };
+    case 'order':
+      return { ...base, icon: 'gift', tone: 'shop', title: t('ev.gift', { number: e.order?.number ?? '' }), detail: client };
+    case 'arrived':
+      return { ...base, icon: 'door', tone: 'wait', title: t('ev.arrived', { client }), detail: start ? `${service} · ${clock(start)}` : service };
+    case 'no-show':
+      return { ...base, icon: 'close', tone: 'ink', title: t('ev.noShow', { client }), detail: start ? `${service} · ${dateShort(start)} ${clock(start)}` : service };
+    case 'paid':
+      return {
+        ...base,
+        icon: 'coin',
+        tone: 'mint',
+        title: t('ev.paid', { client }),
+        detail: [service, money && e.amount !== undefined ? eurExact(e.amount) : '', e.method ? t(methodKey(e.method)) : ''].filter(Boolean).join(' · '),
+      };
+    default:
+      return { ...base, icon: 'sparkle', tone: 'ink', title: client, detail: '' };
+  }
+}
+
+/** An event worked out here from the day's data (an older Huidly without the feed). */
+function fromLocal(e: LiveEvent, i18n: I18n, catalog: Catalog | null, money: boolean): Line {
+  const { t, text, eurExact, dateShort, clock } = i18n;
   switch (e.kind) {
     case 'request': {
-      // A real request from Huidly; the line under it follows what the studio did with it since. Booked online at once
-      // (since 3 Dec 2026), it is a booking with its time and stylist.
       const r = e.request;
       const start = r.start ? studioFace(r.start) : null;
       if (bookedOnline(r) && start) {
         return {
+          id: e.id,
+          at: e.at,
+          key: r.client.key,
           icon: 'calendar',
           tone: e.service.category,
           title: t('ev.booked', { client: e.client, service: text(e.service.name) }),
@@ -27,6 +95,9 @@ function render(e: FeedEntry, i18n: I18n, catalog: Catalog | null): { icon: Icon
         };
       }
       return {
+        id: e.id,
+        at: e.at,
+        key: r.client.key,
         icon: 'inbox',
         tone: e.service.category,
         title: t('ev.request', { client: e.client, service: text(e.service.name) }),
@@ -38,57 +109,61 @@ function render(e: FeedEntry, i18n: I18n, catalog: Catalog | null): { icon: Icon
               : t('ev.requestDetail', { day: dateShort(dayDate(r.date)), part: t(`part.${r.part}`) }),
       };
     }
+    case 'cancel': {
+      const r = e.request;
+      const start = r.start ? studioFace(r.start) : null;
+      return {
+        id: e.id,
+        at: e.at,
+        key: r.client.key,
+        icon: 'close',
+        tone: 'ink',
+        title: t(r.cancelledBy === 'customer' ? 'ev.cancelClient' : 'ev.cancelStudio', { client: e.client }),
+        detail: start ? t('ev.cancelDetail', { service: text(e.service.name), day: dateShort(start), time: clock(start) }) : text(e.service.name),
+      };
+    }
+    case 'wait':
+      return { id: e.id, at: e.at, key: e.entry.client.key, icon: 'clock', tone: 'wait', title: t('ev.wait', { client: e.client }), detail: `${i18n.say(e.entry.treatmentName, e.entry.treatment)} · ${wishOf(e.entry, i18n)}` };
+    case 'joined':
+      return { id: e.id, at: e.at, icon: 'user', tone: 'lashes', title: t('ev.joined', { client: e.client }), detail: t('ev.joinedDetail') };
     case 'gift':
       return {
+        id: e.id,
+        at: e.at,
+        key: e.order.client.key,
         icon: 'gift',
         tone: 'shop',
         title: t('ev.gift', { number: e.order.number }),
-        detail: t('ev.giftDetail', { client: e.client, cards: e.order.giftCards.map((g) => `${g.qty}× ${giftName(g, i18n)}`).join(', ') }),
-        amount: eur(e.order.total),
+        detail: `${t('ev.giftDetail', { client: e.client, cards: giftLine(e.order, i18n, money) })}${money && e.order.total !== undefined ? ` · ${eurExact(e.order.total)}` : ''}`,
       };
-    case 'booking':
-      return {
-        icon: 'calendar',
-        tone: e.appt.service.category,
-        title: t('ev.booking', { client: e.appt.client, service: text(e.appt.service.name) }),
-        detail: t('ev.bookingDetail', { time: e.appt.start, stylist: e.appt.stylist.name }),
-      };
-    case 'arrive':
-      return { icon: 'door', tone: 'wait', title: t('ev.arrive', { client: e.appt.client }), detail: t('ev.arriveDetail', { service: text(e.appt.service.name), time: e.appt.start }) };
-    case 'payment':
-      return {
-        icon: 'coin',
-        tone: e.appt.service.category,
-        title: t('ev.payment', { amount: eur(e.appt.price) }),
-        detail: t('ev.paymentDetail', { client: e.appt.client, service: text(e.appt.service.name) }),
-        amount: eur(e.appt.price),
-      };
-    case 'order':
-      return {
-        icon: 'bag',
-        tone: 'shop',
-        title: t('ev.order', { number: e.order.number }),
-        detail: t('ev.orderDetail', { client: e.order.customer, items: e.order.lines.map((l) => `${l.qty}× ${text(l.product.name)}`).join(', ') }),
-        amount: eur(e.order.total),
-      };
-    case 'refill':
-      return { icon: 'refresh', tone: 'nails', title: t('ev.refill', { client: e.client.name }), detail: t('ev.refillDetail', { date: dateShort(e.planned) }) };
-    case 'tag':
-      return { icon: 'instagram', tone: 'social', title: t('ev.tag', { client: e.client }), detail: t('ev.tagDetail') };
-    case 'review':
-      return { icon: 'star', tone: 'honey', title: t('ev.review'), detail: t('ev.reviewDetail', { client: e.client }) };
-    case 'member':
-      return { icon: 'crown', tone: 'lashes', title: t('ev.member'), detail: t('ev.memberDetail', { client: e.client }) };
-    case 'reminders':
-      return { icon: 'mail', tone: 'ink', title: t('ev.reminders', { n: e.n }), detail: t('ev.remindersDetail') };
   }
 }
 
-/** The day so far, newest on top: bookings, arrivals, payments, orders, tags and reviews as they happen. */
-export function Feed({ items }: { items: FeedEntry[] }) {
+/** One day of Huidly's feed. */
+function useFeedDay(day: string | null) {
+  return useResource<FeedDay>(day ? feedPath(day) : null, 30000);
+}
+
+/**
+ * What came in, newest on top, from Huidly's feed: bookings, cancellations, the waiting list, new app members, gift card
+ * orders, and who arrived, did not come or paid. Today first; earlier days on request. Clicking a line opens her file.
+ */
+export function Feed({ items, now }: { items: LiveEvent[]; now: Date }) {
   const i18n = useI18n();
-  const { t, clock } = i18n;
+  const { t, clock, dayMonth } = i18n;
   const { catalog } = useHuidly();
+  const money = seesMoney(useHuidlyTeam());
+  const [back, setBack] = useState(0);
+  const today = useFeedDay(keyOf(now));
+  const day1 = useFeedDay(back >= 1 ? keyOf(addDays(now, -1)) : null);
+  const day2 = useFeedDay(back >= 2 ? keyOf(addDays(now, -2)) : null);
+  const day3 = useFeedDay(back >= 3 ? keyOf(addDays(now, -3)) : null);
+  // An older Huidly has no feed: then the lines are worked out here from the day's data (the last week).
+  const local = today.status === 'error' && today.error?.status === 404;
+  const lines: Line[] = local
+    ? items.map((e) => fromLocal(e, i18n, catalog, money))
+    : [today, day1, day2, day3].flatMap((d) => (d.data?.events ?? []).map((e, i) => fromHuidly(e, i, i18n, catalog, money)));
+  lines.sort((a, b) => b.at.getTime() - a.at.getTime());
   return (
     <section className="panel feed-panel" aria-live="polite">
       <header className="feed-head">
@@ -96,27 +171,32 @@ export function Feed({ items }: { items: FeedEntry[] }) {
           <i className="pulse" /> {t('feed.title')}
         </h2>
       </header>
-      {items.length === 0 ? <p className="muted">{t('feed.empty')}</p> : null}
+      {!lines.length && (today.status === 'ready' || local) ? <p className="muted">{t(local ? 'feed.empty' : 'feed.emptyToday')}</p> : null}
       <ol className="feed">
-        {items.map((e) => {
-          const r = render(e, i18n, catalog);
-          return (
-            <li key={e.id} className={`tone-${r.tone} ${r.real ? 'is-real' : ''}`}>
-              <span className="feed-icon">
-                <Icon name={r.icon} size={17} />
-              </span>
-              <div>
+        {lines.map((r) => (
+          <li key={r.id} className={`tone-${r.tone}`}>
+            <span className="feed-icon">
+              <Icon name={r.icon} size={17} />
+            </span>
+            <div>
+              {r.key ? (
+                <button type="button" className="feed-open" onClick={() => openClient(r.key as string)}>
+                  <b>{r.title}</b>
+                </button>
+              ) : (
                 <b>{r.title}</b>
-                <span>
-                  {r.real ? <i className="real-badge">{t('feed.real')}</i> : null}
-                  {r.detail}
-                </span>
-              </div>
-              <time>{clock(e.at)}</time>
-            </li>
-          );
-        })}
+              )}
+              <span>{r.detail}</span>
+            </div>
+            <time>{sameDay(r.at, now) ? clock(r.at) : dayMonth(r.at)}</time>
+          </li>
+        ))}
       </ol>
+      {!local && back < 3 ? (
+        <button type="button" className="req-link feed-more" onClick={() => setBack((b) => b + 1)}>
+          {t('feed.earlier')}
+        </button>
+      ) : null}
     </section>
   );
 }

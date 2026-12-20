@@ -1,10 +1,9 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 
-import { HuidlyError, useHuidlyTeam } from '../huidly/client';
+import { HuidlyError } from '../huidly/client';
 import { moveWaiting, reloadHuidly, useHuidly, type Catalog, type FreedTime, type WaitAction, type WaitEntry, type WaitStatus } from '../huidly/data';
 import { dayDate, studioFace } from '../huidly/time';
 import { Accent, useI18n, type I18n, type MessageKey } from '../i18n';
-import { SignInForm } from './Connect';
 import { Icon } from './Icon';
 import { Head, useToast } from './ui';
 
@@ -23,12 +22,6 @@ const TONE: Record<WaitStatus, string> = { waiting: 'chip-new', offered: 'chip-t
 /** Times shown per day, and days shown, until the team asks for more. A time that came free always shows. */
 const TIMES = 8;
 const DAYS = 3;
-
-/**
- * A time tapped before signing in. Signing in loads the list again (with the full details), so the card is drawn anew;
- * it then opens straight on that time.
- */
-let pending: { id: string; date: string; time: string } | null = null;
 
 /** Her wish in words: "za 6 dec · ochtend of middag", "elke di en do · avond", "… · hele dag" for all three parts. */
 export function wishOf(w: WaitEntry, { t, dateShort, weekdayShort, orList, andList }: I18n): string {
@@ -51,7 +44,7 @@ const rank = (w: WaitEntry) => (w.status === 'waiting' ? (w.matches.length ? 0 :
  * De wachtlijst: clients who want a set day (a full one on the site or in the app) or every week the same moment, as
  * they signed up at Huidly. Each with the free times that fit her wish in the coming weeks; a time that came free
  * because someone cancelled is marked. The team taps a time and Huidly mails her that moment with a button to book it
- * (first come, first served), or takes her off the list. Looking needs no signing in; acting does, as with requests.
+ * (first come, first served), or takes her off the list.
  */
 export function Waitlist() {
   const { t } = useI18n();
@@ -110,8 +103,7 @@ function WaitCard({ w, catalog, onTouched }: { w: WaitEntry; catalog: Catalog | 
   const i18n = useI18n();
   const { t, say, dateShort, clock } = i18n;
   const toast = useToast();
-  const team = useHuidlyTeam();
-  const [mode, setMode] = useState<'view' | 'signin' | 'offer'>('view');
+  const [mode, setMode] = useState<'view' | 'offer'>('view');
   const [pick, setPick] = useState<{ date: string; time: string } | null>(null);
   const [message, setMessage] = useState('');
   const [more, setMore] = useState(false);
@@ -126,25 +118,13 @@ function WaitCard({ w, catalog, onTouched }: { w: WaitEntry; catalog: Catalog | 
   const offer = w.offer ? studioFace(w.offer.start) : null;
   const who = w.specialist ? catalog?.specialists.find((s) => s.id === w.specialist)?.name : null;
 
-  useEffect(() => {
-    if (!team || pending?.id !== w.id) return;
-    setPick({ date: pending.date, time: pending.time });
-    setMode('offer');
-    pending = null;
-  }, [team, w.id]);
-
   const offerAt = (date: string, time: string) => {
     setError(null);
     setPick({ date, time });
-    if (!team) pending = { id: w.id, date, time };
-    setMode(team ? 'offer' : 'signin');
+    setMode('offer');
   };
 
   const send = async (body: WaitAction) => {
-    if (!team) {
-      setMode('signin');
-      return;
-    }
     setBusy(true);
     setError(null);
     try {
@@ -187,10 +167,8 @@ function WaitCard({ w, catalog, onTouched }: { w: WaitEntry; catalog: Catalog | 
             <a href={`tel:${w.client.phone.replace(/[^\d+]/g, '')}`} dir="ltr">
               <Icon name="phone" size={14} /> {w.client.phone}
             </a>
-          ) : team ? (
-            <span className="req-none">{t('req.noPhone')}</span>
           ) : (
-            <span className="req-none">{t('req.contactAfterSignIn')}</span>
+            <span className="req-none">{t('req.noPhone')}</span>
           )}
         </div>
         <div className="req-what">
@@ -257,15 +235,7 @@ function WaitCard({ w, catalog, onTouched }: { w: WaitEntry; catalog: Catalog | 
         </div>
       ) : null}
 
-      {mode === 'signin' && !team ? (
-        <div className="signin-inline">
-          <p>{t('wait.signIn')}</p>
-          <SignInForm onDone={() => setMode(pick ? 'offer' : 'view')} />
-          <button className="btn btn-soft btn-sm" type="button" onClick={() => setMode('view')}>
-            {t('req.back')}
-          </button>
-        </div>
-      ) : mode === 'offer' && pick ? (
+      {mode === 'offer' && pick ? (
         <form
           className="req-form wait-offer"
           onSubmit={(event) => {

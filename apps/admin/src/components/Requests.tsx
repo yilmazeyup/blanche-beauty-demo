@@ -1,7 +1,7 @@
 import { placeOf } from '@blanche/shared';
 import { useMemo, useState } from 'react';
 
-import { HuidlyError, useHuidlyTeam } from '../huidly/client';
+import { HuidlyError, seesMoney, useHuidlyTeam } from '../huidly/client';
 import {
   answerRequest,
   bookedOnline,
@@ -22,9 +22,9 @@ import { dayDate, studioFace, studioIso } from '../huidly/time';
 import { Accent, useI18n, type MessageKey } from '../i18n';
 import { NoteChips } from './agenda/Extras';
 import { treatmentName } from './agenda/model';
-import { SignInForm } from './Connect';
 import { Icon } from './Icon';
 import { Head, useToast } from './ui';
+import { VisitChip } from './Visit';
 
 /** Keeps a Latin name or address in one piece inside Arabic text. */
 const isolate = (text: string) => `⁨${text}⁩`;
@@ -110,10 +110,9 @@ function RequestCard({ r, all, catalog, onAnswered }: { r: LiveRequest; all: Liv
   const i18n = useI18n();
   const { t, say, eurExact, clock, dateShort } = i18n;
   const toast = useToast();
-  const [mode, setMode] = useState<'view' | 'confirm' | 'cancel' | 'signin'>('view');
-  // Looking needs no signing in; answering does, so a request is never changed by someone who only has the link.
-  const team = useHuidlyTeam();
-  const act = (next: 'confirm' | 'cancel') => setMode(team ? next : 'signin');
+  const [mode, setMode] = useState<'view' | 'confirm' | 'cancel'>('view');
+  const money = seesMoney(useHuidlyTeam());
+  const act = (next: 'confirm' | 'cancel') => setMode(next);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<MessageKey | null>(null);
 
@@ -175,10 +174,8 @@ function RequestCard({ r, all, catalog, onAnswered }: { r: LiveRequest; all: Liv
             <a href={`tel:${r.client.phone.replace(/[^\d+]/g, '')}`} dir="ltr">
               <Icon name="phone" size={14} /> {r.client.phone}
             </a>
-          ) : team ? (
-            <span className="req-none">{t('req.noPhone')}</span>
           ) : (
-            <span className="req-none">{t('req.contactAfterSignIn')}</span>
+            <span className="req-none">{t('req.noPhone')}</span>
           )}
         </div>
         <div className="req-what">
@@ -193,15 +190,16 @@ function RequestCard({ r, all, catalog, onAnswered }: { r: LiveRequest; all: Liv
               {r.specialist && r.status === 'requested' ? ` · ${t('req.with', { name: specialist.name })}` : ''}
             </span>
           )}
-          {place || treatment ? (
+          {place || (treatment && money) ? (
             <span>
-              <Icon name="door" size={14} /> {[place, treatment ? t('req.from', { price: eurExact(treatment.priceFrom) }) : ''].filter(Boolean).join(' · ')}
+              <Icon name="door" size={14} /> {[place, treatment && money ? t('req.from', { price: eurExact(treatment.priceFrom) }) : ''].filter(Boolean).join(' · ')}
             </span>
           ) : null}
         </div>
       </div>
 
-      <NoteChips r={r} catalog={catalog} team={Boolean(team)} />
+      <NoteChips r={r} catalog={catalog} />
+      {r.visit && (r.visit.arrived || r.visit.noShow || r.visit.paid) ? <VisitChip r={r} /> : null}
 
       {r.message && r.status !== 'requested' ? (
         <p className="req-message">
@@ -209,19 +207,11 @@ function RequestCard({ r, all, catalog, onAnswered }: { r: LiveRequest; all: Liv
         </p>
       ) : null}
 
-      {mode === 'signin' && !team ? (
-        <div className="signin-inline">
-          <p>{t('req.signIn')}</p>
-          <SignInForm onDone={() => setMode('view')} />
-          <button className="btn btn-soft btn-sm" type="button" onClick={() => setMode('view')}>
-            {t('req.back')}
-          </button>
-        </div>
-      ) : mode === 'confirm' ? (
+      {mode === 'confirm' ? (
         <ConfirmForm r={r} all={all} catalog={catalog} busy={busy} onSend={send} onBack={() => setMode('view')} />
       ) : mode === 'cancel' ? (
         <CancelForm busy={busy} onSend={send} onBack={() => setMode('view')} />
-      ) : r.status === 'requested' || (r.status === 'confirmed' && upcoming) ? (
+      ) : r.status === 'requested' || (r.status === 'confirmed' && upcoming && !r.visit?.paid) ? (
         <div className="req-actions">
           {r.status === 'requested' ? (
             <button className="btn btn-primary btn-sm" onClick={() => act('confirm')}>

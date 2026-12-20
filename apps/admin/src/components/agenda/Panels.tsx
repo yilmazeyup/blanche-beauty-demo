@@ -1,17 +1,20 @@
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 
-import { HuidlyError, useHuidlyTeam } from '../../huidly/client';
+import { HuidlyError, seesMoney, useHuidlyTeam } from '../../huidly/client';
 import { answerRequest, bookedOnline, partSpan, useHuidly, type Answer, type LiveRequest } from '../../huidly/data';
 import { addAppointment, addBlock, Clash, removeAppointment, removeBlock, mailAppointment, type Block, type Conflict, type NewAppointment } from '../../huidly/schedule';
 import { dayDate } from '../../huidly/time';
 import { useI18n, type MessageKey } from '../../i18n';
-import { SignInForm } from '../Connect';
 import { Icon } from '../Icon';
+import { openClient } from '../Clients';
 import { CancelForm, ConfirmForm } from '../Requests';
 import { useToast } from '../ui';
+import { VisitChip, VisitPanel } from '../Visit';
 import { OverPage, type Undo } from './Dialogs';
 import { NoteChips } from './Extras';
 import { dateOf, END, ends, range, START, STEP, toClock, toMin, treatmentName, type CalEvent } from './model';
+import { CLIENTS, type ClientRow } from '../../huidly/clients';
+import { useResource } from '../../huidly/resource';
 
 type Specialist = { id: string; name: string; locationId: string; categories: string[] };
 /** A stretch of a lane: what a new appointment or block is placed on, and where something moves to. */
@@ -20,7 +23,7 @@ export type Selection = { date: string; col: string; start: number; end: number 
 const TIMES = Array.from({ length: (END - START) / STEP + 1 }, (_, i) => START + i * STEP);
 
 /** A panel on the side (a sheet from the bottom on a phone), over a light veil; Escape or a click beside it closes it. */
-function Drawer({ title, chip, onClose, children }: { title: ReactNode; chip?: ReactNode; onClose: () => void; children: ReactNode }) {
+export function Drawer({ title, chip, onClose, children }: { title: ReactNode; chip?: ReactNode; onClose: () => void; children: ReactNode }) {
   const { t } = useI18n();
   const close = useRef(onClose);
   close.current = onClose;
@@ -72,6 +75,8 @@ const ERRORS: Record<string, MessageKey> = {
   'not-found': 'req.err.gone',
   'date-invalid': 'req.err.date',
   'specialist-unknown': 'cal.err.cannot',
+  'client-unknown': 'req.err.gone',
+  paid: 'visit.err.paid',
 };
 const errorOf = (e: unknown): MessageKey => ERRORS[e instanceof HuidlyError ? e.code : ''] ?? 'hy.err.generic';
 
@@ -130,7 +135,7 @@ function ApptDetails({
   const i18n = useI18n();
   const { t, say, dayLong, dateShort, clock, eurExact } = i18n;
   const hy = useHuidly();
-  const team = useHuidlyTeam();
+  const money = seesMoney(useHuidlyTeam());
   const toast = useToast();
   // The latest copy from Huidly (it changes when it is moved or answered while the panel is open).
   const r = hy.requests.find((x) => x.id === ev.r.id) ?? ev.r;
@@ -191,12 +196,17 @@ function ApptDetails({
   return (
     <Drawer
       title={r.client.name || t('cal.client')}
-      chip={<span className={`chip ${r.status === 'requested' ? 'chip-new' : r.status === 'cancelled' ? 'chip-off' : 'chip-mint'}`}>{t(chip)}</span>}
+      chip={
+        <span className="cal-chips">
+          <span className={`chip ${r.status === 'requested' ? 'chip-new' : r.status === 'cancelled' ? 'chip-off' : 'chip-mint'}`}>{t(chip)}</span>
+          <VisitChip r={r} />
+        </span>
+      }
       onClose={onClose}
     >
       <p className="cal-what">
         <b>{name}</b>
-        {treatment ? <span>{t('req.from', { price: eurExact(treatment.priceFrom) })}</span> : null}
+        {treatment && money ? <span>{t('req.from', { price: eurExact(treatment.priceFrom) })}</span> : null}
       </p>
       {start !== null && end !== null ? (
         <p className="cal-when">
@@ -219,18 +229,23 @@ function ApptDetails({
             <Icon name="phone" size={14} /> {r.client.phone}
           </a>
         ) : null}
-        {!team ? <span className="req-none">{t('req.contactAfterSignIn')}</span> : null}
         <span className="req-none">{t(studio ? 'cal.placedByStudio' : r.channel === 'app' ? 'req.viaApp' : 'req.viaSite')}</span>
       </div>
 
-      <NoteChips r={r} catalog={hy.catalog} team={Boolean(team)} />
+      <NoteChips r={r} catalog={hy.catalog} />
       {r.message && r.status !== 'requested' ? (
         <p className="req-message">
           <em>{t('req.message')}</em> <span dir="auto">{r.message}</span>
         </p>
       ) : null}
+      {r.client.key ? (
+        <button type="button" className="req-link" onClick={() => openClient(r.client.key as string)}>
+          <Icon name="user" size={14} /> {t('clients.open')}
+        </button>
+      ) : null}
+      {r.status === 'confirmed' ? <VisitPanel r={r} /> : null}
 
-      {mode === 'move' && team ? (
+      {mode === 'move' ? (
         <MoveForm
           r={r}
           ev={ev}
@@ -241,11 +256,11 @@ function ApptDetails({
             onMove(r, to);
           }}
         />
-      ) : mode === 'confirm' && team ? (
+      ) : mode === 'confirm' ? (
         <ConfirmForm r={r} all={hy.requests} catalog={hy.catalog} busy={busy} onSend={send} onBack={() => setMode('view')} />
-      ) : mode === 'cancel' && team ? (
+      ) : mode === 'cancel' ? (
         <CancelForm busy={busy} onSend={send} onBack={() => setMode('view')} />
-      ) : r.status !== 'cancelled' && upcoming ? (
+      ) : r.status !== 'cancelled' && upcoming && !r.visit?.paid ? (
         <div className="req-actions">
           {r.status === 'requested' ? (
             <button className="btn btn-primary btn-sm" onClick={() => act('confirm')}>
@@ -265,7 +280,7 @@ function ApptDetails({
               <Icon name="close" size={15} /> {t('req.cancel')}
             </button>
           )}
-          {r.status === 'confirmed' && r.client.email && team ? (
+          {r.status === 'confirmed' && r.client.email ? (
             <button
               className="btn btn-soft btn-sm"
               disabled={busy}
@@ -451,6 +466,29 @@ function BlockDetails({
 
 // ── Placing something new ────────────────────────────────────────────────
 
+/**
+ * Clients Huidly already knows whose name, e-mail or phone matches what is typed: one tap fills her name, phone and
+ * e-mail, so a walk-in or phone booking lands on her own file (and, for a Club member, counts for her points).
+ */
+function KnownClients({ query, onPick }: { query: string; onPick: (c: ClientRow) => void }) {
+  const { t } = useI18n();
+  const list = useResource<{ clients: ClientRow[] }>(CLIENTS);
+  const q = query.trim().toLowerCase();
+  const hits = q.length < 2 ? [] : (list.data?.clients ?? []).filter((c) => `${c.name} ${c.email} ${c.phone}`.toLowerCase().includes(q)).slice(0, 5);
+  if (!hits.length || hits.some((c) => c.name.toLowerCase() === q)) return null;
+  return (
+    <div className="req-wide known-clients" role="listbox" aria-label={t('cal.known')}>
+      <span>{t('cal.known')}</span>
+      {hits.map((c) => (
+        <button key={c.key} type="button" role="option" aria-selected={false} onClick={() => onPick(c)}>
+          <b dir="auto">{c.name || c.email}</b>
+          <small dir="ltr">{[c.email, c.phone].filter(Boolean).join(' · ')}</small>
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export function CreatePanel({
   selection,
   specialists,
@@ -466,7 +504,6 @@ export function CreatePanel({
 }) {
   const { t, say, dayLong } = useI18n();
   const hy = useHuidly();
-  const team = useHuidlyTeam();
   const [tab, setTab] = useState<'appt' | 'block'>('appt');
   const s = specialists.find((x) => x.id === selection.col) ?? specialists[0];
   const treatments = useMemo(() => (hy.catalog?.treatments ?? []).filter((x) => !s || s.categories.includes(x.category)), [hy.catalog, s]);
@@ -475,6 +512,8 @@ export function CreatePanel({
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
+  /** The known client picked for this booking, while her name is left as it was. */
+  const [known, setKnown] = useState<{ key: string; name: string } | null>(null);
   const [channel, setChannel] = useState<'studio' | 'phone'>('studio');
   const [note, setNote] = useState('');
   const [kind, setKind] = useState<'pauze' | 'vrij' | 'afwezig'>('pauze');
@@ -507,6 +546,7 @@ export function CreatePanel({
           ...(phone.trim() ? { phone: phone.trim() } : {}),
           ...(email.trim() ? { email: email.trim() } : {}),
           ...(note.trim() ? { note: note.trim() } : {}),
+          ...(known && known.name === name.trim() ? { client: known.key } : {}),
           ...(force ? { force: true } : {}),
         };
         const made = await addAppointment(body);
@@ -540,12 +580,6 @@ export function CreatePanel({
       <p className="cal-when">
         <Icon name="calendar" size={15} /> {dayLong(dateOf(selection.date))}
       </p>
-      {!team ? (
-        <div className="signin-inline">
-          <p>{t('cal.signIn')}</p>
-          <SignInForm onDone={() => undefined} />
-        </div>
-      ) : null}
       <div className="req-seg cal-tabs" role="tablist">
         <button role="tab" aria-selected={tab === 'appt'} className={tab === 'appt' ? 'is-on' : ''} onClick={() => setTab('appt')}>
           {t('cal.newAppt')}
@@ -558,7 +592,7 @@ export function CreatePanel({
         className="req-form cal-create"
         onSubmit={(e) => {
           e.preventDefault();
-          if (team) void submit();
+          void submit();
         }}
       >
         <TimeSelect label={t('cal.from')} value={selection.start} onChange={(m) => onChange({ ...selection, start: m, end: Math.max(selection.end, m + STEP) })} max={END - STEP} />
@@ -579,6 +613,15 @@ export function CreatePanel({
               <span>{t('cal.name')}</span>
               <input required maxLength={60} value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" dir="auto" />
             </label>
+            <KnownClients
+              query={name}
+              onPick={(c) => {
+                setName(c.name);
+                setPhone(c.phone);
+                setEmail(c.email);
+                setKnown({ key: c.key, name: c.name });
+              }}
+            />
             <label>
               <span>{t('cal.phone')}</span>
               <input type="tel" maxLength={20} value={phone} onChange={(e) => setPhone(e.target.value)} dir="ltr" />
@@ -666,7 +709,7 @@ export function CreatePanel({
           </div>
         ) : null}
         <div className="req-actions req-wide">
-          <button className="btn btn-primary btn-sm" type="submit" disabled={!team || busy || (tab === 'appt' && (!chosen || !name.trim()))}>
+          <button className="btn btn-primary btn-sm" type="submit" disabled={busy || (tab === 'appt' && (!chosen || !name.trim()))}>
             <Icon name="plus" size={15} /> {tab === 'appt' ? t('cal.place', { time: toClock(selection.start) }) : t('cal.block')}
           </button>
           <button className="btn btn-soft btn-sm" type="button" onClick={onClose}>

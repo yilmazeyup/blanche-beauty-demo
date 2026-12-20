@@ -2,20 +2,31 @@ import { ADD_ONS, LENGTH_NL, LOOKS, POLISH, SHAPE_NL, type L10n, type Look, type
 import { useEffect, useSyncExternalStore } from 'react';
 
 import { currentTeam, jsonInit, onTeam, publicCall, teamCall } from './client';
+import { reloadResources } from './resource';
 import { minutesOf, studioFace, timeOf } from './time';
 
-// What Huidly holds for Blanche: the online appointments (booked at once since 3 Dec 2026; older ones were requests the
-// studio confirmed), the waiting list, the gift card orders and the catalogue. One copy for every part of the panel: the
-// appointments, the waiting list, the agenda, the 3D studio, the live feed, the week and the gift cards all read it. The
-// panel opens straight on the studio's page without signing in (user, 30 Nov 2026): then it reads `GET paneel`, where
-// every client has only her first name and a key that stays the same for her. Once the team has signed in with a code by
-// e-mail (./client.ts), it reads `beheer/requests`, `beheer/orders` and `beheer/waitlist` with the full details and can
-// act. Loaded at once, every 30 seconds while the panel is open and when the tab comes back; what the team does here
-// updates it at once.
+// What Huidly holds for Blanche: the appointments (booked online at once since 3 Dec 2026, older ones were requests the
+// studio confirmed, and those the studio places itself), the waiting list, the gift card orders, who joined the app and
+// the catalogue. One copy for every part of the panel: the appointments, the waiting list, the agenda, the 3D studio,
+// the live feed, the week and the gift cards all read it. Only once the team has signed in with a code by e-mail
+// (./client.ts): `beheer/requests`, `beheer/orders`, `beheer/waitlist` and `beheer/joined`, with the full details for
+// the team (amounts only for an admin or the front desk). Loaded at once, every 30 seconds while the panel is open and
+// when the tab comes back; what the team does here updates it at once.
 
 export type Part = 'morning' | 'afternoon' | 'evening';
-/** Without signing in only `name` (the first name) and `key`; signed in, the e-mail address and phone too. */
+/**
+ * A client as Huidly gives her to the team: her name, e-mail address and phone (empty when she gave none), and `key`:
+ * the same for all her appointments, orders and waiting (her client file is `clients/{key}`).
+ */
 export type Person = { name: string | null; key?: string | null; email?: string; phone?: string };
+
+/** How a visit was paid: cash, card at the terminal (pin), a gift card, something else; `mixed` for a split payment. */
+export type PayMethod = 'cash' | 'pin' | 'giftcard' | 'other';
+export type Payment = { method: PayMethod; amount: number; code?: string };
+/** Paid: for a team member without amounts only when and how, never how much. */
+export type Paid = { at: string; by: string; method: PayMethod | 'mixed'; amount?: number; payments?: Payment[]; note?: string };
+/** What happened with a confirmed appointment on the day (Huidly since go-live, 20 Dec 2026). */
+export type Visit = { arrived: { at: string; by: string } | null; noShow: { at: string; by: string } | null; paid: Paid | null };
 
 export type LiveRequest = {
   id: string;
@@ -52,6 +63,10 @@ export type LiveRequest = {
   length?: string | null;
   coffee?: string | null;
   photos?: number;
+  /** Arrived, not come, paid (a confirmed appointment); absent from an older Huidly. */
+  visit?: Visit;
+  /** When it was cancelled. */
+  cancelledAt?: string | null;
 };
 
 /** Where a booking came from: Blanche's website or app, or the studio itself (a walk-in or a phone call). */
@@ -91,19 +106,24 @@ export type FreedTime = { id: string; treatment: string; start: string; minutes:
 
 export type OrderStatus = 'new' | 'ready' | 'shipped' | 'done' | 'cancelled';
 
+/**
+ * A gift card order. For a team member who is not an admin or at the front desk, Huidly leaves the money out: no
+ * prices, totals or shipping, a gift card only as `{ qty, to }` (so those fields are optional here).
+ */
 export type LiveOrder = {
   id: string;
   number: string;
   status: OrderStatus;
   channel: 'site' | 'app';
-  items?: { product: string; name: L10n | null; qty: number; price: number; total: number }[];
-  giftCards: { id: string; name: L10n; qty: number; price: number; value: number; to?: string; message?: string }[];
-  /** Without signing in only the method. */
+  items?: { product: string; name: L10n | null; qty: number; price?: number; total?: number }[];
+  giftCards: { id?: string; name?: L10n; qty: number; price?: number; value?: number; to?: string; message?: string }[];
   delivery: { method: 'pickup' | 'post'; location?: string; address?: { name: string; street: string; postcode: string; city: string; country: string } };
-  subtotal: number;
-  shipping: number;
-  total: number;
-  payment?: { method: 'in-clinic' | 'payment-request'; status: 'open' | 'paid' };
+  subtotal?: number;
+  shipping?: number;
+  total?: number;
+  payment?: { method: 'in-clinic' | 'payment-request' | null; status: 'open' | 'paid' };
+  /** The gift card codes Huidly issued once the order was paid or collected (an admin or the front desk only). */
+  giftCodes?: { code: string; value: number; balance: number; expires: string | null; status: string; to?: string }[];
   track?: string | null;
   note?: string;
   createdAt: string;
@@ -115,7 +135,7 @@ type Hours = { open: string; close: string } | null;
 
 /** The part of `GET /catalog` this admin uses. */
 export type Catalog = {
-  locations: { id: string; city: string; hours: Record<string, Hours> }[];
+  locations: { id: string; city: string; address?: string; phone?: string; hours: Record<string, Hours> }[];
   treatments: {
     id: string;
     category: string;
@@ -138,19 +158,24 @@ export type Catalog = {
   cafe?: { menu?: { id: string; name: L10n | string; price?: number }[] };
 };
 
+/** Someone who joined Blanche's app (first name only), in the last 60 days. */
+export type Joined = { name: string; at: string };
+
 export type HuidlyState = {
   status: 'loading' | 'ready' | 'error';
   requests: LiveRequest[];
   orders: LiveOrder[];
   waitlist: WaitEntry[];
   freed: FreedTime[];
+  joined: Joined[];
   catalog: Catalog | null;
 };
 
 // ── One copy for the whole panel ──────────────────────────────────────────
 
 let catalog: Catalog | null = null;
-let state: HuidlyState = { status: 'loading', requests: [], orders: [], waitlist: [], freed: [], catalog: null };
+const EMPTY = { requests: [], orders: [], waitlist: [], freed: [], joined: [] };
+let state: HuidlyState = { status: 'loading', ...EMPTY, catalog: null };
 
 /** Two clients who took the same time at the same moment: the second never had the appointment, so it is not shown. */
 const shown = (requests: LiveRequest[]) => requests.filter((r) => r.cancelledBy !== 'clash');
@@ -168,21 +193,23 @@ const set = (next: HuidlyState) => {
 };
 
 function load(): Promise<void> {
+  // Nothing is read before signing in (and never inside another page: there nobody is signed in).
+  if (!currentTeam()) return Promise.resolve();
   if (loading && loading.version === version) return loading.run;
   const v = version;
   const run = (async () => {
     try {
-      const signedIn = currentTeam() !== null;
-      const [requests, orders, waiting] = signedIn
-        ? await Promise.all([
-            teamCall<{ requests: LiveRequest[] }>('/requests'),
-            teamCall<{ orders: LiveOrder[] }>('/orders'),
-            teamCall<Waiting>('/waitlist').catch(() => noWaiting),
-          ]).then(([r, o, w]) => [r.requests, o.orders, w] as const)
-        : await publicCall<{ requests: LiveRequest[]; orders: LiveOrder[] } & Waiting>('/paneel').then((p) => [p.requests, p.orders, p] as const);
+      const [requests, orders, waiting, joined] = await Promise.all([
+        teamCall<{ requests: LiveRequest[] }>('/requests').then((r) => r.requests),
+        teamCall<{ orders: LiveOrder[] }>('/orders').then((o) => o.orders),
+        teamCall<Waiting>('/waitlist').catch(() => noWaiting),
+        teamCall<{ joined: Joined[] }>('/joined')
+          .then((j) => j.joined)
+          .catch(() => [] as Joined[]),
+      ]);
       if (!catalog) catalog = await publicCall<Catalog>('/catalog').catch(() => null);
       if (v !== version) return;
-      set({ status: 'ready', requests: shown(requests), orders, waitlist: waiting.waitlist ?? [], freed: waiting.freed ?? [], catalog });
+      set({ status: 'ready', requests: shown(requests), orders, waitlist: waiting.waitlist ?? [], freed: waiting.freed ?? [], joined, catalog });
     } catch {
       // Keep showing what Huidly gave last; without it, say Huidly cannot be reached.
       if (v === version && state.status !== 'ready') set({ ...state, status: 'error' });
@@ -195,13 +222,18 @@ function load(): Promise<void> {
   return run;
 }
 
-let teamKey = currentTeam()?.email ?? '';
+/** Who the data was loaded for: someone else signing in, or a changed role, loads it anew (amounts differ per role). */
+const keyOfTeam = () => {
+  const team = currentTeam();
+  return team ? `${team.email}|${team.role}|${team.desk ? 'desk' : ''}` : '';
+};
+let teamKey = keyOfTeam();
 onTeam(() => {
-  const key = currentTeam()?.email ?? '';
+  const key = keyOfTeam();
   if (key === teamKey) return;
   teamKey = key;
   version += 1;
-  set({ status: 'loading', requests: [], orders: [], waitlist: [], freed: [], catalog });
+  set({ status: 'loading', ...EMPTY, catalog });
   if (users > 0) void load();
 });
 
@@ -234,7 +266,7 @@ const subscribe = (listener: () => void) => {
   };
 };
 
-/** Blanche's requests, gift card orders and catalogue from Huidly, with or without the team signed in. */
+/** Blanche's appointments, waiting list, gift card orders, new app members and catalogue from Huidly (signed in). */
 export function useHuidly(): HuidlyState {
   const snapshot = useSyncExternalStore(subscribe, () => state);
   useEffect(watch, []);
@@ -242,6 +274,13 @@ export function useHuidly(): HuidlyState {
 }
 
 export const reloadHuidly = () => void load();
+
+/** The catalogue read again (after the settings changed hours, minutes or prices), with the rest. */
+export function reloadCatalog() {
+  catalog = null;
+  version += 1;
+  void load();
+}
 
 /**
  * An appointment as Huidly answered it after a change made here (moved, made longer, placed by the studio): shown at
@@ -277,6 +316,24 @@ export async function answerRequest(id: string, body: Answer): Promise<LiveReque
   return request;
 }
 
+/** What the team marks on a visit: arrived, not come, paid (with the amount and how), or taking one of those back. */
+export type VisitAction =
+  | { action: 'arrived' }
+  | { action: 'no-show' }
+  | { action: 'paid'; amount: number; method: Exclude<PayMethod, 'giftcard'>; note?: string }
+  | { action: 'paid'; amount: number; method: 'giftcard'; code: string; note?: string }
+  | { action: 'paid'; payments: Payment[]; note?: string }
+  | { action: 'clear'; what: 'arrived' | 'no-show' | 'paid' };
+
+/** Marks a visit; the panel shows the new state at once everywhere (agenda, studio, client file, the day's money). */
+export async function markVisit(id: string, body: VisitAction): Promise<LiveRequest> {
+  const { request } = await teamCall<{ request: LiveRequest }>(`/appointments/${encodeURIComponent(id)}/visit`, jsonInit('POST', body));
+  applyRequest(request);
+  // The day's money, the feed, her file, her Club points and the gift card balances follow a visit's state.
+  for (const path of ['/revenue', '/feed', '/clients', '/club/', '/refill', '/giftcards']) reloadResources(path);
+  return request;
+}
+
 export type WaitAction = { action: 'offer'; date: string; time: string; message?: string } | { action: 'remove' } | { action: 'waiting' };
 
 /**
@@ -293,11 +350,19 @@ export async function moveWaiting(id: string, body: WaitAction): Promise<WaitEnt
   return next;
 }
 
-/** Moves a gift card order along (Huidly mails the client when it is ready, shipped or cancelled). */
-export async function moveOrder(id: string, status: OrderStatus): Promise<LiveOrder> {
-  const { order } = await teamCall<{ order: LiveOrder }>(`/orders/${encodeURIComponent(id)}`, jsonInit('POST', { status }));
+/**
+ * A change to a gift card order: its status (Huidly mails the client when it is ready, shipped or cancelled, with the
+ * studio's `message` when there is one), paid or not (an admin or the front desk only), the track & trace code.
+ */
+export type OrderChange = { status?: OrderStatus; paid?: boolean; track?: string; message?: string };
+
+/** Moves a gift card order along; the panel shows the new state at once. */
+export async function moveOrder(id: string, change: OrderChange): Promise<LiveOrder> {
+  const { order } = await teamCall<{ order: LiveOrder }>(`/orders/${encodeURIComponent(id)}`, jsonInit('POST', change));
   version += 1;
   set({ ...state, orders: state.orders.map((o) => (o.id === id ? order : o)) });
+  // Paid or collected issues the gift card codes; the money of the day and the feed count it.
+  for (const path of ['/giftcards', '/revenue', '/feed', '/clients']) reloadResources(path);
   return order;
 }
 

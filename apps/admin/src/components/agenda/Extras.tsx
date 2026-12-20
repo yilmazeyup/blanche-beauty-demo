@@ -1,7 +1,7 @@
 import { LENGTH_NAMES, SHAPE_NAMES, type L10n } from '@blanche/shared';
 import { useEffect, useState } from 'react';
 
-import { HuidlyError, teamBlob, teamCall } from '../../huidly/client';
+import { HuidlyError, seesMoney, teamBlob, teamCall, useHuidlyTeam } from '../../huidly/client';
 import { readNote, type Catalog, type LiveRequest } from '../../huidly/data';
 import { useI18n } from '../../i18n';
 import { photoUrl } from '../../photos';
@@ -27,8 +27,9 @@ const DESIGNS: Record<string, string> = {
 const shapeName = (id: string) => (SHAPE_NAMES as Record<string, L10n | undefined>)[id];
 const lengthName = (id: string) => (LENGTH_NAMES as Record<string, L10n | undefined>)[id];
 
-export function NoteChips({ r, catalog, team, photos = true }: { r: LiveRequest; catalog: Catalog | null; team: boolean; photos?: boolean }) {
+export function NoteChips({ r, catalog, photos = true }: { r: LiveRequest; catalog: Catalog | null; photos?: boolean }) {
   const { t, say, eurExact } = useI18n();
+  const money = seesMoney(useHuidlyTeam());
   const note = readNote(r.note, catalog);
   const treatment = catalog?.treatments.find((x) => x.id === r.treatment);
   const level = treatment?.level ?? 0;
@@ -55,7 +56,7 @@ export function NoteChips({ r, catalog, team, photos = true }: { r: LiveRequest;
         <span className="note-chip">
           <Icon name="wand" size={14} />
           <em>{t('req.extras')}</em>
-          {note.extras.map((x) => (x.known ? `${say(x.known.name, x.name)} (${x.known.from ? `${t('req.fromShort')} ` : ''}${eurExact(x.known.price)})` : x.name)).join(', ')}
+          {note.extras.map((x) => (x.known && money ? `${say(x.known.name, x.name)} (${x.known.from ? `${t('req.fromShort')} ` : ''}${eurExact(x.known.price)})` : x.known ? say(x.known.name, x.name) : x.name)).join(', ')}
         </span>
       ) : null}
       {note.colour ? (
@@ -100,11 +101,11 @@ export function NoteChips({ r, catalog, team, photos = true }: { r: LiveRequest;
           {t(note.moment === 'quiet' ? 'req.moment.quiet' : 'req.moment.chat')}
         </span>
       ) : null}
-      {photoCount && !(photos && team) ? (
+      {photoCount && !photos ? (
         <span className="note-chip">
           <Icon name="image" size={15} />
           <em>{t('cal.photos')}</em>
-          {t(team ? 'cal.photosCount' : 'cal.photosSignIn', { n: photoCount })}
+          {t('cal.photosCount', { n: photoCount })}
         </span>
       ) : null}
       {note.words ? (
@@ -112,7 +113,7 @@ export function NoteChips({ r, catalog, team, photos = true }: { r: LiveRequest;
           {note.words}
         </q>
       ) : null}
-      {photoCount && photos && team ? <BookingPhotos id={r.id} /> : null}
+      {photoCount && photos ? <BookingPhotos id={r.id} /> : null}
     </div>
   );
 }
