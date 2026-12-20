@@ -138,7 +138,8 @@ export function paidWeek(today: Date, now: Date, appts: Appt[], revenue: Revenue
       for (const k of ['count', 'amount', 'cash', 'pin', 'giftcard', 'other'] as const) methods[k] += money.visits[k] ?? 0;
       received += money.received ?? 0;
     }
-    days.push({ date, crafts, shop: money?.orders.amount ?? 0, booked });
+    // The gift cards and the Club passes paid that day, in one segment (the legend says so).
+    days.push({ date, crafts, shop: (money?.orders.amount ?? 0) + (money?.passes?.amount ?? 0), booked });
   }
   return { days, paid: true, methods: revenue ? methods : null, received: revenue ? Math.round(received * 100) / 100 : null, unpaid };
 }

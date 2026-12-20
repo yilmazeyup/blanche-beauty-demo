@@ -56,6 +56,7 @@ export const de: Messages = {
   'sales.lashes': 'Wimpern',
   'sales.brows': 'Brauen',
   'sales.shop': 'Gutscheine',
+  'sales.shopPaid': 'Gutscheine und Pässe',
 
   'shop.orders.one': '1 Bestellung',
   'shop.orders.other': '{n} Bestellungen',
@@ -383,7 +384,7 @@ export const de: Messages = {
   'kpi.paidSub': 'Besuche: {n} · eingenommen {received}',
   'kpi.paidSubUsual': 'Besuche: {n} · vs. einen üblichen {weekday}',
   'sales.titlePaid': 'Abgerechnet diese *Woche*',
-  'sales.subPaid': 'Was jeden Tag abgerechnet wurde, pro Bereich (alle Termine: online, spontan und telefonisch), dazu die bezahlten Gutscheine. Was noch kommt, ist schraffiert, zum Ab-Preis.',
+  'sales.subPaid': 'Was jeden Tag abgerechnet wurde, pro Bereich (alle Termine: online, spontan und telefonisch), dazu die bezahlten Gutscheine und Club-Pässe. Was noch kommt, ist schraffiert, zum Ab-Preis.',
   'sales.received': 'eingenommen {amount}',
   'sales.toCome': 'noch anstehend (Ab-Preise)',
   'sales.nothingPaid': 'Diese Woche wurde noch nichts abgerechnet.',

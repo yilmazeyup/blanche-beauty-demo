@@ -56,6 +56,7 @@ export const it: Messages = {
   'sales.lashes': 'Ciglia',
   'sales.brows': 'Sopracciglia',
   'sales.shop': 'Buoni regalo',
+  'sales.shopPaid': 'Buoni regalo e pacchetti',
 
   'shop.orders.one': '1 ordine',
   'shop.orders.other': '{n} ordini',
@@ -383,7 +384,7 @@ export const it: Messages = {
   'kpi.paidSub': 'visite: {n} · ricevuto {received}',
   'kpi.paidSubUsual': 'visite: {n} · vs. un {weekday} normale',
   'sales.titlePaid': 'Incassato questa *settimana*',
-  'sales.subPaid': 'Ciò che è stato incassato ogni giorno, per reparto (tutti gli appuntamenti: online, senza prenotazione e per telefono), più i buoni regalo pagati. Ciò che deve ancora arrivare è a righe, al prezzo «a partire da».',
+  'sales.subPaid': 'Ciò che è stato incassato ogni giorno, per reparto (tutti gli appuntamenti: online, senza prenotazione e per telefono), più i buoni regalo e i pacchetti Club pagati. Ciò che deve ancora arrivare è a righe, al prezzo «a partire da».',
   'sales.received': 'ricevuto {amount}',
   'sales.toCome': 'ancora da venire (prezzi «a partire da»)',
   'sales.nothingPaid': 'Questa settimana non è stato ancora incassato niente.',

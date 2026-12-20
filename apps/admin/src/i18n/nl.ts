@@ -56,6 +56,7 @@ export const nl = {
   'sales.lashes': 'Wimpers',
   'sales.brows': 'Brows',
   'sales.shop': 'Cadeaubonnen',
+  'sales.shopPaid': 'Cadeaubonnen en passen',
 
   'shop.orders.one': '1 bestelling',
   'shop.orders.other': '{n} bestellingen',
@@ -383,7 +384,7 @@ export const nl = {
   'kpi.paidSub': 'bezoeken: {n} · ontvangen {received}',
   'kpi.paidSubUsual': 'bezoeken: {n} · t.o.v. een gemiddelde {weekday}',
   'sales.titlePaid': 'Afgerekend deze *week*',
-  'sales.subPaid': 'Wat elke dag is afgerekend, per categorie (alle afspraken: online, inloop en telefonisch), plus de betaalde cadeaubonnen. Wat nog komt, is gearceerd tegen de vanaf-prijs.',
+  'sales.subPaid': 'Wat elke dag is afgerekend, per categorie (alle afspraken: online, inloop en telefonisch), plus de betaalde cadeaubonnen en Club-passen. Wat nog komt, is gearceerd tegen de vanaf-prijs.',
   'sales.received': 'ontvangen {amount}',
   'sales.toCome': 'nog te komen (vanaf-prijzen)',
   'sales.nothingPaid': 'Deze week is er nog niets afgerekend.',

@@ -173,7 +173,8 @@ export function Sales({ week, now }: { week: WeekBars; now: Date }) {
   const max = Math.max(...totals, 1);
   const done = week.days.reduce((s, d) => s + CRAFTS.reduce((x, c) => x + d.crafts[c], 0) + d.shop, 0);
   const booked = week.days.reduce((s, d) => s + d.booked, 0);
-  // The crafts in espresso, cacao and bordeaux, the gift cards in latte; what is still to come is drawn in fine lines.
+  // The crafts in espresso, cacao and bordeaux, the gift cards (and, paid, the Club passes) in latte; what is still to
+  // come is drawn in fine lines.
   const colour: Record<CategoryId | 'shop', string> = { nails: PALETTE.espresso, lashes: PALETTE.cacao, brows: PALETTE.bordeaux, shop: PALETTE.latte };
   return (
     <section id="sales" className="panel">
@@ -209,7 +210,7 @@ export function Sales({ week, now }: { week: WeekBars; now: Date }) {
       <div className="legend">
         {([...CRAFTS, 'shop'] as const).map((c) => (
           <span key={c}>
-            <i style={{ background: colour[c] }} /> {t(`sales.${c}`)}
+            <i style={{ background: colour[c] }} /> {t(c === 'shop' && week.paid ? 'sales.shopPaid' : `sales.${c}`)}
           </span>
         ))}
         <span>

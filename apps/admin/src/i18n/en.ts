@@ -56,6 +56,7 @@ export const en: Messages = {
   'sales.lashes': 'Lashes',
   'sales.brows': 'Brows',
   'sales.shop': 'Gift cards',
+  'sales.shopPaid': 'Gift cards and passes',
 
   'shop.orders.one': '1 order',
   'shop.orders.other': '{n} orders',
@@ -383,7 +384,7 @@ export const en: Messages = {
   'kpi.paidSub': 'visits: {n} · received {received}',
   'kpi.paidSubUsual': 'visits: {n} · vs. a usual {weekday}',
   'sales.titlePaid': 'Paid this *week*',
-  'sales.subPaid': 'What was paid each day, by craft (every appointment: online, walk-in and by phone), plus the gift cards paid. What is still to come is striped, at its from-price.',
+  'sales.subPaid': 'What was paid each day, by craft (every appointment: online, walk-in and by phone), plus the gift cards and Club passes paid. What is still to come is striped, at its from-price.',
   'sales.received': 'received {amount}',
   'sales.toCome': 'still to come (from-prices)',
   'sales.nothingPaid': 'Nothing has been paid this week yet.',

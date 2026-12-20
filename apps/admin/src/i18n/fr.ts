@@ -56,6 +56,7 @@ export const fr: Messages = {
   'sales.lashes': 'Cils',
   'sales.brows': 'Sourcils',
   'sales.shop': 'Cartes cadeaux',
+  'sales.shopPaid': 'Cartes cadeaux et forfaits',
 
   'shop.orders.one': '1 commande',
   'shop.orders.other': '{n} commandes',
@@ -383,7 +384,7 @@ export const fr: Messages = {
   'kpi.paidSub': 'visites : {n} · reçu {received}',
   'kpi.paidSubUsual': 'visites : {n} · vs. un {weekday} habituel',
   'sales.titlePaid': 'Encaissé cette *semaine*',
-  'sales.subPaid': 'Ce qui a été encaissé chaque jour, par métier (tous les rendez-vous : en ligne, sans rendez-vous et par téléphone), plus les cartes cadeaux payées. Ce qui reste à venir est hachuré, au prix « à partir de ».',
+  'sales.subPaid': 'Ce qui a été encaissé chaque jour, par métier (tous les rendez-vous : en ligne, sans rendez-vous et par téléphone), plus les cartes cadeaux et les forfaits Club payés. Ce qui reste à venir est hachuré, au prix « à partir de ».',
   'sales.received': 'reçu {amount}',
   'sales.toCome': 'à venir (prix « à partir de »)',
   'sales.nothingPaid': 'Rien n’a encore été encaissé cette semaine.',
