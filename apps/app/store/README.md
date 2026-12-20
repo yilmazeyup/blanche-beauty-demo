@@ -77,4 +77,4 @@ transit (HTTPS). Clients can delete their account in the app and on the web (abo
 
 - `listing-nl.md` and `description-nl.txt`: every Dutch store text with its limit and length
 - `screenshots.md`: which screens, which sizes, how
-- `graphics/play-icon-512.png` (Play icon, with alpha) and `graphics/feature-graphic-1024x500.png` (Play feature graphic)
+- `graphics/play-icon-512.png` (Play icon, with alpha) and `graphics/feature-graphic-1024x500.png` (Play feature graphic, 24-bit without alpha as Play asks)
