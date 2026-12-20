@@ -13,6 +13,7 @@ import { Pills } from '@/components/Pills';
 import { Footer, Screen } from '@/components/Screen';
 import { SignedInAs, SignIn } from '@/components/SignIn';
 import { Tag } from '@/components/Tag';
+import { TermsLink } from '@/components/TermsLink';
 import { Txt } from '@/components/Txt';
 import { locationBlanche, type BlancheKey } from '@/data';
 import { useI18n } from '@/i18n';
@@ -233,6 +234,7 @@ export default function GiftCardScreen() {
       <Txt variant="caption" color={ownProblem ? theme.c.error : theme.c.muted} align="center">
         {ownProblem ?? (method === 'post' ? t('gift.payRequest') : t('gift.payAtPickup'))}
       </Txt>
+      <TermsLink text={t('gift.withdraw')} />
     </Footer>
   );
 

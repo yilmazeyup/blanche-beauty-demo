@@ -8,7 +8,6 @@ export * from './catalog';
 export * from './care';
 export * from './team';
 export * from './studio';
-export * from './booking';
 export * from './club';
 export * from './cafe';
 export * from './nails';

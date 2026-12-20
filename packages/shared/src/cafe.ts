@@ -3,22 +3,18 @@ import type { L10n, Locale } from './locales';
 // Blanche Café: a coffee corner next to the studio with a name of its own (the user, 3 Dec 2026: "iki kahve farklı bir
 // brand"). Walk in without an appointment, also only for a coffee; ordering and paying at the café's own till, a system
 // apart from the studio's bookings. The menu, its prices and the café's own hours are Hawin's ("Blanche info", Drive,
-// 6 Dec 2026), with the same ids as Huidly's catalogue (catalog.cafe), so a client can have her drink ready when she
-// comes in for an appointment. The stamp card (every fifth coffee half price) is still our proposal ("voorstel"); the
-// stamps on the demo member's card are demo data. The website keeps the same menu in site/website/js/pages/cafe.js.
+// 6 Dec 2026), with the same ids as Huidly's catalogue (catalog.cafe), which the app lays over these at every start, so
+// a client can have her drink ready when she comes in for an appointment. A stamp card (every fifth coffee half price)
+// shows only once Huidly keeps the stamps; there are no example stamps. The website keeps the same menu in
+// site/website/js/pages/cafe.js.
 
 const t = (nl: string, en: string, ar: string, fr: string, de: string, it: string): L10n => ({ nl, en, ar, fr, de, it });
 const same = (text: string): L10n => ({ nl: text, en: text, ar: text, fr: text, de: text, it: text });
 
-/** The stamp card: a stamp per coffee, and the fifth at half price (a proposal). */
 export const CAFE = {
   name: 'Blanche Café',
-  /** Coffees on a full card; the last one is the one with the discount. */
+  /** Coffees on a full stamp card; the last one is the one with the discount (once Huidly keeps the stamps). */
   card: 5,
-  /** Off the fifth coffee: half. */
-  discount: 0.5,
-  /** Stamps on the demo member's card. */
-  demoStamps: 3,
   /** An extra espresso shot in any coffee, on top of the price. */
   extraShot: 1,
 };
@@ -81,36 +77,41 @@ export const CAFE_TEXT = {
     'Kaffee neben Blanche. Komm ohne Termin vorbei: vor deiner Behandlung, danach oder einfach auf einen Kaffee.',
     'Caffè accanto a Blanche. Entra senza appuntamento: prima del trattamento, dopo, o solo per un caffè.',
   ),
-  proposal: t('Voorstel', 'Proposal', 'مقترح', 'Proposition', 'Vorschlag', 'Proposta'),
-  /** The same word inside a sentence, between brackets. */
-  proposalInline: t('voorstel', 'proposal', 'مقترح', 'proposition', 'Vorschlag', 'proposta'),
-  demo: t('Demo', 'Demo', 'تجريبي', 'Démo', 'Demo', 'Demo'),
   cardTitle: t('Je stempelkaart', 'Your stamp card', 'بطاقة الأختام', 'Ta carte de fidélité', 'Deine Stempelkarte', 'La tua tessera'),
-  /** {n}: coffees still to go. */
+  /** {n}: stamps still to go; {pct}: the discount on the coffee after them (Huidly's club.settings cafe). */
   cardToGo: t(
-    'Nog {n} tot je vijfde koffie: die is voor de helft.',
-    '{n} more to your fifth coffee: that one is half price.',
-    'تبقّى {n} حتى قهوتك الخامسة، وهي بنصف السعر.',
-    'Encore {n} avant ton cinquième café : il est à moitié prix.',
-    'Noch {n} bis zu deinem fünften Kaffee: Der kostet die Hälfte.',
-    'Ancora {n} al quinto caffè: quello è a metà prezzo.',
+    'Nog {n} stempels, dan is je volgende koffie {pct}% goedkoper.',
+    '{n} more stamps, then your next coffee is {pct}% off.',
+    'تبقّى {n} أختام، ثم تحصلين على قهوتك التالية بخصم {pct}%.',
+    'Encore {n} tampons, et ton prochain café est à −{pct} %.',
+    'Noch {n} Stempel, dann ist dein nächster Kaffee {pct} % günstiger.',
+    'Ancora {n} timbri, poi il prossimo caffè è scontato del {pct}%.',
   ),
+  /** {pct}: the discount on the coffee that is ready. */
+  cardReady: t(
+    'Je volgende koffie is {pct}% goedkoper: zeg het even aan de bar.',
+    'Your next coffee is {pct}% off: just say so at the bar.',
+    'قهوتك التالية بخصم {pct}%: أخبري البار بذلك.',
+    'Ton prochain café est à −{pct} % : dis-le simplement au bar.',
+    'Dein nächster Kaffee ist {pct} % günstiger: Sag es einfach an der Bar.',
+    'Il prossimo caffè è scontato del {pct}%: dillo pure al bancone.',
+  ),
+  /** {need}: stamps for a coffee at a lower price; {pct}: how much lower. */
   cardRule: t(
-    'Bij elke koffie een stempel. Elke vijfde koffie de helft eraf.',
-    'A stamp with every coffee. Every fifth coffee half price.',
-    'ختم مع كل قهوة. كل خامس قهوة بنصف السعر.',
-    'Un tampon à chaque café. Chaque cinquième café à moitié prix.',
-    'Zu jedem Kaffee ein Stempel. Jeder fünfte Kaffee zum halben Preis.',
-    'Un timbro a ogni caffè. Ogni quinto caffè a metà prezzo.',
+    'Bij elke koffie een stempel. Na {need} stempels is je volgende koffie {pct}% goedkoper.',
+    'A stamp with every coffee. After {need} stamps your next coffee is {pct}% off.',
+    'ختم مع كل قهوة. بعد {need} أختام تحصلين على قهوتك التالية بخصم {pct}%.',
+    'Un tampon à chaque café. Après {need} tampons, ton prochain café est à −{pct} %.',
+    'Zu jedem Kaffee ein Stempel. Nach {need} Stempeln ist dein nächster Kaffee {pct} % günstiger.',
+    'Un timbro a ogni caffè. Dopo {need} timbri il prossimo caffè è scontato del {pct}%.',
   ),
-  codeTitle: t('Laat dit zien aan de bar', 'Show this at the bar', 'أظهري هذا عند البار', 'Montre ceci au bar', 'Zeig das an der Bar', 'Mostralo al bancone'),
-  codeText: t(
-    'Bij het afrekenen scannen we je code en zetten we je stempel.',
-    'When you pay, we scan your code and add your stamp.',
-    'عند الدفع نمسح رمزك ونضيف ختمك.',
-    'Au moment de payer, on scanne ton code et on ajoute ton tampon.',
-    'Beim Bezahlen scannen wir deinen Code und setzen deinen Stempel.',
-    'Quando paghi, scansioniamo il codice e aggiungiamo il timbro.',
+  cardHow: t(
+    'Aan de bar zoeken we je op met je naam of je kaartnummer.',
+    'At the bar we look you up by your name or card number.',
+    'عند البار نبحث عنكِ باسمك أو برقم بطاقتك.',
+    'Au bar, on te retrouve avec ton nom ou ton numéro de carte.',
+    'An der Bar finden wir dich über deinen Namen oder deine Kartennummer.',
+    'Al bancone ti troviamo con il tuo nome o il numero della tessera.',
   ),
   menu: t('De kaart', 'The menu', 'القائمة', 'La carte', 'Die Karte', 'Il menù'),
   menuSub: t(
@@ -156,14 +157,6 @@ export const CAFE_TEXT = {
       ),
     ],
   ] as [L10n, L10n][],
-  note: t(
-    'De kaart, de prijzen en de openingstijden zijn die van Blanche Café. De stempelkaart is een voorstel en de stempels op deze kaart zijn een demo.',
-    'The menu, the prices and the opening hours are Blanche Café’s own. The stamp card is a proposal and the stamps on this card are a demo.',
-    'القائمة والأسعار وساعات العمل خاصة بـ Blanche Café. بطاقة الأختام مقترح، والأختام على هذه البطاقة تجريبية.',
-    'La carte, les prix et les horaires sont ceux de Blanche Café. La carte de fidélité est une proposition et les tampons de cette carte sont une démo.',
-    'Karte, Preise und Öffnungszeiten sind die von Blanche Café. Die Stempelkarte ist ein Vorschlag, die Stempel auf dieser Karte sind eine Demo.',
-    'Menù, prezzi e orari sono quelli di Blanche Café. La tessera timbri è una proposta e i timbri di questa tessera sono una demo.',
-  ),
   /** With a booking: a drink ready when she comes in (paid in the café, nothing online). */
   atBooking: t('Koffie klaar als je binnenkomt?', 'Coffee ready when you come in?', 'قهوة جاهزة عند وصولك؟', 'Un café prêt à ton arrivée ?', 'Kaffee fertig, wenn du kommst?', 'Un caffè pronto quando arrivi?'),
   atBookingSub: t(
@@ -178,12 +171,12 @@ export const CAFE_TEXT = {
   /** The card on the home and Club tabs. */
   teaserTitle: t('Koffie naast de studio', 'Coffee next to the studio', 'قهوة بجوار الاستوديو', 'Du café à côté du studio', 'Kaffee neben dem Studio', 'Caffè accanto allo studio'),
   teaserText: t(
-    'Ook zonder afspraak, elke dag vanaf 08:00. Elke vijfde koffie de helft eraf.',
-    'No appointment needed, every day from 08:00. Every fifth coffee half price.',
-    'دون موعد، كل يوم من الساعة 08:00. كل خامس قهوة بنصف السعر.',
-    'Sans rendez-vous, tous les jours dès 8 h. Le cinquième café à moitié prix.',
-    'Ohne Termin, jeden Tag ab 8 Uhr. Jeder fünfte Kaffee zum halben Preis.',
-    'Senza appuntamento, ogni giorno dalle 8. Ogni quinto caffè a metà prezzo.',
+    'Ook zonder afspraak, elke dag vanaf 08:00. Voor je behandeling, erna, of gewoon voor een koffie.',
+    'No appointment needed, every day from 08:00. Before your treatment, after it, or just for a coffee.',
+    'دون موعد، كل يوم من الساعة 08:00. قبل جلستك أو بعدها، أو لمجرد فنجان قهوة.',
+    'Sans rendez-vous, tous les jours dès 8 h. Avant ton soin, après, ou juste pour un café.',
+    'Ohne Termin, jeden Tag ab 8 Uhr. Vor deiner Behandlung, danach oder einfach auf einen Kaffee.',
+    'Senza appuntamento, ogni giorno dalle 8. Prima del trattamento, dopo, o solo per un caffè.',
   ),
   teaserCta: t('Naar Blanche Café', 'To Blanche Café', 'إلى Blanche Café', 'Vers Blanche Café', 'Zu Blanche Café', 'Vai a Blanche Café'),
   hours: t('Openingstijden', 'Opening hours', 'ساعات العمل', 'Horaires', 'Öffnungszeiten', 'Orari'),
@@ -196,6 +189,3 @@ export function cafePrice(amount: number, locale: Locale): string {
   if (locale === 'en') return `€${value}`;
   return `${value} €`;
 }
-
-/** The member's code at the bar: a fixed demo code from her first name. */
-export const cafeCode = (firstName: string) => `CAFÉ · ${(firstName || 'Blanche').toUpperCase().slice(0, 10)} · 0312`;

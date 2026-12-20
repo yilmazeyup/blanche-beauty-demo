@@ -2,7 +2,6 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { IconButton } from '@/components/Button';
 import { GiftCard } from '@/components/GiftCard';
 import { Icon } from '@/components/Icon';
 import { FadeIn, Tap } from '@/components/Motion';
@@ -17,7 +16,6 @@ import { useLayout } from '@/layout';
 import { earlier, serviceOf } from '@/requests';
 import { useGiftCards, whoGives } from '@/state/huidly';
 import { useMine } from '@/state/remote';
-import { useStudio } from '@/studio';
 import { useTheme } from '@/theme';
 
 type Filter = 'all' | ShopCategoryId;
@@ -31,12 +29,9 @@ export default function ShopScreen() {
   const theme = useTheme();
   const { t, text } = useI18n();
   const { wide, inner } = useLayout();
-  const studio = useStudio();
   const mine = useMine();
   const cards = useGiftCards();
   const [filter, setFilter] = useState<Filter>('all');
-  // The cart only holds Club passes now (a demo); the bag shows only when something is in it.
-  const inCart = studio.cart.reduce((n, l) => n + l.qty, 0);
   const columns = wide ? 4 : 2;
   const width = (inner(1120) - 14 * (columns - 1)) / columns;
   const products = PRODUCTS.filter((p) => p.kind === 'product' && (filter === 'all' || p.category === filter));
@@ -47,16 +42,13 @@ export default function ShopScreen() {
 
   return (
     <Screen tabs width="page" gap={26}>
-      <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
-        <View style={{ flex: 1, gap: 8 }}>
-          <Txt variant="display" style={wide ? { fontSize: 60, lineHeight: 66 } : undefined}>
-            {t('shop.titleReal')}
-          </Txt>
-          <Txt variant="body" color={theme.c.inkSoft}>
-            {t('shop.introReal')}
-          </Txt>
-        </View>
-        {wide || !inCart ? null : <IconButton icon="bag" label={t('shop.cart')} tone="line" badge={inCart} onPress={() => router.push('/winkelmand')} />}
+      <View style={{ gap: 8 }}>
+        <Txt variant="display" style={wide ? { fontSize: 60, lineHeight: 66 } : undefined}>
+          {t('shop.titleReal')}
+        </Txt>
+        <Txt variant="body" color={theme.c.inkSoft}>
+          {t('shop.introReal')}
+        </Txt>
       </View>
 
       {tip && lastService ? (

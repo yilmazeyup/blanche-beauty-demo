@@ -1,0 +1,80 @@
+# Blanche in the App Store and on Google Play
+
+The member app (`apps/app`, Expo SDK 58) as it goes to the stores under Anka Enterprises' developer accounts. The web
+build at https://myblanche.nl/app/ is the same app.
+
+## Set in the app
+
+| | |
+| --- | --- |
+| Name | Blanche |
+| iOS bundle id / Android package | `nl.myblanche.app` |
+| Version | 1.0.0 — iOS `buildNumber` 1, Android `versionCode` 1 (raise both in `app.json` for every upload) |
+| Expo slug / URL scheme | `blanche` / `myblanche://` |
+| Icon | `assets/icon.png` (the script B on #FFFDF8, no transparency) |
+| Android adaptive icon | `assets/adaptive-icon.png` (the B inside the safe zone) on #FFFDF8, also as the monochrome icon |
+| Splash | `assets/splash-icon.png` (the Blanche wordmark) on #FFFDF8 |
+| Encryption | `ios.config.usesNonExemptEncryption: false` (HTTPS only): no export compliance questions per upload |
+| Android permissions | INTERNET, ACCESS_NETWORK_STATE, VIBRATE (haptics). Removed: storage, microphone, overlay, biometrics |
+| iOS permissions | none (no camera or photo library in the phone app; "Live op je hand" opens the website in the browser) |
+| Sign-in on the phone | expo-secure-store (Keychain / Keystore) once installed, see "Still needed"; until then in memory only |
+| Privacy statement | https://myblanche.nl/privacy/ (linked in Instellingen and under every sign-in) |
+| Account deletion | in the app: Profiel or Instellingen › "Account verwijderen"; on the web: https://myblanche.nl/account/ (sign in, then "Account verwijderen") |
+
+`plugins/withReleaseSigning.js` signs the Android release build with the upload key in `play/signing/` (git-ignored).
+`ios/` and `android/` are generated (`npx expo prebuild`) and git-ignored: change native things in `app.json` or a
+plugin, never in those folders.
+
+## Still needed (each needs the owner's OK or an account; nothing of it was done)
+
+1. **expo-secure-store** for the sign-in on phones: `cd apps/app && npx expo install expo-secure-store` (a download
+   from npm). Nothing else changes: `src/api.ts` picks it up by itself and keeps the sign-in, the language and the
+   moodboard there. `expo install` also adds its config plugin to `app.json`; keep it.
+2. **Android upload key**: `play/make-upload-key.sh` makes `play/signing/upload-key.jks` and `upload.properties` with a
+   random password that is never printed. Back both files up (the owner's password manager).
+3. **Android build**: `play/build-aab.sh`. JDK 17 is already on this Mac (the one Gradle provisioned:
+   `~/.gradle/jdks/eclipse_adoptium-17-aarch64-os_x.2/jdk-17.0.15+6`, the script uses it); the Android SDK is in
+   `~/Library/Android/sdk`; Node 22 in `~/.nvm`. Gradle's first run downloads Gradle 9.4 and the Android/React Native
+   libraries (about 1–2 GB): that download needs the OK. Result: `android/app/build/outputs/bundle/release/app-release.aab`.
+4. **iOS build**: needs an Apple signing identity for Anka Enterprises (none on this Mac: `security find-identity`
+   shows 0) and the team in Xcode › Settings › Accounts, or an Expo account for EAS Build (none). With those:
+   `npx expo prebuild --platform ios`, then open `ios/Blanche.xcworkspace`, set the team, Product › Archive, upload.
+   `pod install` (CocoaPods is installed) downloads the pods: also needs the OK. A simulator build for screenshots
+   needs no Apple account, only the pods.
+5. **Store records**: the app in App Store Connect (bundle id `nl.myblanche.app`) and in Play Console, by the
+   coordinator through the owner's Chrome.
+6. **App Review login**: done by the coordinator on 20 Dec 2026 (`HUIDLY_CUSTOMER_REVIEW_LOGIN` on the live Lambda;
+   the address and the code are kept by the coordinator, never in this repository). Put them in App Store Connect ›
+   App Review and Play Console › App access. What that account books never blocks a time in the studio's agenda,
+   sends no mail and stays out of every team list.
+
+## Review notes (paste in App Store Connect and Play Console)
+
+> Blanche is the booking app of a nail, lash and brow studio in Nijmegen (NL). Sign in on the "Profiel" tab with the
+> e-mail address below; the app asks for a 6-digit code: use the code below (no e-mail is sent for this account).
+> Bookings and orders of this account are marked as review data: they do not block real clients' times. Payments
+> happen in the studio; the app sells nothing and has no in-app purchases (gift cards and passes are ordered in the
+> app and paid in the studio).
+> E-mail: (the review login's address) · Code: (the review login's code)
+
+## App Privacy (App Store) and Data safety (Google Play)
+
+Collected, linked to the client's account, used only for the app's functions (booking, her account, gift cards, Club),
+not for tracking or ads, not sold or shared with third parties (Huidly runs on Amazon Web Services in Frankfurt and
+mails through Amazon SES, as processors):
+
+- Contact info: name, e-mail address, phone number (optional)
+- Identifiers: user id (her account at Huidly)
+- Purchases: gift card and pass orders (paid in the studio, no payment data in the app)
+- User content: notes she writes with a booking; the looks she saves (moodboard) once she is signed in
+- Other: appointments and waiting-list wishes, Club points
+
+Not collected by the phone app: location, photos (the web build can send booking photos; the phone app has no photo
+picker), health data, contacts, browsing history, diagnostics or crash data (no analytics SDK). Data is encrypted in
+transit (HTTPS). Clients can delete their account in the app and on the web (above).
+
+## Text and pictures
+
+- `listing-nl.md` and `description-nl.txt`: every Dutch store text with its limit and length
+- `screenshots.md`: which screens, which sizes, how
+- `graphics/play-icon-512.png` (Play icon, with alpha) and `graphics/feature-graphic-1024x500.png` (Play feature graphic)

@@ -1,6 +1,5 @@
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
-import { useWindowDimensions, View } from 'react-native';
+import { Share, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button, IconButton } from '@/components/Button';
@@ -26,6 +25,7 @@ import {
   placesFor,
   PRODUCTS,
   serviceById,
+  SITE,
   STEPS,
   type ArtLevel,
   type Service,
@@ -65,6 +65,12 @@ function Detail({ service }: { service: Service }) {
   const products = PRODUCTS.filter((p) => p.after?.includes(service.category)).slice(0, 3);
   const hero = wide ? 460 : Math.round(Math.min(Math.max(height * 0.56, 400), 520));
 
+  /** The treatment's page on Blanche's website, to send to a friend. */
+  const share = () => {
+    const url = `${SITE.treatment}?id=${encodeURIComponent(service.id)}`;
+    Share.share({ message: t('service.shareText', { name: text(service.name), url }) }).catch(() => {});
+  };
+
   const book = (location?: string, specialist?: string, serviceId: string = service.id) =>
     router.push({
       pathname: '/afspraak/[serviceId]',
@@ -97,8 +103,8 @@ function Detail({ service }: { service: Service }) {
       overlay={
         wide ? null : (
           <View style={{ position: 'absolute', top: insets.top + 8, start: 16, end: 16, flexDirection: 'row', justifyContent: 'space-between' }}>
-            <IconButton icon="back" label={t('common.back')} onPress={() => router.back()} />
-            <IconButton icon="share" label={t('common.share')} />
+            <IconButton icon="back" label={t('common.back')} onPress={() => (router.canGoBack() ? router.back() : router.replace('/boeken'))} />
+            <IconButton icon="share" label={t('common.share')} onPress={share} />
           </View>
         )
       }
@@ -165,7 +171,7 @@ function Detail({ service }: { service: Service }) {
 
       {team.length ? (
         <View style={{ paddingHorizontal: 20 }}>
-          <Section title={t('service.team')} sub={t('service.teamSubReal')}>
+          <Section title={t('service.team')} sub={t('service.teamSub')}>
             <View style={{ borderTopWidth: 1, borderTopColor: theme.c.ink }}>
               {team.map((s) => (
                 <Tap key={`${s.id}-${s.place.id}`} onPress={() => book(s.place.id, s.id)} accessibilityLabel={`${s.name} · ${s.place.city}`}>

@@ -3,7 +3,7 @@ import { View } from 'react-native';
 
 import { LENGTH_NAMES, polishById, serviceById, SHAPE_NAMES, stylistById, type Look } from '@/data';
 import { useI18n } from '@/i18n';
-import { useDemo } from '@/state/demo';
+import { usePrefs } from '@/state/prefs';
 import { useTheme } from '@/theme';
 
 import { NailShapeMark } from './Chips';
@@ -20,7 +20,7 @@ import { Txt } from './Txt';
 export function LookCard({ look, width = 176 }: { look: Look; width?: number }) {
   const theme = useTheme();
   const { t, text } = useI18n();
-  const { saved, toggleSaved } = useDemo();
+  const { saved, toggleSaved } = usePrefs();
   const shade = polishById(look.shade);
   const on = saved.includes(look.id);
   const book = () =>

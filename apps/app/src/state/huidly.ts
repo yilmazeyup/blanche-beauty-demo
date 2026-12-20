@@ -1,11 +1,27 @@
-import { ADD_ONS, CATEGORIES, LOCALES, LOCATIONS_BLANCHE, SERVICES, STUDIO, STYLISTS, type AddOnId, type BookingOption, type L10n, type StudioLocationId } from '@blanche/shared';
+import {
+  ADD_ONS,
+  CAFE,
+  CAFE_DRINKS,
+  CAFE_HOURS,
+  CATEGORIES,
+  LOCALES,
+  LOCATIONS_BLANCHE,
+  SERVICES,
+  STUDIO,
+  STYLISTS,
+  type AddOnId,
+  type BookingOption,
+  type L10n,
+  type StudioLocationId,
+} from '@blanche/shared';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { AppState } from 'react-native';
 
 import { api, type Catalog, type DayPart, type GiftCardOffer, type GiftRange, type Specialist } from '../api';
 
 // Huidly is where Blanche's menu lives: the treatments with their prices, durations and names, the nail art extras, the
-// studio's place with its address and opening hours, who works there, and the delivery fee. The app ships with its own
+// studio's place with its address and opening hours, who works there, the delivery fee, until when a client may cancel,
+// and Blanche Café's hours and drinks. The app ships with its own
 // copy (packages/shared, the data Huidly's catalogue was made from) so it has something to start from; at every start,
 // while the splash screen still shows, it asks Huidly (GET catalog, no sign-in needed) and writes the answer onto that
 // same copy by id, which is what every screen reads. Ids Huidly does not know are left alone, and Huidly's ids the app
@@ -131,6 +147,31 @@ export function applyCatalog(c: Catalog) {
     if (finite(a.minutes) && a.minutes > 0) own.minutes = a.minutes;
     own.name = texts(own.name, a.name);
     own.from = a.from ? true : undefined;
+  }
+
+  // Cancelling (Kliniek › Online boeken): Huidly refuses a confirmed appointment inside these hours, so the app says so.
+  const cancel = c.booking?.cancel;
+  if (cancel) {
+    if (typeof cancel.allowed === 'boolean') STUDIO.cancelAllowed = cancel.allowed;
+    if (finite(cancel.hoursBefore) && cancel.hoursBefore >= 0) STUDIO.cancelHours = cancel.hoursBefore;
+  }
+
+  // Blanche Café: its own hours, and the drinks' names and prices (the extra espresso shot is `extra`).
+  for (let day = 0; day < 7; day++) {
+    const h = c.cafe?.hours?.[String(day)];
+    if (h === undefined) continue;
+    if (h === null) delete CAFE_HOURS[day];
+    else CAFE_HOURS[day] = { open: hour(h.open), close: hour(h.close) };
+  }
+  for (const d of c.cafe?.menu ?? []) {
+    if (d.extra) {
+      if (finite(d.price)) CAFE.extraShot = d.price;
+      continue;
+    }
+    const own = CAFE_DRINKS.find((x) => x.id === d.id);
+    if (!own) continue;
+    if (finite(d.price)) own.price = d.price;
+    own.name = texts(own.name, d.name);
   }
 
   if (Array.isArray(c.specialists)) huidly.specialists = c.specialists.filter((s) => s && typeof s.name === 'string');

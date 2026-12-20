@@ -17,8 +17,11 @@ import { SiteHeader } from '@/components/SiteHeader';
 import { ToastProvider } from '@/components/Toast';
 import { useLayout } from '@/layout';
 import { AccountProvider } from '@/state/account';
-import { DemoProvider, useDemo } from '@/state/demo';
+import { loadDeviceStorage } from '@/api';
+import { keepClubProgram } from '@/state/club';
 import { keepFromHuidly, loadFromHuidly } from '@/state/huidly';
+import { useMoodboardSync } from '@/state/moodsync';
+import { PrefsProvider, usePrefs } from '@/state/prefs';
 import { useTheme } from '@/theme';
 
 SplashScreen.preventAutoHideAsync();
@@ -46,13 +49,21 @@ export default function RootLayout() {
   // Blanche's menu, prices and opening hours come from Huidly, asked for while the splash still shows (at most 4 s;
   // after that the app starts from its own copy and the answer is laid over it when it comes).
   const [menu, setMenu] = useState(framed);
+  // The phone app reads the sign-in, the language and the moodboard it kept from secure storage first (api.ts).
+  const [kept, setKept] = useState(Platform.OS === 'web');
   useEffect(() => {
     if (framed) return;
     loadFromHuidly().finally(() => setMenu(true));
     keepFromHuidly();
+    // Blanche Club's rules: whether Huidly runs it decides whether the app shows a Club at all (state/club.ts).
+    keepClubProgram();
   }, [framed]);
+  useEffect(() => {
+    if (!kept) void loadDeviceStorage().finally(() => setKept(true));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
-  const ready = (loaded || error) && menu;
+  const ready = (loaded || error) && menu && kept;
   useEffect(() => {
     if (ready) SplashScreen.hideAsync();
   }, [ready]);
@@ -62,20 +73,20 @@ export default function RootLayout() {
   if (framed) {
     return (
       <SafeAreaProvider>
-        <DemoProvider>
+        <PrefsProvider>
           <DeviceFrame />
-        </DemoProvider>
+        </PrefsProvider>
       </SafeAreaProvider>
     );
   }
 
   return (
     <SafeAreaProvider>
-      <DemoProvider>
+      <PrefsProvider>
         <AccountProvider>
           <Shell />
         </AccountProvider>
-      </DemoProvider>
+      </PrefsProvider>
     </SafeAreaProvider>
   );
 }
@@ -84,17 +95,22 @@ export default function RootLayout() {
 function Shell() {
   const theme = useTheme();
   const direction = theme.rtl ? 'rtl' : 'ltr';
-  const { setLocale } = useDemo();
+  const { locale, setLocale } = usePrefs();
   const { wide } = useLayout();
   useFramedPath();
+  useMoodboardSync();
   // The opening animation plays once, each time the app starts; on the web ?intro=0 skips it (for screenshots and links).
   const [intro, setIntro] = useState(() => !(Platform.OS === 'web' && new URLSearchParams(globalThis.location?.search ?? '').get('intro') === '0'));
-  // A link such as blanchebeauty://?lang=ar opens the demo straight in that language.
+  // A link such as myblanche://?lang=en (or ?lang=en on the web) opens the app straight in that language.
   const url = Linking.useURL();
   useEffect(() => {
     const lang = url ? Linking.parse(url).queryParams?.lang : undefined;
     if (typeof lang === 'string' && (LOCALES as readonly string[]).includes(lang)) setLocale(lang as Locale);
   }, [url, setLocale]);
+  // The page says which language it is in, for screen readers and translation tools (the export starts with "nl").
+  useEffect(() => {
+    if (Platform.OS === 'web' && typeof document !== 'undefined') document.documentElement.lang = locale;
+  }, [locale]);
   return (
     <LocaleProvider direction={direction}>
       <View style={{ flex: 1, direction, backgroundColor: theme.c.paper }}>

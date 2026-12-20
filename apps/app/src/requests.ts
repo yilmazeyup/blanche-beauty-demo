@@ -1,16 +1,14 @@
 import {
-  formatEuro,
   isServiceId,
   nailNote,
+  REPLACED,
   serviceById,
   type CafeItem,
-  type Deal,
   type NailArt,
   type Look,
   type NailLength,
   type NailShape,
   type PolishShade,
-  type Reward,
   type Service,
   type ServiceId,
 } from '@blanche/shared';
@@ -20,15 +18,11 @@ import { isoDay, type RemoteAppointment } from './api';
 // Appointments as Huidly keeps them, read with the app's own menu (photos, colours, texts): which treatment, what is
 // still ahead, what can be cancelled, when a BIAB is due again, and the note the studio reads with a request.
 
-/** The treatment in the app's menu for Huidly's id. */
-export const serviceOf = (id: string): Service | undefined => (isServiceId(id) ? serviceById(id) : undefined);
+/** The treatment in the app's menu for Huidly's id (an id of the old menu gives what took its place). */
+export const serviceOf = (id: string): Service | undefined => (isServiceId(id) || id in REPLACED ? serviceById(id) : undefined);
 
-/**
- * The treatment Huidly books for a service on the app's menu. The brows-and-lashes combination is a deal of the app,
- * not a treatment in Huidly: it is asked for as a brow lamination, and the deal in the note tells the studio the rest.
- */
+/** The treatment Huidly books for a service on the app's menu: the same id (old links already map to today's menu). */
 export function huidlyTreatment(service: Service): ServiceId {
-  if (service.id === 'brow-lash-combo') return 'brow-lamination';
   return service.id;
 }
 
@@ -73,8 +67,8 @@ export type Moment = 'quiet' | 'chat' | '';
 
 /**
  * What the studio reads with a booking, in Dutch, the studio's language, whatever the app's language:
- * "Nail art: … · Kleur: … · Lengte: … · Vorm: … · Look: … · Deal: … · Moment: … · Koffie: … · <own note>", at most
- * 500 characters. Only what the treatment asks is passed in. A deal or a Club reward goes in here too.
+ * "Nail art: … · Kleur: … · Lengte: … · Vorm: … · Look: … · Moment: … · Koffie: … · <own note>", at most 500
+ * characters. Only what the treatment asks is passed in.
  */
 export function noteFor(p: {
   service: Service;
@@ -85,8 +79,6 @@ export function noteFor(p: {
   length?: NailLength | null;
   shape?: NailShape | null;
   look?: Look | null;
-  deal?: Deal | null;
-  reward?: Reward | null;
   moment: Moment;
   /** A drink from Blanche Café, ready when she comes in. */
   coffee?: CafeItem | null;
@@ -97,11 +89,6 @@ export function noteFor(p: {
   if (p.shade) lines.push(`Kleur: ${p.shade.name}`);
   lines.push(...nailNote(p.length, p.shape));
   if (p.look) lines.push(`Look: ${p.look.name}`);
-  if (p.deal) {
-    const asked = huidlyTreatment(p.service) !== p.service.id ? ` (${p.service.name.nl})` : '';
-    lines.push(`Deal: ${p.deal.title.nl}, ${formatEuro(p.deal.price, 'nl')}${asked}`);
-  }
-  if (p.reward) lines.push(`Beloning: ${p.reward.name.nl}`);
   if (p.moment) lines.push(p.moment === 'quiet' ? 'Moment: liever rustig' : 'Moment: zin in een praatje');
   if (p.coffee) lines.push(`Koffie: ${p.coffee.name.nl}, klaar bij binnenkomst`);
   const own = p.own.trim();

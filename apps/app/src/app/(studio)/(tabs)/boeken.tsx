@@ -7,10 +7,11 @@ import { Icon } from '@/components/Icon';
 import { FadeIn } from '@/components/Motion';
 import { Photo } from '@/components/Photo';
 import { Pills } from '@/components/Pills';
-import { Screen } from '@/components/Screen';
+import { PlanCard } from '@/components/PlanCard';
+import { Screen, Section } from '@/components/Screen';
 import { ServiceRow } from '@/components/ServiceRow';
 import { Txt } from '@/components/Txt';
-import { CATEGORIES, servicesIn, STUDIO, type CategoryId } from '@/data';
+import { CATEGORIES, PLANS, PLANS_TEXT, servicesIn, STUDIO, type CategoryId } from '@/data';
 import { useI18n } from '@/i18n';
 import { useLayout } from '@/layout';
 import { useTheme } from '@/theme';
@@ -19,7 +20,8 @@ type Filter = 'all' | CategoryId;
 
 /**
  * The menu, as the website's: every treatment of the three crafts with its time and price, in rows between hairlines,
- * grouped by craft and filtered by craft. Each row opens the treatment; its bordeaux-lined button books it.
+ * grouped by craft and filtered by craft. Each row opens the treatment; its bordeaux-lined button books it. Under the
+ * menu, Blanche's subscriptions (a lower price per visit; signing up in the studio).
  */
 export default function MenuScreen() {
   const theme = useTheme();
@@ -87,6 +89,7 @@ export default function MenuScreen() {
           </FadeIn>
         );
       })}
+      <Plans filter={filter} />
       <View style={{ borderRadius: theme.r, padding: 20, gap: 12, backgroundColor: theme.c.sand }}>
         <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
           <Icon name="camera" size={22} />
@@ -107,5 +110,31 @@ export default function MenuScreen() {
         />
       </View>
     </Screen>
+  );
+}
+
+/** Blanche's subscriptions, single and combined; with a craft chosen, only those that hold it. */
+function Plans({ filter }: { filter: Filter }) {
+  const { text } = useI18n();
+  const { wide } = useLayout();
+  const shown = PLANS.filter((plan) => filter === 'all' || plan.crafts.includes(filter));
+  if (!shown.length) return null;
+  return (
+    <Section title={text(PLANS_TEXT.title)} sub={text(PLANS_TEXT.sub)}>
+      <View style={{ gap: wide ? 14 : 12 }}>
+        {(['single', 'combi'] as const).map((kind) => {
+          const plans = shown.filter((plan) => plan.kind === kind);
+          return plans.length ? (
+            <View key={kind} style={wide ? { flexDirection: 'row', gap: 14, alignItems: 'stretch' } : { gap: 12 }}>
+              {plans.map((plan) => (
+                <View key={plan.id} style={{ flex: wide ? 1 : undefined }}>
+                  <PlanCard plan={plan} />
+                </View>
+              ))}
+            </View>
+          ) : null;
+        })}
+      </View>
+    </Section>
   );
 }

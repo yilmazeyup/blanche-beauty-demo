@@ -18,9 +18,6 @@ export default function StudioLayout() {
       <Stack.Screen name="inspiratie" options={{ presentation: 'modal' }} />
       <Stack.Screen name="contact" />
       <Stack.Screen name="product/[id]" />
-      <Stack.Screen name="winkelmand" />
-      <Stack.Screen name="afrekenen" />
-      <Stack.Screen name="bestelling/[id]" options={{ gestureEnabled: false, animation: 'fade' }} />
       <Stack.Screen name="cadeaukaart" />
       <Stack.Screen name="cafe" />
     </Stack>

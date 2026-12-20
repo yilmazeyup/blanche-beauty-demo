@@ -2,8 +2,9 @@ import type { L10n } from './locales';
 import type { CategoryId } from './catalog';
 import type { BlanchePhoto } from './photos';
 
-// The studio shop: aftercare for nails, lashes and brows, and gift cards. The studio's booking system has gift cards set
-// up (€ 10 to € 150); the aftercare products, prices and shipping are demo values.
+// Aftercare for nails, lashes and brows, and gift cards. Blanche sells no products online: the app shows aftercare only
+// as advice, by name and what it goes with, never with a price or a cart (the prices below are not shown anywhere).
+// Gift cards are ordered through Huidly, which has the amounts (€ 25 to € 100, or an own amount of € 10 to € 150).
 
 export type ShopCategoryId = 'nails' | 'lashes' | 'brows' | 'gift';
 
@@ -20,8 +21,6 @@ export type BlancheProduct = {
   bestseller?: boolean;
   soldOut?: boolean;
 };
-
-export const SHOP = { shippingFee: 3.95, freeShippingFrom: 35, deliveryDays: 2 };
 
 const t = (nl: string, en: string, ar: string, fr: string, de: string, it: string): L10n => ({ nl, en, ar, fr, de, it });
 const gift = (amount: number): L10n =>

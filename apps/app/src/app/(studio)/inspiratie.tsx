@@ -14,17 +14,17 @@ import { Txt } from '@/components/Txt';
 import { LENGTH_NAMES, LOOKS, polishById, serviceById, SHAPE_NAMES, stylistById, type Look } from '@/data';
 import { useI18n } from '@/i18n';
 import { useLayout } from '@/layout';
-import { useDemo } from '@/state/demo';
+import { usePrefs } from '@/state/prefs';
 import { useTheme } from '@/theme';
 
-/** Swipe through finished sets: right to keep it on your moodboard, left to skip. The stylist sees what you saved. */
+/** Swipe through finished sets: right to keep it on your moodboard (on this phone, in Profiel), left to skip. */
 export default function InspoScreen() {
   const theme = useTheme();
   const { t, text } = useI18n();
   const top = useModalTop();
   const { width } = useWindowDimensions();
   const { wide } = useLayout();
-  const { saved, toggleSaved } = useDemo();
+  const { saved, toggleSaved } = usePrefs();
   const [index, setIndex] = useState(0);
   const deck = LOOKS;
   const cardWidth = Math.min(width - 40, wide ? 400 : 380);

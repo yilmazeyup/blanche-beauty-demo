@@ -29,6 +29,7 @@ export function useMine() {
     me,
     appointments: mine.appointments,
     orders: mine.orders,
+    giftCodes: mine.giftCodes,
     error: mine.error,
     /** True until the first answer for this client. */
     loading: !!owner && mine.appointments === null && !mine.error,

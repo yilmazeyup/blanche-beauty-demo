@@ -3,7 +3,7 @@ import { View } from 'react-native';
 
 import { useI18n } from '@/i18n';
 import { PAGE_WIDTH } from '@/layout';
-import { useDemo } from '@/state/demo';
+import { useClubLive } from '@/state/club';
 import { useTheme } from '@/theme';
 
 import { Button, IconButton } from './Button';
@@ -14,7 +14,7 @@ import { Wordmark } from './Wordmark';
 const LINKS = [
   { path: '/', key: 'tab.home' },
   { path: '/boeken', key: 'tab.book' },
-  { path: '/club', key: 'tab.club' },
+  { path: '/club', key: 'tab.club', club: true },
   { path: '/shop', key: 'tab.shop' },
   { path: '/mijn', key: 'tab.me' },
 ] as const;
@@ -24,8 +24,8 @@ export function SiteHeader() {
   const theme = useTheme();
   const { t } = useI18n();
   const path = usePathname();
-  const { cart } = useDemo();
-  const inCart = cart.reduce((n, l) => n + l.qty, 0);
+  // The Club's link shows only once Huidly runs Blanche's Club (state/club.ts).
+  const live = useClubLive();
   return (
     <View style={{ backgroundColor: theme.c.paper, borderBottomWidth: 1, borderBottomColor: theme.c.line, zIndex: 10 }}>
       <View
@@ -44,7 +44,7 @@ export function SiteHeader() {
           <Wordmark size={34} />
         </Tap>
         <View style={{ flex: 1, flexDirection: 'row', justifyContent: 'center', gap: 28 }}>
-          {LINKS.map((link) => {
+          {LINKS.filter((link) => live || !('club' in link)).map((link) => {
             const on = link.path === '/' ? path === '/' : path.startsWith(link.path);
             return (
               <Tap
@@ -63,8 +63,6 @@ export function SiteHeader() {
           })}
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          {/* The cart only holds Club passes (a demo), so the bag shows only when something is in it. */}
-          {inCart ? <IconButton icon="bag" label={t('shop.cart')} tone="line" badge={inCart} onPress={() => router.push('/winkelmand')} /> : null}
           <IconButton icon="globe" label={t('settings.title')} tone="line" onPress={() => router.push('/instellingen')} />
           <Button label={t('cta.bookNow')} size="md" onPress={() => router.navigate('/boeken')} />
         </View>

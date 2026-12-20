@@ -4,21 +4,21 @@ import { Linking, Share, View } from 'react-native';
 
 import { dayOf, PART_KEY, studioDay, studioTime, type DayPart, type RemoteAppointment } from '@/api';
 import { Button } from '@/components/Button';
+import { ClubChoiceLine } from '@/components/ClubChoiceLine';
 import { Icon, type IconName } from '@/components/Icon';
 import { FadeIn, Tap } from '@/components/Motion';
 import { Photo } from '@/components/Photo';
-import { QrCode } from '@/components/QrCode';
 import { Screen } from '@/components/Screen';
 import { SignIn } from '@/components/SignIn';
 import { Tag } from '@/components/Tag';
 import { Txt } from '@/components/Txt';
-import { isServiceId, placeOf, serviceById, STUDIO, type Service } from '@/data';
+import { isServiceId, placeOf, serviceById, SITE, STUDIO, type Service } from '@/data';
 import { useI18n } from '@/i18n';
 import { huidlyTreatment, serviceOf } from '@/requests';
-import { firstName, friendCode, useAccount } from '@/state/account';
+import { firstName } from '@/state/account';
+import { useClub } from '@/state/club';
 import { whoGives } from '@/state/huidly';
 import { useMine } from '@/state/remote';
-import { pointsFor } from '@/studio';
 import { useTheme } from '@/theme';
 
 /**
@@ -39,17 +39,10 @@ type Params = {
   instant?: string;
 };
 
-/** The same id always draws the same check-in pattern. */
-const seedOf = (id: string) => {
-  let h = 7;
-  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) % 9973;
-  return 3 + (h % 23);
-};
-
 /**
  * After a request, and whenever the client opens one: while the studio has not answered, that the request was sent and
- * that the exact time comes by e-mail; once Huidly says it is confirmed, the ticket with the exact time and the QR code
- * to check in with; a cancelled one says so. It asks Huidly again when it comes into view and every 45 seconds while a
+ * that the exact time comes by e-mail; once Huidly says it is confirmed, the ticket with the day and the exact time; a
+ * cancelled one says so. It asks Huidly again when it comes into view and every 45 seconds while a
  * request is open.
  */
 export default function ConfirmationScreen() {
@@ -180,6 +173,26 @@ function StudioMessage({ message }: { message?: string | null }) {
   );
 }
 
+/** The day and the time on a small sand tile, as a calendar page: "do", "24", "dec" and "14:30". */
+function DateTile({ day, time }: { day: Date; time: string | null }) {
+  const theme = useTheme();
+  const { weekday, locale } = useI18n();
+  const month = new Intl.DateTimeFormat(locale === 'ar' ? 'ar-u-nu-latn' : locale, { month: 'short' }).format(day);
+  return (
+    <View style={{ width: 84, minHeight: 84, borderRadius: theme.r, backgroundColor: theme.c.sand, alignItems: 'center', justifyContent: 'center', paddingVertical: 8 }}>
+      <Txt variant="caption" color={theme.c.muted}>
+        {weekday(day)}
+      </Txt>
+      <Txt variant="title" style={{ fontSize: 30, lineHeight: 34, fontVariant: ['tabular-nums', 'lining-nums'] }}>
+        {String(day.getDate())}
+      </Txt>
+      <Txt variant="caption" color={theme.c.muted}>
+        {time ? `${month} · ${time}` : month}
+      </Txt>
+    </View>
+  );
+}
+
 const priceOf = (service: Service | undefined, params: Params) => {
   const asked = Number(params.price);
   return Number.isFinite(asked) && asked > 0 ? asked : (service?.price ?? 0);
@@ -275,10 +288,9 @@ function Requested({ appointment: a, service, params }: { appointment: RemoteApp
   );
 }
 
-/** Confirmed: the ticket with the exact time, who does it and the QR code to check in with. */
+/** Confirmed: the ticket with the day and the exact time, who does it, and until when she can cancel it herself. */
 function Confirmed({ appointment: a, service, params, name }: { appointment: RemoteAppointment; service: Service | undefined; params: Params; name: string }) {
   const theme = useTheme();
-  const { me } = useAccount();
   const { t, text, huidlyText, euro, dayLong } = useI18n();
   const who = useWho(a, service);
   const place = placeOf(a.location);
@@ -305,11 +317,11 @@ function Confirmed({ appointment: a, service, params, name }: { appointment: Rem
           title={service ? text(service.name) : huidlyText(a.treatmentName, a.treatment)}
           foot={
             <>
-              <QrCode seed={seedOf(a.id)} cell={4} />
+              <DateTile day={day} time={a.start ? studioTime(a.start) : null} />
               <View style={{ flex: 1, gap: 4 }}>
                 <Txt variant="bodyStrong">{t('confirm.checkin')}</Txt>
                 <Txt variant="small" color={theme.c.muted}>
-                  {t('confirm.checkinBody')}
+                  {STUDIO.cancelAllowed ? t('confirm.checkinBody', { hours: STUDIO.cancelHours }) : t('confirm.checkinStudio')}
                 </Txt>
                 {price ? (
                   <Txt variant="smallStrong">{t('confirm.payFrom', { amount: euro(price) })}</Txt>
@@ -355,16 +367,10 @@ function Confirmed({ appointment: a, service, params, name }: { appointment: Rem
         <StudioMessage message={a.message} />
       </FadeIn>
 
-      {price ? (
-        <FadeIn delay={420}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: theme.r, backgroundColor: theme.c.ink }}>
-            <Icon name="crown" size={22} color={theme.c.onInk} />
-            <Txt variant="small" color={theme.c.onInk} style={{ flex: 1 }}>
-              {t('confirm.points', { n: pointsFor(price) })}
-            </Txt>
-          </View>
-        </FadeIn>
-      ) : null}
+      <FadeIn delay={400} style={{ gap: 10 }}>
+        <ClubChoiceLine appointment={a.id} />
+        <ClubEarn />
+      </FadeIn>
 
       <FadeIn delay={520}>
         <Actions
@@ -376,7 +382,7 @@ function Confirmed({ appointment: a, service, params, name }: { appointment: Rem
               label: t('confirm.share'),
               onPress: () =>
                 Share.share({
-                  message: t('confirm.shareText', { service: service ? text(service.name) : huidlyText(a.treatmentName, a.treatment), code: friendCode(me) }),
+                  message: t('confirm.shareText', { service: service ? text(service.name) : huidlyText(a.treatmentName, a.treatment), url: SITE.booking }),
                 }).catch(() => {}),
             },
             { icon: 'instagram', label: 'Instagram', onPress: () => Linking.openURL(`https://www.instagram.com/${STUDIO.instagram}/`).catch(() => {}) },
@@ -388,6 +394,22 @@ function Confirmed({ appointment: a, service, params, name }: { appointment: Rem
         <Button label={t('confirm.home')} kind="outline" onPress={() => router.dismissTo('/')} />
       </FadeIn>
     </Screen>
+  );
+}
+
+/** Blanche Club (once Huidly runs it): what a paid visit earns. Points come for what she pays, so no number is promised. */
+function ClubEarn() {
+  const theme = useTheme();
+  const { t } = useI18n();
+  const club = useClub();
+  if (!club.live || !club.program) return null;
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: theme.r, backgroundColor: theme.c.ink }}>
+      <Icon name="crown" size={22} color={theme.c.onInk} />
+      <Txt variant="small" color={theme.c.onInk} style={{ flex: 1 }}>
+        {t('confirm.earn', { n: club.program.pointsPerEuro })}
+      </Txt>
+    </View>
   );
 }
 

@@ -1,5 +1,6 @@
+import { SITE } from '@blanche/shared';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Linking, View } from 'react-native';
 
 import { api, API_IS_LOCAL, asApiError, token, type ApiError, type Me } from '@/api';
 import { useI18n } from '@/i18n';
@@ -115,6 +116,7 @@ export function SignIn({ intro, onDone }: { intro?: string; onDone?: (me: Me) =>
           </Txt>
           <Notice error={error} />
           <Button label={t('account.sendCode')} kind="ink" disabled={busy} onPress={sendCode} />
+          <PrivacyLink />
         </>
       ) : null}
 
@@ -178,6 +180,23 @@ export function SignIn({ intro, onDone }: { intro?: string; onDone?: (me: Me) =>
         </>
       ) : null}
     </View>
+  );
+}
+
+/** "Hoe we met je gegevens omgaan": the website's privacy statement, where an account is made. */
+export function PrivacyLink() {
+  const theme = useTheme();
+  const { t } = useI18n();
+  return (
+    <Tap
+      onPress={() => Linking.openURL(SITE.privacy).catch(() => {})}
+      accessibilityRole="link"
+      style={{ alignSelf: 'center', minHeight: 44, justifyContent: 'center', paddingHorizontal: 10 }}
+    >
+      <Txt variant="small" color={theme.c.inkSoft} style={{ textDecorationLine: 'underline' }}>
+        {t('account.privacyLink')}
+      </Txt>
+    </Tap>
   );
 }
 

@@ -11,10 +11,10 @@ import { Footer, Screen, useModalTop } from '@/components/Screen';
 import { Tag } from '@/components/Tag';
 import { TryOnHand } from '@/components/TryOn';
 import { Txt } from '@/components/Txt';
-import { POLISH, POLISH_FAMILIES, polishById, type PolishShade } from '@/data';
+import { POLISH, POLISH_FAMILIES, polishById, SITE, type PolishShade } from '@/data';
 import { useI18n } from '@/i18n';
 import { useLayout } from '@/layout';
-import { useDemo } from '@/state/demo';
+import { usePrefs } from '@/state/prefs';
 import { useTheme } from '@/theme';
 
 type Family = 'all' | PolishShade['family'];
@@ -31,9 +31,9 @@ export default function ShadeStudio() {
   const { t } = useI18n();
   const { wide } = useLayout();
   const top = useModalTop();
-  const demo = useDemo();
+  const prefs = usePrefs();
   const [family, setFamily] = useState<Family>('all');
-  const [shade, setShade] = useState<PolishShade>(() => (demo.shade ? polishById(demo.shade) : polishById('truered')));
+  const [shade, setShade] = useState<PolishShade>(() => (prefs.shade ? polishById(prefs.shade) : polishById('truered')));
   const previous = useRef<PolishShade | null>(null);
   const shown = POLISH.filter((p) => family === 'all' || p.family === family);
 
@@ -41,7 +41,7 @@ export default function ShadeStudio() {
     if (p.id === shade.id) return;
     previous.current = shade;
     setShade(p);
-    demo.setShade(p.id);
+    prefs.setShade(p.id);
     Haptics.selectionAsync().catch(() => {});
   };
 
@@ -52,13 +52,18 @@ export default function ShadeStudio() {
   };
 
   /**
-   * "Live op je hand" lives on the website (/website/kleurstudio/live/, the same address as this app on the web). The
-   * camera and MediaPipe run there in the browser, and ?terug=app leads back here. On a phone app it opens in the browser.
+   * "Live op je hand" lives on the website (myblanche.nl/kleurstudio/live/, the same address as this app on the web;
+   * /website/kleurstudio/live/ on the demo copy). The camera and MediaPipe run there in the browser, and ?terug=app
+   * leads back here. The phone app opens it in the browser, without the way back (that would open the web app).
    */
   const openLive = () => {
-    const path = `/website/kleurstudio/live/?kleur=${encodeURIComponent(shade.id)}&terug=app`;
-    if (Platform.OS === 'web') window.location.assign(path);
-    else Linking.openURL(`https://blanche.savastana.com${path}`).catch(() => {});
+    const kleur = `?kleur=${encodeURIComponent(shade.id)}`;
+    if (Platform.OS !== 'web') {
+      Linking.openURL(`${SITE.tryOnLive}${kleur}`).catch(() => {});
+      return;
+    }
+    const folder = window.location.hostname === 'myblanche.nl' ? '/kleurstudio/live/' : '/website/kleurstudio/live/';
+    window.location.assign(`${folder}${kleur}&terug=app`);
   };
 
   const finish = { gloss: t('shade.gloss'), milky: t('shade.milky'), chrome: t('shade.chrome'), shimmer: t('shade.shimmer') }[shade.finish];

@@ -1,6 +1,3 @@
-import type { L10n } from './locales';
-import type { ServiceId } from './catalog';
-
 // Where Blanche works and how to reach it, from blanchebeauty.nl and pureclinics.nl (October 2026) and the studio's
 // own answers (2 December 2026): one place, inside Pure Clinics in Nijmegen.
 
@@ -40,11 +37,38 @@ export const STUDIO = {
   /** Chamber of Commerce (KvK) number. */
   kvk: '42230051',
   instagram: 'blanche.nl',
-  website: 'www.blanchebeauty.nl',
-  /** The rating on the studio's Salonized page. */
-  rating: 5,
-  /** Free to move or cancel until this many hours before (Hawin, 3 Dec 2026: 24 hours). */
+  /** Blanche's own domain since 19 Dec 2026: the website at the root, the app at /app/. */
+  website: 'myblanche.nl',
+  /**
+   * A public score with a link to the reviews themselves, shown on Home as only that (never quoted reviews). None for
+   * now (20 Dec 2026): the studio's old Salonized page (5.0 from 82) is no longer used, offers booking in the old
+   * system, and part of its reviews are for a former hairdresser, not for nails, lashes or brows; the website dropped
+   * it too. Set `{ score, count, url }` again once there is a source that is Blanche's own.
+   */
+  reviews: null as { score: number; count: number; url: string } | null,
+  /** Free to cancel until this many hours before (Hawin, 3 Dec 2026: 24 hours); Huidly's catalogue (booking.cancel) wins. */
   cancelHours: 24,
+  /** Whether a client may cancel a confirmed appointment herself at all (Huidly's booking.cancel.allowed). */
+  cancelAllowed: true,
+};
+
+/** Pages of Blanche's website that the app links to (myblanche.nl, Blanche's own domain since 19 Dec 2026). */
+export const SITE = {
+  home: 'https://myblanche.nl/',
+  /** Booking on the website, for a friend she shares her appointment with. */
+  booking: 'https://myblanche.nl/afspraak/',
+  privacy: 'https://myblanche.nl/privacy/',
+  /** Terms (cancelling, gift cards, passes, the Club) and, at #herroepen, the 14 days to withdraw from an order. */
+  terms: 'https://myblanche.nl/voorwaarden/',
+  withdraw: 'https://myblanche.nl/voorwaarden/#herroepen',
+  /** Mijn Blanche on the website: signed in, a client can also end her account there. */
+  account: 'https://myblanche.nl/account/',
+  /** A treatment's page: `${SITE.treatment}?id=biab-nude`. */
+  treatment: 'https://myblanche.nl/behandeling/',
+  /** "Live op je hand": the nail try-on with the phone's camera, which runs in the browser. */
+  tryOnLive: 'https://myblanche.nl/kleurstudio/live/',
+  /** The member app on the web. */
+  app: 'https://myblanche.nl/app/',
 };
 
 export function locationBlanche(id: StudioLocationId): StudioLocation {
@@ -60,59 +84,3 @@ export const placeOf = (id: string | null | undefined): StudioLocation | undefin
 export function studioHours(day: Date, location: StudioLocationId = 'nijmegen'): { open: number; close: number } | null {
   return locationBlanche(location).hours[day.getDay()] ?? null;
 }
-
-export type Review = { name: string; service: ServiceId; text: L10n };
-
-const t = (nl: string, en: string, ar: string, fr: string, de: string, it: string): L10n => ({ nl, en, ar, fr, de, it });
-
-// Example reviews for the demo, in the spirit of what clients write on the studio's booking page.
-export const REVIEWS: Review[] = [
-  {
-    name: 'Sanne V.',
-    service: 'biab-nude',
-    text: t(
-      'Mijn BIAB zit na vier weken nog perfect. En nu plan ik mijn refill gewoon zelf in de app.',
-      'My BIAB is still perfect after four weeks. And now I simply plan my refill in the app.',
-      'ما زال BIAB مثاليًا بعد أربعة أسابيع، والآن أخطط موعدي التالي بنفسي في التطبيق.',
-      'Mon BIAB est encore parfait après quatre semaines. Et je planifie mon prochain rendez-vous dans l’appli.',
-      'Mein BIAB sitzt nach vier Wochen noch perfekt. Und jetzt plane ich den nächsten Termin einfach in der App.',
-      'Il mio BIAB è perfetto dopo quattro settimane. E ora prenoto il prossimo direttamente nell’app.',
-    ),
-  },
-  {
-    name: 'Yasmina K.',
-    service: 'brow-lamination',
-    text: t(
-      'Supermooie brow lamination. Ze luistert echt naar wat je wilt voordat ze begint.',
-      'Gorgeous brow lamination. She really listens to what you want before she starts.',
-      'تثبيت حواجب رائع. تستمع فعلًا لما تريدينه قبل أن تبدأ.',
-      'Une brow lamination superbe. Elle écoute vraiment ce que tu veux avant de commencer.',
-      'Wunderschöne Brow Lamination. Sie hört wirklich zu, was du willst, bevor sie anfängt.',
-      'Laminazione bellissima. Ascolta davvero cosa vuoi prima di iniziare.',
-    ),
-  },
-  {
-    name: 'Iris M.',
-    service: 'biab-color',
-    text: t(
-      'Ik liet een foto zien en ze maakte hem precies na, met chrome. Topproducten en heel precies.',
-      'I showed a photo and she recreated it exactly, with chrome. Top products and very precise.',
-      'أريتها صورة فنفذتها تمامًا مع الكروم. منتجات ممتازة ودقة عالية.',
-      'J’ai montré une photo, elle l’a refaite à l’identique, avec du chrome. Top produits, très précis.',
-      'Ich habe ein Foto gezeigt und sie hat es genau nachgemacht, mit Chrome. Top-Produkte, sehr präzise.',
-      'Ho mostrato una foto e l’ha rifatta identica, con il chrome. Prodotti top e grande precisione.',
-    ),
-  },
-  {
-    name: 'Fenna D.',
-    service: 'lash-lift',
-    text: t(
-      'De Korean lash lift is zo natuurlijk. Ik word wakker en hoef niks meer te doen.',
-      'The Korean lash lift looks so natural. I wake up and don’t need to do a thing.',
-      'رفع الرموش الكوري طبيعي جدًا. أستيقظ ولا أحتاج إلى فعل شيء.',
-      'Le rehaussement coréen est si naturel. Je me réveille et je n’ai rien à faire.',
-      'Der Korean Lash Lift ist so natürlich. Ich wache auf und muss nichts mehr machen.',
-      'La laminazione coreana è così naturale. Mi sveglio e non devo fare nulla.',
-    ),
-  },
-];

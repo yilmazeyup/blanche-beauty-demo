@@ -1,7 +1,7 @@
 import { isRTL, type Locale } from '@blanche/shared';
 import { useMemo } from 'react';
 
-import { useDemo } from './state/demo';
+import { usePrefs } from './state/prefs';
 
 /**
  * Blanche is classic and calm, as Hawin asked on 2 Dec 2026, and looks the same as the website (site/website/css/site.css):
@@ -121,6 +121,6 @@ export function makeTheme(locale: Locale): Theme {
 }
 
 export function useTheme(): Theme {
-  const { locale } = useDemo();
+  const { locale } = usePrefs();
   return useMemo(() => makeTheme(locale), [locale]);
 }

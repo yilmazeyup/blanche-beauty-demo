@@ -14,8 +14,9 @@ import {
 import { useMemo } from 'react';
 
 import { blanchePlural, blancheText, type BlancheKey, type BlanchePluralKey, type BlancheVars } from './data';
-import { useDemo } from './state/demo';
+import { useNow } from './state/clock';
 import { useHuidlyVersion } from './state/huidly';
+import { usePrefs } from './state/prefs';
 
 export type { BlancheKey };
 
@@ -27,7 +28,9 @@ export const clock = (hours: number) => {
 };
 
 export function useI18n() {
-  const { locale, now } = useDemo();
+  const { locale } = usePrefs();
+  // The clock moves on every minute (state/clock.ts), so "Vandaag", "over 2 uur" and the like stay right.
+  const now = useNow();
   // Huidly's names and prices are written onto the shared data when its catalogue lands; every screen that formats
   // them uses this hook, so they draw again then.
   const huidlyVersion = useHuidlyVersion();

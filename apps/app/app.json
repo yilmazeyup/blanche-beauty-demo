@@ -1,42 +1,64 @@
 {
   "expo": {
     "name": "Blanche",
-    "slug": "blanche-beauty-demo",
-    "scheme": "blanchebeauty",
-    "version": "0.1.0",
+    "slug": "blanche",
+    "scheme": "myblanche",
+    "version": "1.0.0",
+    "description": "Boek nagels, wimpers en brows bij Blanche in Nijmegen.",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "nl.blanchebeauty.demo"
+      "bundleIdentifier": "nl.myblanche.app",
+      "buildNumber": "1",
+      "config": {
+        "usesNonExemptEncryption": false
+      },
+      "infoPlist": {
+        "CFBundleDevelopmentRegion": "nl"
+      }
     },
     "android": {
-      "package": "nl.blanchebeauty.demo",
+      "package": "nl.myblanche.app",
+      "versionCode": 1,
       "adaptiveIcon": {
-        "backgroundColor": "#FFFFFF",
-        "foregroundImage": "./assets/icon.png"
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "monochromeImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#FFFDF8"
       },
+      "permissions": ["android.permission.INTERNET", "android.permission.ACCESS_NETWORK_STATE", "android.permission.VIBRATE"],
+      "blockedPermissions": [
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.USE_BIOMETRIC",
+        "android.permission.USE_FINGERPRINT"
+      ],
       "predictiveBackGestureEnabled": false
     },
     "web": {
       "favicon": "./assets/favicon.png",
       "name": "Blanche",
       "shortName": "Blanche",
-      "themeColor": "#F6F0E7",
-      "backgroundColor": "#F6F0E7"
+      "lang": "nl",
+      "description": "Boek nagels, wimpers en brows bij Blanche in Nijmegen.",
+      "themeColor": "#FFFDF8",
+      "backgroundColor": "#FFFDF8"
     },
     "plugins": [
       ["expo-router", { "asyncRoutes": { "web": false } }],
       "expo-font",
-      ["expo-splash-screen", { "backgroundColor": "#F6F0E7", "image": "./assets/splash-icon.png", "imageWidth": 220 }],
+      ["expo-splash-screen", { "backgroundColor": "#FFFDF8", "image": "./assets/splash-icon.png", "imageWidth": 220 }],
       [
         "expo-localization",
         {
           "supportsRTL": true
         }
       ],
-      "expo-image"
+      "expo-image",
+      "./plugins/withReleaseSigning"
     ]
   }
 }

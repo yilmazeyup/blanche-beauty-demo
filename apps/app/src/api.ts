@@ -11,9 +11,15 @@ export const LOCAL_API = 'http://localhost:7071/api/klant/blanche';
 
 const web = Platform.OS === 'web' && typeof window !== 'undefined';
 
-/** On the web, `?api=local` (kept for the visit, as on the website) points the app at a Huidly running on this computer. */
+/** The app itself runs on this computer (a dev server or a local copy of the site), never on a real address. */
+const onThisComputer = () => web && ['localhost', '127.0.0.1', '[::1]', '::1'].includes(window.location?.hostname ?? '');
+
+/**
+ * `?api=local` (kept for the visit, as on the website) points the app at a Huidly running on this computer, but only
+ * where the app itself runs on this computer: on myblanche.nl and the demo address it always talks to the real Huidly.
+ */
 function pickBase(): string {
-  if (!web) return LIVE_API;
+  if (!onThisComputer()) return LIVE_API;
   try {
     const asked = new URLSearchParams(window.location?.search ?? '').get('api');
     if (asked) sessionStorage.setItem('blanche-api', asked);
@@ -31,13 +37,53 @@ export const API_IS_LOCAL = API_BASE === LOCAL_API;
 // (/website/) and the app (/app/) share an address, so one sign-in counts for both.
 export const KEYS = { token: 'blanche-token', me: 'blanche-me' } as const;
 
-// ─── NATIVE STORAGE ──────────────────────────────────────────────────────────────────────────────────────────────────
-// On a phone the token is kept in memory only, so the app forgets the sign-in when it is closed. The contract asks for
-// secure storage there, but expo-secure-store is not installed and adding it needs the owner's OK. Once it is in,
-// read and write KEYS.token and KEYS.me through SecureStore in `storage` below (and nowhere else).
+// ─── WHERE THE SIGN-IN LIVES ────────────────────────────────────────────────────────────────────────────────────────
+// On the web: localStorage, under the website's own names (above). In the phone app: the phone's secure storage (the
+// iOS Keychain, the Android Keystore) through expo-secure-store, read once at the start (loadDeviceStorage, before the
+// first screen) and written on every change, so a client stays signed in when the app is closed. Until that package is
+// installed (`npx expo install expo-secure-store`, which needs the owner's OK), the phone app keeps all of it in memory
+// for as long as it runs, as before. The language and the moodboard (state/prefs.tsx) are kept the same way.
 // ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+type SecureStoreModule = {
+  getItemAsync: (key: string) => Promise<string | null>;
+  setItemAsync: (key: string, value: string) => Promise<void>;
+  deleteItemAsync: (key: string) => Promise<void>;
+};
+
+/** expo-secure-store when it is installed; Metro leaves out a module that is missing when it is required inside a try. */
+const secure: SecureStoreModule | null = (() => {
+  if (web) return null;
+  try {
+    const mod = require('expo-secure-store') as Partial<SecureStoreModule> | undefined;
+    return mod && typeof mod.getItemAsync === 'function' ? (mod as SecureStoreModule) : null;
+  } catch {
+    return null;
+  }
+})();
+
+/** True where the sign-in survives closing the app: the web, or a phone app with secure storage. */
+export const KEEPS_SIGN_IN = web || secure !== null;
+
+/** Everything the phone app keeps between starts (secure storage takes letters, digits, ".", "-" and "_" in a key). */
+const DEVICE_KEYS = ['blanche-token', 'blanche-me', 'blanche-lang', 'blanche-moodboard'] as const;
+
 const memory = new Map<string, string>();
 const hasLocalStorage = web && typeof localStorage !== 'undefined';
+
+/** The phone app reads what it kept from secure storage into memory, once, before the first screen draws. */
+export async function loadDeviceStorage(): Promise<void> {
+  if (!secure) return;
+  await Promise.all(
+    DEVICE_KEYS.map(async (key) => {
+      try {
+        const value = await secure.getItemAsync(key);
+        if (value !== null && !memory.has(key)) memory.set(key, value);
+      } catch {
+        /* unreadable (e.g. after a restore on another phone): start without it */
+      }
+    }),
+  );
+}
 
 export const storage = {
   get(key: string): string | null {
@@ -51,6 +97,9 @@ export const storage = {
   set(key: string, value: string | null) {
     if (value === null) memory.delete(key);
     else memory.set(key, value);
+    if (secure && (DEVICE_KEYS as readonly string[]).includes(key)) {
+      void (value === null ? secure.deleteItemAsync(key) : secure.setItemAsync(key, value)).catch(() => {});
+    }
     if (!hasLocalStorage) return;
     try {
       if (value === null) localStorage.removeItem(key);
@@ -93,7 +142,16 @@ export const token = {
 /** Texts in several languages (`nl en ar fr de it es tr`); Dutch is always filled. */
 export type HuidlyText = Partial<Record<string, string>>;
 
-export type Me = { id: string; email: string; name: string; phone: string; birthDate: string | null; locale: string };
+export type Me = {
+  id: string;
+  email: string;
+  name: string;
+  phone: string;
+  birthDate: string | null;
+  locale: string;
+  /** Blanche: whether she wants the mail when her set is due again (true unless she said no). */
+  refillReminders?: boolean;
+};
 
 export type DayPart = 'morning' | 'afternoon' | 'evening';
 export const DAY_PARTS: DayPart[] = ['morning', 'afternoon', 'evening'];
@@ -135,6 +193,13 @@ export type Catalog = {
   specialists?: Specialist[];
   dayParts?: { id: DayPart; from: string; to: string }[];
   delivery?: { fee: number; days: number; countries: string[] };
+  /** How clients book online (Kliniek › Online boeken): whether, and until how many hours before, she may cancel. */
+  booking?: { open?: boolean; cancel?: { allowed?: boolean; hoursBefore?: number } };
+  /** Blanche Café: its own hours (0 = Sunday) and the drinks with their prices; `extra` is the extra espresso shot. */
+  cafe?: {
+    hours?: Record<string, { open: string; close: string } | null>;
+    menu?: { id: string; name?: HuidlyText; price?: number; extra?: boolean }[];
+  };
 };
 
 /**
@@ -232,9 +297,83 @@ export type RemoteOrder = {
   total?: number;
   payment?: { method: 'in-clinic' | 'payment-request'; status: 'open' | 'paid' };
   track?: string | null;
+  /** The codes of its gift cards, once the order is paid (Huidly since 20 Dec 2026). */
+  giftCodes?: GiftCode[];
   createdAt?: string;
   updatedAt?: string;
 };
+
+export type GiftCodeStatus = 'active' | 'used' | 'expired' | 'void';
+/** A gift card's own code (8 digits): what it was worth, what is left on it and until when it can be used. */
+export type GiftCode = { code: string; value: number; balance: number; expires: string; status: GiftCodeStatus; issued?: string; to?: string | null; orderNumber?: string };
+
+// ─── Blanche Club (Huidly's customer routes club…, since 20 Dec 2026) ───────────────────────────────────────────────
+
+export type ClubLevel = { id: string; name: string; from: number; perks: string[] };
+export type ClubReward = { id: string; name: HuidlyText; points: number; treatments: string[] | null };
+/** A deal the studio runs: its own price, an amount off or a percentage off, for some treatments, between two days. */
+export type ClubDeal = {
+  id: string;
+  title: HuidlyText;
+  text?: HuidlyText | null;
+  treatments: string[];
+  price: number | null;
+  off: number | null;
+  pct: number | null;
+  from: string;
+  until?: string | null;
+  photo?: string | null;
+};
+export type PassType = { id: string; name: HuidlyText; text?: HuidlyText | null; treatments: string[]; visits: number; price: number; was: number | null; validMonths: number };
+export type ClubProgram = {
+  program: {
+    pointsPerEuro: number;
+    windowMonths: number;
+    levels: ClubLevel[];
+    rewards: ClubReward[];
+    referral: { off: number; points: number };
+    cafe: { card: number; pct: number };
+  };
+  deals: ClubDeal[];
+  passes: PassType[];
+};
+export type PassStatus = 'ordered' | 'active' | 'used' | 'expired' | 'cancelled';
+export type ClubPass = {
+  id: string;
+  number: string;
+  type: string;
+  name: HuidlyText;
+  text?: HuidlyText | null;
+  treatments: string[];
+  visits: number;
+  used: number;
+  reserved: number;
+  left: number;
+  price: number;
+  status: PassStatus;
+  orderedAt: string | null;
+  paidAt: string | null;
+  validUntil: string | null;
+  cancelledAt?: string | null;
+};
+export type ClubItemKind = 'reward' | 'deal' | 'code' | 'pass';
+/** One Club item on a visit: a reward, a deal, a friend's code or a pass. */
+export type ClubItem = { kind: ClubItemKind; id: string; name: HuidlyText | null; points?: number; off?: number; price?: number; code?: string };
+export type ClubChoice = ClubItem & { appointment: string; date: string | null; start: string | null; treatment: string | null; state: 'open' | 'done' | 'void' };
+export type ClubHistory = { id: string; at: string; kind: 'visit' | 'reward' | 'friend' | 'adjust' | 'pass'; points: number; treatment?: string | null; name?: HuidlyText | string | null; reason?: string };
+export type ClubCard = {
+  member: { code: string; card: string; since: string | null };
+  points: { balance: number; available: number; reserved: number; earned: number };
+  level: ClubLevel & { next: { id: string; name: string; from: number; toGo: number } | null };
+  history: ClubHistory[];
+  choices: ClubChoice[];
+  friends: { code: string; rewarded: number; came?: number; pending: number; canUse: boolean; off?: number; points?: number };
+  passes: ClubPass[];
+  cafe: { stamps: number; ready: number; card: number; pct: number; toGo?: number };
+  moodboard: string[];
+};
+/** What may go on a visit: one of these, as the id (a reward, deal or pass) or the friend's code. */
+export type ClubPick = Partial<Record<ClubItemKind, string>>;
 
 export type OrderRequest = {
   items: { product: string; qty: number }[];
@@ -348,6 +487,8 @@ export const api = {
     shape?: string;
     length?: string;
     coffee?: string;
+    /** One Club item for the visit (Huidly's Club): Huidly checks it and keeps it on the appointment. */
+    club?: ClubPick;
   }) => call<{ appointment: RemoteAppointment }>('POST', 'appointments', { ...a, channel: 'app' }),
   /** A photo of her nails for a booked appointment (a JPEG Blob, the web build); only the studio sees it, 30 days long. */
   appointmentPhoto: async (id: string, photo: Blob) => {
@@ -373,6 +514,17 @@ export const api = {
   orders: () => call<{ orders: RemoteOrder[] }>('GET', 'orders'),
   placeOrder: (o: OrderRequest) => call<{ order: RemoteOrder }>('POST', 'orders', o),
   cancelOrder: (id: string) => call<{ order: RemoteOrder }>('POST', `orders/${encodeURIComponent(id)}/cancel`, {}),
+  // Her gift cards' codes and balances (the cards of her own orders, once paid).
+  giftCodes: () => call<{ giftCards: GiftCode[] }>('GET', 'me/gift-cards'),
+  // Blanche Club: the rules (no sign-in), her card, an item for a visit, passes and her saved looks.
+  clubProgram: () => call<ClubProgram>('GET', 'club/program'),
+  club: () => call<ClubCard>('GET', 'club'),
+  clubCheck: (visit: { treatment: string; date: string } & ClubPick) => call<{ item: ClubItem }>('POST', 'club/check', visit),
+  clubChoose: (appointment: string, pick: ClubPick | null) =>
+    call<{ choice: ClubChoice | null; points: ClubCard['points'] }>('POST', 'club/choose', pick ? { appointment, ...pick } : { appointment, none: true }),
+  orderPass: (type: string) => call<{ pass: ClubPass }>('POST', 'club/passes', { type, channel: 'app' }),
+  cancelPass: (id: string) => call<{ pass: ClubPass }>('POST', `club/passes/${encodeURIComponent(id)}/cancel`, {}),
+  clubMoodboard: (looks: string[]) => call<{ moodboard: string[] }>('POST', 'club/moodboard', { looks }),
 };
 
 /** The sentence for each error Huidly can give, as on the website; anything else gets the general one. */
@@ -391,6 +543,20 @@ export const ERROR_KEY: Record<string, BlancheKey> = {
   'time-needed': 'err.timeNeeded',
   'days-needed': 'err.daysNeeded',
   'parts-needed': 'err.partsNeeded',
+  'points-short': 'err.pointsShort',
+  'not-for-treatment': 'err.notForTreatment',
+  'deal-ended': 'err.dealEnded',
+  'deal-unknown': 'err.dealEnded',
+  'reward-unknown': 'err.clubItem',
+  'pass-unknown': 'err.clubItem',
+  'item-missing': 'err.clubItem',
+  'one-item': 'err.clubItem',
+  'code-unknown': 'err.codeUnknown',
+  'code-own': 'err.codeOwn',
+  'code-not-new': 'err.codeNotNew',
+  'pass-not-active': 'err.passNotActive',
+  'pass-empty': 'err.passEmpty',
+  'pass-expired': 'err.passExpired',
   offline: 'err.offline',
 };
 

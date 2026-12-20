@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { Linking, View } from 'react-native';
 
-import { Button, IconButton } from '@/components/Button';
+import { Button } from '@/components/Button';
 import { CafeTeaser } from '@/components/Cafe';
 import { ClubCard } from '@/components/ClubCard';
 import { DealTile } from '@/components/DealTile';
@@ -16,13 +16,14 @@ import { Ticket } from '@/components/Ticket';
 import { Txt } from '@/components/Txt';
 import { Initial } from '@/components/SignIn';
 import { Wordmark } from '@/components/Wordmark';
-import { CATEGORIES, DEALS, fromPrice, locationBlanche, LOOKS, POLISH, REVIEWS, STUDIO, studioHours } from '@/data';
+import { CATEGORIES, fromPrice, locationBlanche, LOOKS, POLISH, STUDIO, studioHours } from '@/data';
 import { clock, useI18n } from '@/i18n';
 import { useLayout } from '@/layout';
 import { refillFrom, upcoming } from '@/requests';
 import { firstName, useAccount } from '@/state/account';
+import { useNow } from '@/state/clock';
+import { useClub } from '@/state/club';
 import { useMine } from '@/state/remote';
-import { useStudio } from '@/studio';
 import { useTheme } from '@/theme';
 
 export default function HomeScreen() {
@@ -53,14 +54,7 @@ export default function HomeScreen() {
         </View>
       </View>
       <Trending />
-      <View style={wide ? { flexDirection: 'row', gap: 24, alignItems: 'flex-start' } : { gap: 34 }}>
-        <View style={{ flex: wide ? 1 : undefined }}>
-          <ClubTeaser />
-        </View>
-        <View style={{ flex: wide ? 1.2 : undefined }}>
-          <Deals />
-        </View>
-      </View>
+      <ClubRow />
       <Reviews />
       <Instagram />
       <CafeTeaser />
@@ -75,24 +69,21 @@ function Header() {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
       <Wordmark size={34} />
-      <View style={{ flexDirection: 'row', gap: 10 }}>
-        <IconButton icon="bell" label={t('common.notifications')} tone="line" badge={2} />
-        <Tap accessibilityLabel={me ? t('settings.title') : t('account.signIn')} onPress={() => router.push(me ? '/instellingen' : '/mijn')}>
-          <Initial me={me} size={44} />
-        </Tap>
-      </View>
+      <Tap accessibilityLabel={me ? t('settings.title') : t('account.signIn')} onPress={() => router.push(me ? '/instellingen' : '/mijn')}>
+        <Initial me={me} size={44} />
+      </Tap>
     </View>
   );
 }
 
 /**
- * "Hey Lisa," in the serif (a welcome when nobody is signed in), then, as on the website's opening, today's date and
+ * "Hey Lotte," in the serif (a welcome when nobody is signed in), then, as on the website's opening, today's date and
  * whether the studio is open on a line of their own under a hairline, with a small dot for open or closed.
  */
 function Greeting() {
   const theme = useTheme();
   const { t, dayLong } = useI18n();
-  const { now } = useStudio();
+  const now = useNow();
   const { me } = useAccount();
   const { wide } = useLayout();
   const hours = studioHours(now);
@@ -376,51 +367,88 @@ function Trending() {
   );
 }
 
-function ClubTeaser() {
+/**
+ * Blanche Club, once Huidly runs it: her card (signed in) or a word about it, and the deals that run. Left out entirely
+ * while there is no Club.
+ */
+function ClubRow() {
+  const theme = useTheme();
   const { t } = useI18n();
-  return (
+  const { wide } = useLayout();
+  const club = useClub();
+  if (!club.live || !club.program) return null;
+  const teaser = (
     <Section title={t('home.club')} action={t('home.clubCta')} onAction={() => router.navigate('/club')}>
       <Tap onPress={() => router.navigate('/club')} accessibilityLabel={t('home.club')}>
-        <ClubCard />
+        {club.card ? (
+          <ClubCard card={club.card} />
+        ) : (
+          <View style={{ minHeight: 160, padding: 22, gap: 10, borderRadius: theme.r, backgroundColor: theme.c.sandDeep, justifyContent: 'space-between' }}>
+            <Txt variant="title" style={{ fontFamily: theme.f.italic }}>
+              {t('club.card')}
+            </Txt>
+            <Txt variant="small" color={theme.c.inkSoft}>
+              {t('home.clubJoin', { n: club.program.pointsPerEuro })}
+            </Txt>
+          </View>
+        )}
       </Tap>
     </Section>
   );
-}
-
-function Deals() {
-  const { t } = useI18n();
-  return (
+  const deals = club.deals.length ? (
     <Section title={t('home.deals')} action={t('common.all')} onAction={() => router.navigate('/club')}>
       <Rail gap={12} wrap={false}>
-        {DEALS.map((deal) => (
+        {club.deals.map((deal) => (
           <DealTile key={deal.id} deal={deal} />
         ))}
       </Rail>
     </Section>
+  ) : null;
+  return (
+    <View style={wide ? { flexDirection: 'row', gap: 24, alignItems: 'flex-start' } : { gap: 34 }}>
+      <View style={{ flex: wide ? 1 : undefined }}>{teaser}</View>
+      {deals ? <View style={{ flex: wide ? 1.2 : undefined }}>{deals}</View> : null}
+    </View>
   );
 }
 
+/**
+ * The studio's real score from the page where its clients reviewed it before Blanche moved to Huidly (Salonized: 5.0
+ * from 82 reviews), with a link to those reviews. Nothing is quoted here; without the page (STUDIO.reviews null) the
+ * block is left out.
+ */
 function Reviews() {
   const theme = useTheme();
-  const { t, text, decimal } = useI18n();
+  const { t, decimal, num } = useI18n();
+  const { wide } = useLayout();
+  const reviews = STUDIO.reviews;
+  if (!reviews) return null;
+  const label = t('home.reviews', { n: num(reviews.count) });
   return (
-    <Section title={t('home.reviews', { rating: decimal(STUDIO.rating) })} sub={t('home.reviewsSub')}>
-      <Rail gap={12} wrap={false}>
-        {REVIEWS.map((review) => (
-          <View key={review.name} style={{ width: 276, borderRadius: theme.r, padding: 20, gap: 14, backgroundColor: theme.c.sand }}>
-            <View style={{ flexDirection: 'row', gap: 3 }}>
-              {Array.from({ length: 5 }, (_, s) => (
-                <Icon key={s} name="star" size={14} color={theme.c.ink} />
-              ))}
-            </View>
-            <Txt variant="heading" style={{ fontFamily: theme.f.italic }}>{`“${text(review.text)}”`}</Txt>
-            <Txt variant="smallStrong" color={theme.c.inkSoft} style={{ fontSize: 14 }}>
-              {review.name}
-            </Txt>
+    <Tap
+      onPress={() => Linking.openURL(reviews.url).catch(() => {})}
+      accessibilityRole="link"
+      accessibilityLabel={`${decimal(reviews.score)} · ${label}`}
+      style={{ alignSelf: wide ? 'flex-start' : 'stretch' }}
+    >
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 18, paddingVertical: 18, paddingHorizontal: 20, borderRadius: theme.r, backgroundColor: theme.c.sand }}>
+        <Txt variant="mega" style={{ fontVariant: ['tabular-nums', 'lining-nums'] }}>
+          {decimal(reviews.score)}
+        </Txt>
+        <View style={{ flex: wide ? undefined : 1, gap: 4 }}>
+          <View style={{ flexDirection: 'row', gap: 3 }}>
+            {Array.from({ length: 5 }, (_, s) => (
+              <Icon key={s} name="star" size={14} color={theme.c.ink} />
+            ))}
           </View>
-        ))}
-      </Rail>
-    </Section>
+          <Txt variant="bodyStrong">{label}</Txt>
+          <Txt variant="small" color={theme.c.inkSoft}>
+            {t('home.reviewsSub')}
+          </Txt>
+        </View>
+        <Icon name="arrow" size={16} color={theme.c.muted} />
+      </View>
+    </Tap>
   );
 }
 

@@ -1,7 +1,6 @@
-import { LOCALE_NAMES, LOCALES, STUDIO } from '@blanche/shared';
+import { LOCALE_NAMES, LOCALES, SITE, STUDIO } from '@blanche/shared';
 import { router } from 'expo-router';
-import { useState } from 'react';
-import { View } from 'react-native';
+import { Linking, View } from 'react-native';
 
 import { Button, IconButton } from '@/components/Button';
 import { Icon } from '@/components/Icon';
@@ -12,15 +11,16 @@ import { Txt } from '@/components/Txt';
 import { Wordmark } from '@/components/Wordmark';
 import { useI18n } from '@/i18n';
 import { useAccount } from '@/state/account';
-import { useDemo } from '@/state/demo';
+import { useClubLive } from '@/state/club';
+import { usePrefs } from '@/state/prefs';
 import { useTheme } from '@/theme';
 
 export default function Settings() {
   const theme = useTheme();
   const { t } = useI18n();
-  const { locale, setLocale, reset } = useDemo();
+  const { locale, setLocale } = usePrefs();
   const { me } = useAccount();
-  const [resetDone, setResetDone] = useState(false);
+  const clubLive = useClubLive();
   const top = useModalTop();
 
   return (
@@ -108,19 +108,34 @@ export default function Settings() {
       </View>
 
       <View style={{ gap: 12 }}>
-        <Button
-          kind="outline"
-          label={resetDone ? t('settings.resetDone') : t('settings.reset')}
-          icon={resetDone ? 'check' : 'refresh'}
-          onPress={() => {
-            reset();
-            setResetDone(true);
-            setTimeout(() => setResetDone(false), 2600);
-          }}
-        />
-        <Txt variant="small" color={theme.c.muted}>
-          {t('settings.aboutReal')}
+        <Txt variant="tag" color={theme.c.muted}>
+          {t('settings.privacyTitle')}
         </Txt>
+        <Txt variant="small" color={theme.c.inkSoft}>
+          {me && clubLive ? t('settings.dataClub') : t('settings.data')}
+        </Txt>
+        <Tap
+          onPress={() => Linking.openURL(SITE.privacy).catch(() => {})}
+          accessibilityRole="link"
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, paddingHorizontal: 14, borderRadius: theme.r, borderWidth: 1, borderColor: theme.c.line }}
+        >
+          <Icon name="help" size={19} />
+          <Txt variant="bodyStrong" style={{ flex: 1 }}>
+            {t('settings.privacy')}
+          </Txt>
+          <Icon name="arrow" size={16} color={theme.c.muted} />
+        </Tap>
+        <Tap
+          onPress={() => Linking.openURL(SITE.terms).catch(() => {})}
+          accessibilityRole="link"
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, paddingHorizontal: 14, borderRadius: theme.r, borderWidth: 1, borderColor: theme.c.line }}
+        >
+          <Icon name="ticket" size={19} />
+          <Txt variant="bodyStrong" style={{ flex: 1 }}>
+            {t('settings.terms')}
+          </Txt>
+          <Icon name="arrow" size={16} color={theme.c.muted} />
+        </Tap>
       </View>
 
       <View style={{ alignItems: 'center', paddingTop: 20, gap: 6 }}>

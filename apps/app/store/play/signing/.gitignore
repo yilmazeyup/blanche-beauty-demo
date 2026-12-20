@@ -1,0 +1,4 @@
+# Blanche's Android upload key and its passwords never go into git.
+*
+!.gitignore
+!README.md

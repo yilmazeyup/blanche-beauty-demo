@@ -3,7 +3,7 @@ import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { createElement, useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, ScrollView, View, type ScrollViewInstance } from 'react-native';
 
-import { api, asApiError, DAY_PARTS, dayOf, isoDay, PART_KEY, partAt, type ApiError, type DayPart } from '@/api';
+import { api, asApiError, DAY_PARTS, dayOf, isoDay, PART_KEY, partAt, type ApiError, type ClubItem, type ClubPick, type DayPart } from '@/api';
 import { Button, IconButton } from '@/components/Button';
 import { Chips, NailShapeMark } from '@/components/Chips';
 import { Field, Notice } from '@/components/Field';
@@ -23,7 +23,6 @@ import {
   CAFE_DRINKS,
   CAFE_TEXT,
   categoryById,
-  DEALS,
   isServiceId,
   LENGTH_NAMES,
   levelService,
@@ -35,11 +34,11 @@ import {
   placesFor,
   POLISH,
   REPLACED,
-  rewardById,
   serviceById,
   servicesInGroup,
   SHAPE_NAMES,
   shapeOf,
+  STUDIO,
   studioHours,
   type ArtId,
   type ArtLevel,
@@ -54,11 +53,11 @@ import { clock, useI18n } from '@/i18n';
 import { useLayout } from '@/layout';
 import { huidlyTreatment, noteFor, type Moment } from '@/requests';
 import { useAccount } from '@/state/account';
+import { dealRuns, loadClubCard, useClub } from '@/state/club';
 import { partHours, specialistsAt } from '@/state/huidly';
 import { loadMine, putAppointment } from '@/state/mine';
 import { DAYS_AHEAD, useAvailability } from '@/state/remote';
 import { putWait } from '@/state/waitlist';
-import { useStudio } from '@/studio';
 import { useTheme } from '@/theme';
 
 // `specialist` comes from a name on the treatment page, `stylist` with a look (who made it); either chooses who does it
@@ -73,7 +72,11 @@ type Params = {
   art?: string;
   look?: string;
   shade?: string;
+  /** From the Club (Huidly): a deal, a reward (`beloning`), one of her passes (`pas`) or a friend's code (`code`). */
   deal?: string;
+  beloning?: string;
+  pas?: string;
+  code?: string;
   location?: string;
   locatie?: string;
   specialist?: string;
@@ -122,9 +125,10 @@ function Booking({ start, params }: { start: Service; params: Params }) {
   const theme = useTheme();
   const { wide } = useLayout();
   const { t, text, euro, dayShort, weekday } = useI18n();
-  const studio = useStudio();
   const { me, update } = useAccount();
-  // Her mobile number for the reminder by text message (Huidly's job "sms"), asked once when her account has none.
+  const club = useClub();
+  // Her mobile number, so the studio can reach her, asked once when her account has none. (Huidly can also send a
+  // reminder by text message, but no SMS service is linked for Blanche, so the app does not promise one.)
   const [phone, setPhone] = useState('');
 
   // Every level of a treatment is given at the same places: where the treatment she started with is.
@@ -148,7 +152,6 @@ function Booking({ start, params }: { start: Service; params: Params }) {
   });
   const designs = level > 0 ? artOf(level as ArtLevel) : [];
   const chosenArt = art.filter((a) => designs.some((d) => d.id === a));
-  const deal = params.deal ? DEALS.find((d) => d.id === params.deal && d.service === service.id) : undefined;
   // The nails as she wants them: a look brings its own length and shape (estimated from its photo), she may change them.
   const [length, setLength] = useState<NailLength | null>(() => (isLength(params.lengte) ? params.lengte : (look?.length ?? null)));
   const [shape, setShape] = useState<NailShape | null>(() => shapeOf(params.vorm) ?? (look?.shape ?? null));
@@ -157,8 +160,8 @@ function Booking({ start, params }: { start: Service; params: Params }) {
   const [photos, setPhotos] = useState<{ blob: Blob; url: string }[]>([]);
   const [photoError, setPhotoError] = useState(false);
   const minutes = minutesOf(service);
-  const price = deal ? deal.price : service.price;
-  const priceFrom = !deal && Boolean(service.priceTo);
+  const price = service.price;
+  const priceFrom = Boolean(service.priceTo);
   /** Another level (or nude or French on the feet): its designs, and what it does not ask, are let go. */
   const pick = (next: Service) => {
     setService(next);
@@ -179,7 +182,9 @@ function Booking({ start, params }: { start: Service; params: Params }) {
   const treatment = huidlyTreatment(service);
   // Nail art is a treatment of its own (each level its length), so the free times follow the treatment.
   const availability = useAvailability(treatment, location, specialist, '');
-  const instant = availability.instant;
+  // Blanche books at once: until Huidly's free times are in, the screen speaks of booking, not of a request (a request
+  // is what it becomes only when Huidly says so, or cannot be reached).
+  const instant = availability.open === null ? true : availability.instant;
   const days = useMemo(() => Array.from({ length: DAYS_AHEAD }, (_, i) => addDays(availability.from, i)), [availability.from]);
   const partsOn = (day: string | null): DayPart[] => (day && availability.open?.get(day)) || [];
   const timesOn = (day: string | null, p: DayPart | null): string[] => (day && p && availability.times?.get(day)?.[p]) || [];
@@ -231,14 +236,41 @@ function Booking({ start, params }: { start: Service; params: Params }) {
   }, [day, part, availability.open, availability.times]);
 
   const [moment, setMoment] = useState<Moment>('');
-  const voucher = studio.vouchers.map((id) => rewardById(id)).find((r) => r && (r.category === service.category || r.category === 'all'));
-  const [useVoucher, setUseVoucher] = useState(false);
   const [own, setOwn] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
 
   const full = day ? fullOn(day) : false;
-  const ready = Boolean(me && day && part && (!instant || time) && !full && !busy);
+
+  // One Club item for the visit (Huidly's Club, once it runs): a reward, a deal, a pass or a friend's code; checked with
+  // Huidly for this treatment and day before booking, and put on the appointment right after it is made.
+  const [clubPick, setClubPick] = useState<ClubPick | null>(() =>
+    params.beloning ? { reward: params.beloning } : params.deal ? { deal: params.deal } : params.pas ? { pass: params.pas } : params.code ? { code: params.code } : null,
+  );
+  const pickKey = clubPick ? `${Object.keys(clubPick)[0]}:${Object.values(clubPick)[0]}|${treatment}|${day ?? ''}` : '';
+  const [checked, setChecked] = useState<{ key: string; item?: ClubItem; error?: ApiError } | null>(null);
+  useEffect(() => {
+    if (!clubPick || !me || !club.live || !day) return;
+    let live = true;
+    const key = pickKey;
+    const timer = setTimeout(() => {
+      api.clubCheck({ treatment, date: day, ...clubPick }).then(
+        (r) => live && setChecked({ key, item: r?.item }),
+        (e: unknown) => live && setChecked({ key, error: asApiError(e) }),
+      );
+    }, 250);
+    return () => {
+      live = false;
+      clearTimeout(timer);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pickKey, me?.id, club.live]);
+  const clubItem = clubPick && checked?.key === pickKey ? (checked.item ?? null) : null;
+  const clubError = clubPick && checked?.key === pickKey ? (checked.error ?? null) : null;
+  /** A chosen item must have passed Huidly's check for this treatment and day (signed out it waits for the sign-in). */
+  const clubReady = !clubPick || !club.live || !me || !!clubItem;
+
+  const ready = Boolean(me && day && part && (!instant || time) && !full && !busy && clubReady);
 
   const pickDay = (id: string) => {
     setDay(id);
@@ -258,8 +290,6 @@ function Booking({ start, params }: { start: Service; params: Params }) {
       length: ask('length') ? length : null,
       shape: ask('shape') ? shape : null,
       look: ask('look') ? look : null,
-      deal,
-      reward: useVoucher ? voucher : null,
       moment,
       coffee: drink ?? null,
       own,
@@ -283,12 +313,16 @@ function Booking({ start, params }: { start: Service; params: Params }) {
         ...(ask('length') && length ? { length } : {}),
         ...(coffee ? { coffee } : {}),
         ...(note ? { note } : {}),
+        // Her Club item, checked just before: Huidly checks it again and keeps it on the appointment it makes.
+        ...(clubPick && clubItem ? { club: clubPick } : {}),
       });
       // Then her photos (the web build), one by one: the booking stands even when one does not get through.
       if (r?.appointment && ask('photos')) {
         for (const p of photos) await api.appointmentPhoto(r.appointment.id, p.blob).catch(() => null);
       }
       if (r?.appointment) putAppointment(me.id, r.appointment);
+      // Her points, held for the reward, show at once in the Club.
+      if (clubPick && clubItem) void loadClubCard(me.id, true);
       void loadMine(me.id, true);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       const a = r?.appointment;
@@ -334,10 +368,14 @@ function Booking({ start, params }: { start: Service; params: Params }) {
       <Txt variant="caption" color={theme.c.muted} align="center">
         {ready
           ? instant
-            ? t('book.instantNote')
+            ? STUDIO.cancelAllowed
+              ? t('book.instantNote', { hours: STUDIO.cancelHours })
+              : t('book.instantNoteStudio')
             : t('book.confirmLater')
           : full
             ? t('book.noTimes')
+            : clubPick && club.live && me && day && part && (!instant || time) && !clubItem
+              ? t('book.clubWait')
             : instant
               ? me
                 ? t('book.pickTime')
@@ -454,15 +492,6 @@ function Booking({ start, params }: { start: Service; params: Params }) {
       ) : null}
 
       {ask('photos') && Platform.OS === 'web' ? <NailPhotos photos={photos} onChange={setPhotos} error={photoError} onError={setPhotoError} /> : null}
-
-      {deal ? (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12, paddingHorizontal: 14, borderRadius: theme.r, borderWidth: 1, borderColor: theme.c.lineStrong }}>
-          <Icon name="gift" size={18} />
-          <Txt variant="smallStrong" style={{ flex: 1 }}>
-            {t('book.deal', { name: text(deal.title), amount: euro(deal.was - deal.price) })}
-          </Txt>
-        </View>
-      ) : null}
 
       {places.length > 1 ? (
         <View style={{ gap: 12 }}>
@@ -741,42 +770,19 @@ function Booking({ start, params }: { start: Service; params: Params }) {
         />
       </View>
 
-      {voucher ? (
-        <Tap
-          onPress={() => setUseVoucher((v) => !v)}
-          accessibilityRole="checkbox"
-          accessibilityState={{ checked: useVoucher }}
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: 12,
-            padding: 16,
-            borderRadius: theme.r,
-            backgroundColor: theme.c.sand,
+      {club.live && club.program ? (
+        <ClubChoice
+          treatment={treatment}
+          day={day}
+          pick={clubPick}
+          onPick={(next) => {
+            setClubPick(next);
+            setChecked(null);
+            setError(null);
           }}
-        >
-          <Icon name="gift" size={22} />
-          <View style={{ flex: 1 }}>
-            <Txt variant="bodyStrong">{t('book.voucher')}</Txt>
-            <Txt variant="small" color={theme.c.inkSoft}>
-              {text(voucher.name)}
-            </Txt>
-          </View>
-          <View
-            style={{
-              width: 24,
-              height: 24,
-              borderRadius: theme.r,
-              borderWidth: 1,
-              borderColor: useVoucher ? theme.c.ink : theme.c.taupe,
-              backgroundColor: useVoucher ? theme.c.ink : theme.c.field,
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            {useVoucher ? <Icon name="check" size={15} color={theme.c.onInk} strokeWidth={2} /> : null}
-          </View>
-        </Tap>
+          item={clubItem}
+          error={clubError}
+        />
       ) : null}
 
       <Field
@@ -814,6 +820,126 @@ function Booking({ start, params }: { start: Service; params: Params }) {
         )}
       </View>
     </Screen>
+  );
+}
+
+/**
+ * Blanche Club at booking (Huidly's Club): one item for this visit, or nothing. Rewards that fit the treatment (with her
+ * points, held until the visit is paid), the deals that run on the chosen day, her own active passes for it, and, for a
+ * new client, a friend's code. What is chosen is checked with Huidly first; the studio applies it when she pays.
+ */
+function ClubChoice({
+  treatment,
+  day,
+  pick,
+  onPick,
+  item,
+  error,
+}: {
+  treatment: string;
+  day: string | null;
+  pick: ClubPick | null;
+  onPick: (pick: ClubPick | null) => void;
+  item: ClubItem | null;
+  error: ApiError | null;
+}) {
+  const theme = useTheme();
+  const { t, euro, num, huidlyText } = useI18n();
+  const { me } = useAccount();
+  const club = useClub();
+  const [code, setCode] = useState(pick?.code ?? '');
+  const program = club.program!;
+  const card = club.card;
+  const fits = (list: string[] | null) => !list || list.includes(treatment);
+  const rewards = program.rewards.filter((r) => fits(r.treatments));
+  const deals = club.deals.filter((d) => d.treatments.includes(treatment) && (!day || dealRuns(d, day)));
+  const passes = (card?.passes ?? []).filter(
+    (p) => p.status === 'active' && p.treatments.includes(treatment) && p.left - p.reserved > 0 && (!day || !p.validUntil || day <= p.validUntil),
+  );
+  const canCode = !!card?.friends.canUse;
+  const key = pick ? `${Object.keys(pick)[0]}:${Object.values(pick)[0]}` : '';
+  const options: { value: string; label: string; disabled?: boolean }[] = [
+    { value: '', label: t('book.clubNone') },
+    ...passes.map((p) => ({ value: `pass:${p.id}`, label: t('book.clubPass', { name: huidlyText(p.name), n: p.left - p.reserved }) })),
+    ...deals.map((d) => ({ value: `deal:${d.id}`, label: huidlyText(d.title) })),
+    ...rewards.map((r) => {
+      const short = card ? r.points - card.points.available : 0;
+      return { value: `reward:${r.id}`, label: t('book.clubReward', { name: huidlyText(r.name), n: num(r.points) }), disabled: !card || short > 0 };
+    }),
+  ];
+  const usable = options.filter((o) => !o.disabled);
+  // Signed out: one line that the Club is there. Signed in with nothing she can use for this visit: no section at all.
+  if (me && usable.length < 2 && !canCode && !pick) return null;
+  const choose = (value: string) => {
+    if (!value) return onPick(null);
+    const [kind, id] = [value.slice(0, value.indexOf(':')), value.slice(value.indexOf(':') + 1)];
+    onPick({ [kind]: id } as ClubPick);
+  };
+  return (
+    <View style={{ gap: 12 }}>
+      <View style={{ gap: 4 }}>
+        <Txt variant="title">{t('book.club')}</Txt>
+        <Txt variant="small" color={theme.c.muted}>
+          {me ? t('book.clubSub') : t('book.clubSignIn')}
+        </Txt>
+      </View>
+      {me ? (
+        <>
+          <Pills
+            label={t('book.club')}
+            value={pick?.code ? 'code' : key}
+            onChange={choose}
+            wrap
+            options={usable.map(({ value, label }) => ({ value, label }))}
+          />
+          {canCode ? (
+            <View style={{ gap: 8 }}>
+              <Field
+                label={t('book.clubCode')}
+                hint={t('account.optional')}
+                value={code}
+                onChangeText={(v) => setCode(v.toUpperCase().slice(0, 16))}
+                autoCapitalize="characters"
+                autoCorrect={false}
+                placeholder={t('book.clubCodePlaceholder')}
+                ltr
+              />
+              <Button
+                label={t('book.clubCheck')}
+                kind="outline"
+                size="sm"
+                style={{ alignSelf: 'flex-start' }}
+                disabled={code.trim().length < 4}
+                onPress={() => onPick({ code: code.trim() })}
+              />
+            </View>
+          ) : null}
+          {pick && item ? (
+            <View style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start', padding: 14, borderRadius: theme.r, backgroundColor: theme.c.okSoft }}>
+              <Icon name="check" size={18} color={theme.c.ok} strokeWidth={2} />
+              <View style={{ flex: 1, gap: 2 }}>
+                <Txt variant="smallStrong">
+                  {item.kind === 'pass'
+                    ? t('book.clubOnPass', { name: huidlyText(item.name ?? undefined) })
+                    : item.kind === 'reward'
+                      ? t('book.clubPoints', { name: huidlyText(item.name ?? undefined), n: num(item.points ?? 0) })
+                      : t('book.clubOff', { name: huidlyText(item.name ?? undefined), amount: euro(item.off ?? 0) })}
+                </Txt>
+                <Txt variant="caption" color={theme.c.inkSoft}>
+                  {t('book.clubAfter')}
+                </Txt>
+              </View>
+            </View>
+          ) : null}
+          {pick && error ? <Notice error={error} /> : null}
+          {pick && !day ? (
+            <Txt variant="caption" color={theme.c.muted}>
+              {t('book.pickDay')}
+            </Txt>
+          ) : null}
+        </>
+      ) : null}
+    </View>
   );
 }
 
@@ -1008,6 +1134,11 @@ function NailPhotos({
           <Button label={text(BOOKING_TEXT.photosAdd)} kind="outline" size="sm" icon="plus" onPress={() => input.current?.click()} />
         </>
       ) : null}
+      {/* Who sees the photos and for how long, where they are picked (the GDPR asks for it here; one line only, under the
+          button, as Hawin wants the title to stand alone). */}
+      <Txt variant="caption" color={theme.c.muted}>
+        {text(BOOKING_TEXT.photosPrivacy)}
+      </Txt>
       {error ? <Notice text={text(BOOKING_TEXT.photoUnreadable)} /> : null}
     </View>
   );

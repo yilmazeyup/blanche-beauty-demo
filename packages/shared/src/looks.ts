@@ -85,7 +85,7 @@ export const LOOKS: Look[] = [
 
 export const lookById = (id: string) => LOOKS.find((l) => l.id === id);
 
-/** Stories on Home, like the studio's Instagram: what is new, a set of the week, a tip, the club. */
+/** Stories on Home, like the studio's Instagram: a treatment, a set of the week, a tip. */
 export type Story = {
   id: string;
   label: L10n;
@@ -96,17 +96,17 @@ export type Story = {
 export const STORIES: Story[] = [
   {
     id: 's-new',
-    label: t('Nieuw', 'New', 'جديد', 'Nouveau', 'Neu', 'Novità'),
+    label: t('Wimpers', 'Lashes', 'الرموش', 'Cils', 'Wimpern', 'Ciglia'),
     frames: [
       {
         photo: 'lashes-lift',
         title: t(
-          'Nieuw: Korean lash lift',
-          'New: Korean lash lift',
-          'جديد: رفع الرموش الكوري',
-          'Nouveau : rehaussement coréen',
-          'Neu: Korean Lash Lift',
-          'Novità: laminazione coreana',
+          'Korean lash lift',
+          'Korean lash lift',
+          'رفع الرموش الكوري',
+          'Rehaussement coréen',
+          'Korean Lash Lift',
+          'Laminazione coreana',
         ),
         body: t(
           'Zacht gelift vanaf de wortel, voor een natuurlijke krul die zes tot acht weken meegaat.',
@@ -159,12 +159,12 @@ export const STORIES: Story[] = [
         photo: 'nails-sparkle',
         title: same('Blanche’s Sparkle set'),
         body: t(
-          'Onze signature nail art: zachte nude met een vleugje glitter. € 15 extra op je BIAB.',
-          'Our signature nail art: a soft nude with a touch of sparkle. € 15 on top of your BIAB.',
-          'رسم الأظافر المميز لدينا: نود ناعم مع لمسة بريق. 15 يورو إضافية على BIAB.',
-          'Notre nail art signature : un nude doux avec une touche de paillettes. 15 € en plus de ton BIAB.',
-          'Unsere Signature-Nail-Art: zartes Nude mit einem Hauch Glitzer. 15 € zusätzlich zum BIAB.',
-          'La nostra nail art firma: nude delicato con un tocco di glitter. 15 € in più sul BIAB.',
+          'Onze signature nail art: zachte nude met een vleugje glitter.',
+          'Our signature nail art: a soft nude with a touch of sparkle.',
+          'رسم الأظافر المميز لدينا: نود ناعم مع لمسة بريق.',
+          'Notre nail art signature : un nude doux avec une touche de paillettes.',
+          'Unsere Signature-Nail-Art: zartes Nude mit einem Hauch Glitzer.',
+          'La nostra nail art firma: nude delicato con un tocco di glitter.',
         ),
       },
     ],
@@ -214,31 +214,5 @@ export const STORIES: Story[] = [
       },
     ],
     cta: { kind: 'service', id: 'brow-lamination' },
-  },
-  {
-    id: 's-club',
-    label: t('Club', 'Club', 'النادي', 'Club', 'Club', 'Club'),
-    frames: [
-      {
-        photo: 'polish-wall',
-        title: t(
-          'Spaar voor gratis nail art',
-          'Save up for free nail art',
-          'اجمعي النقاط لرسم أظافر مجاني',
-          'Cumule pour du nail art offert',
-          'Sammle für gratis Nail Art',
-          'Accumula per una nail art gratis',
-        ),
-        body: t(
-          'Elke euro is een punt. Tag @blanche.nl in je post en krijg er 50 bij.',
-          'Every euro is a point. Tag @blanche.nl in your post and get 50 more.',
-          'كل يورو نقطة. أشيري إلى ‎@blanche.nl في منشورك واحصلي على 50 نقطة إضافية.',
-          'Chaque euro vaut un point. Tague @blanche.nl dans ton post pour 50 de plus.',
-          'Jeder Euro ist ein Punkt. Markier @blanche.nl in deinem Post und bekomm 50 dazu.',
-          'Ogni euro è un punto. Tagga @blanche.nl nel tuo post e ne ricevi altri 50.',
-        ),
-      },
-    ],
-    cta: { kind: 'club' },
   },
 ];

@@ -3,7 +3,7 @@ import { Tabs, type BottomTabNavigationOptions } from 'expo-router/js-tabs';
 import { EASE } from '@/components/Motion';
 import { TabBar, type TabSpec } from '@/components/TabBar';
 import { useI18n } from '@/i18n';
-import { useDemo } from '@/state/demo';
+import { useClubLive } from '@/state/club';
 import { useTheme } from '@/theme';
 
 /** Switching tabs is a short cross-fade, as quiet as the website's pages. */
@@ -20,13 +20,13 @@ const transition: Pick<BottomTabNavigationOptions, 'animation' | 'sceneStyleInte
 export default function StudioTabs() {
   const { t } = useI18n();
   const theme = useTheme();
-  const { cart } = useDemo();
-  const inCart = cart.reduce((n, line) => n + line.qty, 0);
+  // The Club tab shows only once Huidly runs Blanche's Club (state/club.ts); until then there are four tabs.
+  const live = useClubLive();
   const tabs: TabSpec[] = [
     { name: 'index', label: t('tab.home'), icon: 'home' },
-    { name: 'club', label: t('tab.club'), icon: 'crown' },
+    ...(live ? [{ name: 'club', label: t('tab.club'), icon: 'crown' } as TabSpec] : []),
     { name: 'boeken', label: t('tab.book'), icon: 'calendar', booking: true },
-    { name: 'shop', label: t('tab.shop'), icon: 'bag', badge: inCart },
+    { name: 'shop', label: t('tab.shop'), icon: 'bag' },
     { name: 'mijn', label: t('tab.me'), icon: 'user' },
   ];
   return (

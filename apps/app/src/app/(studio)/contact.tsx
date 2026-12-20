@@ -11,7 +11,7 @@ import { Txt } from '@/components/Txt';
 import { LOCATIONS_BLANCHE, STUDIO, type StudioLocation } from '@/data';
 import { clock, useI18n } from '@/i18n';
 import { useLayout } from '@/layout';
-import { useStudio } from '@/studio';
+import { useNow } from '@/state/clock';
 import { useTheme } from '@/theme';
 
 const open = (url: string) => Linking.openURL(url).catch(() => {});
@@ -58,7 +58,7 @@ export default function ContactScreen() {
       <View style={{ gap: 8, padding: 18, borderRadius: theme.r, backgroundColor: theme.c.sand }}>
         <Txt variant="bodyStrong">{t('contact.policyTitle')}</Txt>
         <Txt variant="small" color={theme.c.inkSoft}>
-          {t('contact.policy', { hours: STUDIO.cancelHours })}
+          {STUDIO.cancelAllowed ? t('contact.policy', { hours: STUDIO.cancelHours }) : t('contact.policyStudio')}
         </Txt>
       </View>
     </Screen>
@@ -80,7 +80,7 @@ function Detail({ icon, text, onPress }: { icon: IconName; text: string; onPress
 function Place({ place }: { place: StudioLocation }) {
   const theme = useTheme();
   const { t, weekday } = useI18n();
-  const { now } = useStudio();
+  const now = useNow();
   const today = now.getDay();
   // Monday first, like a Dutch calendar; closed days say so.
   const days = [1, 2, 3, 4, 5, 6, 0];

@@ -2,11 +2,13 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Linking, View } from 'react-native';
 
-import { api, asApiError, dayOf, PART_KEY, STATUS_KEY, studioDay, studioTime, type ApiError, type Me, type RemoteAppointment, type RemoteOrder, type WaitEntry } from '@/api';
+import { api, asApiError, dayOf, PART_KEY, STATUS_KEY, studioDay, studioTime, type ApiError, type GiftCode, type Me, type RemoteAppointment, type RemoteOrder, type WaitEntry } from '@/api';
 import { Button, IconButton } from '@/components/Button';
 import { Field, Notice } from '@/components/Field';
 import { Icon, type IconName } from '@/components/Icon';
+import { ClubChoiceLine } from '@/components/ClubChoiceLine';
 import { LookCard } from '@/components/LookCard';
+import { PassRow } from '@/components/PassRow';
 import { Tap } from '@/components/Motion';
 import { Photo } from '@/components/Photo';
 import { Rail, Screen, Section } from '@/components/Screen';
@@ -15,31 +17,33 @@ import { Tag } from '@/components/Tag';
 import { Ticket } from '@/components/Ticket';
 import { useToast } from '@/components/Toast';
 import { Txt } from '@/components/Txt';
-import { locationBlanche, LOOKS, PACKS, rewardById, STUDIO, type StudioLocationId } from '@/data';
+import { locationBlanche, LOOKS, STUDIO, type StudioLocationId } from '@/data';
 import { useI18n } from '@/i18n';
 import { useLayout } from '@/layout';
 import { cancellable, earlier, serviceOf, upcoming } from '@/requests';
 import { useAccount } from '@/state/account';
+import { useNow } from '@/state/clock';
+import { useClub } from '@/state/club';
 import { useGiftCards, whoGives } from '@/state/huidly';
 import { putAppointment, putOrder } from '@/state/mine';
 import { useMine } from '@/state/remote';
+import { usePrefs } from '@/state/prefs';
 import { putWait, useWaitlist } from '@/state/waitlist';
-import { useStudio } from '@/studio';
 import { useTheme } from '@/theme';
 
 type Mine = ReturnType<typeof useMine>;
 
 /**
  * Everything that is the member's own. Signed in: her requests and appointments and her gift card orders from Huidly,
- * with their status and a way to cancel, her details, and signing out. Signed out: a card to sign in. The moodboard,
- * the Club rewards (demo) and the studio's details are there either way.
+ * with their status and a way to cancel, her details, and signing out. Signed out: a card to sign in. The moodboard
+ * (kept on this phone) and the studio's details are there either way.
  */
 export default function MineScreen() {
   const theme = useTheme();
   const { t, num } = useI18n();
   const { wide } = useLayout();
-  const studio = useStudio();
   const mine = useMine();
+  const club = useClub();
   const me = mine.me;
   return (
     <Screen tabs width="page" gap={32}>
@@ -54,7 +58,11 @@ export default function MineScreen() {
               {me.email}
             </Txt>
           ) : null}
-          <Tag label={`${studio.level.tier.name} · ${num(studio.points)} ${t('club.pts')}`} icon="crown" />
+          {club.card ? (
+            <Tap onPress={() => router.navigate('/club')} accessibilityLabel={t('tab.club')} style={{ alignSelf: 'flex-start' }}>
+              <Tag label={`${club.card.level.name} · ${num(club.card.points.available)} ${t('club.pts')}`} icon="crown" />
+            </Tap>
+          ) : null}
         </View>
         <IconButton icon="settings" label={t('settings.title')} tone="line" onPress={() => router.push('/instellingen')} />
       </View>
@@ -65,11 +73,12 @@ export default function MineScreen() {
             <Upcoming mine={mine} />
             <Waiting />
             <History mine={mine} />
+            <GiftCodes codes={mine.giftCodes} />
             <Orders mine={mine} />
+            <MyPasses />
           </View>
           <View style={{ flex: wide ? 1 : undefined, gap: 32 }}>
             <Moodboard />
-            <Vouchers />
             <Details me={me} />
             <ContactCard />
             <AccountActions />
@@ -82,7 +91,6 @@ export default function MineScreen() {
           </View>
           <View style={{ flex: wide ? 1 : undefined, gap: 32 }}>
             <Moodboard />
-            <Vouchers />
             <ContactCard />
           </View>
         </View>
@@ -120,11 +128,12 @@ const whoOf = (a: RemoteAppointment) => whoGives(a, serviceOf(a.treatment)?.cate
 function Upcoming({ mine }: { mine: Mine }) {
   const theme = useTheme();
   const { t, text, huidlyText } = useI18n();
+  const now = useNow();
   const toast = useToast();
   const [asking, setAsking] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [failed, setFailed] = useState<{ id: string; error: ApiError } | null>(null);
-  const ahead = upcoming(mine.appointments);
+  const ahead = upcoming(mine.appointments, now);
 
   const cancel = async (a: RemoteAppointment) => {
     if (!mine.me) return;
@@ -171,13 +180,16 @@ function Upcoming({ mine }: { mine: Mine }) {
                   <Txt variant="small" style={{ flex: 1 }}>{`${t('confirm.studio')}: “${a.message}”`}</Txt>
                 </View>
               ) : null}
+              <ClubChoiceLine appointment={a.id} />
               {a.status === 'requested' ? (
                 <Txt variant="caption" color={theme.c.muted}>
                   {t('book.confirmLater')}
                 </Txt>
               ) : null}
               {failed?.id === a.id ? <Notice error={failed.error} /> : null}
-              {asking === a.id ? (
+              {late(a, now) ? (
+                <LateNotice />
+              ) : asking === a.id ? (
                 <View style={{ padding: 16, borderRadius: theme.r, backgroundColor: theme.c.sand, gap: 12 }}>
                   <Txt variant="bodyStrong">{t('me.cancelAsk', { service: name })}</Txt>
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
@@ -195,8 +207,81 @@ function Upcoming({ mine }: { mine: Mine }) {
         })
       )}
       <Txt variant="caption" color={theme.c.muted}>
-        {t('book.policy')}
+        {STUDIO.cancelAllowed ? t('book.policy', { hours: STUDIO.cancelHours }) : t('book.policyStudio')}
       </Txt>
+    </Section>
+  );
+}
+
+/**
+ * A confirmed appointment Huidly no longer lets her cancel herself: inside the studio's hours before it starts (24, Kliniek
+ * › Online boeken), or when the studio takes cancellations only itself. A request it has not answered may always go.
+ */
+const late = (a: RemoteAppointment, now: Date) =>
+  a.status === 'confirmed' && !!a.start && (!STUDIO.cancelAllowed || new Date(a.start).getTime() - now.getTime() < STUDIO.cancelHours * 3600000);
+
+/** Instead of the cancel button, inside the studio's hours: say so, and the way to reach the studio. */
+function LateNotice() {
+  const theme = useTheme();
+  const { t } = useI18n();
+  const wa = `https://wa.me/${STUDIO.phoneLink.replace(/\D/g, '')}`;
+  return (
+    <View style={{ gap: 12, padding: 14, borderRadius: theme.r, borderWidth: 1, borderColor: theme.c.lineStrong }}>
+      <View style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}>
+        <Icon name="clock" size={18} />
+        <Txt variant="small" style={{ flex: 1 }}>
+          {STUDIO.cancelAllowed ? t('me.cancelLate', { hours: STUDIO.cancelHours }) : t('me.cancelStudio')}
+        </Txt>
+      </View>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        <Button label={t('contact.call')} kind="outline" size="sm" icon="phone" onPress={() => Linking.openURL(`tel:${STUDIO.phoneLink}`).catch(() => {})} />
+        <Button label={t('contact.whatsapp')} kind="outline" size="sm" icon="chat" onPress={() => Linking.openURL(wa).catch(() => {})} />
+      </View>
+    </View>
+  );
+}
+
+/** Her gift cards' codes (once an order is paid): what is left on each and until when, to name when she pays. */
+function GiftCodes({ codes }: { codes: GiftCode[] | null }) {
+  const theme = useTheme();
+  const { t, euro, dayShort } = useI18n();
+  const shown = (codes ?? []).filter((g) => g.status !== 'void');
+  if (!shown.length) return null;
+  return (
+    <Section title={t('me.giftCards')} sub={t('me.giftHow')}>
+      {shown.map((g) => (
+        <View key={g.code} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: theme.r, backgroundColor: theme.c.sand }}>
+          <View style={{ width: 42, height: 42, borderRadius: theme.r, backgroundColor: theme.c.field, alignItems: 'center', justifyContent: 'center' }}>
+            <Icon name="gift" size={20} color={g.status === 'active' ? theme.c.ink : theme.c.muted} />
+          </View>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Txt variant="bodyStrong" style={{ writingDirection: 'ltr', letterSpacing: 1.5 }}>
+              {g.code.replace(/(\d{4})(?=\d)/g, '$1 ')}
+            </Txt>
+            <Txt variant="small" color={theme.c.inkSoft}>
+              {[t('me.giftBalance', { amount: euro(g.balance), value: euro(g.value) }), g.to ? t('gift.forName', { n: g.to }) : null].filter(Boolean).join(' · ')}
+            </Txt>
+            <Txt variant="caption" color={theme.c.muted}>
+              {g.status === 'active' ? t('me.giftUntil', { date: dayShort(dayOf(g.expires.slice(0, 10))) }) : t(`gift.status.${g.status}`)}
+            </Txt>
+          </View>
+        </View>
+      ))}
+    </Section>
+  );
+}
+
+/** Her passes from the Club (ordered, active, used up), once Huidly runs it. */
+function MyPasses() {
+  const { t } = useI18n();
+  const { card } = useClub();
+  const passes = card?.passes.filter((p) => p.status !== 'cancelled') ?? [];
+  if (!passes.length) return null;
+  return (
+    <Section title={t('me.passes')} action={t('tab.club')} onAction={() => router.navigate('/club')}>
+      {passes.map((p) => (
+        <PassRow key={p.id} pass={p} />
+      ))}
     </Section>
   );
 }
@@ -431,6 +516,11 @@ function OrderRow({ order: o, mine }: { order: RemoteOrder; mine: Mine }) {
               {t('me.track', { code: o.track })}
             </Txt>
           ) : null}
+          {(o.giftCodes ?? []).length ? (
+            <Txt variant="caption" color={theme.c.muted} style={{ writingDirection: 'ltr' }}>
+              {(o.giftCodes ?? []).map((g) => t('me.giftCode', { code: g.code })).join(' · ')}
+            </Txt>
+          ) : null}
         </View>
       </View>
       {error ? <Notice error={error} /> : null}
@@ -537,7 +627,8 @@ function Details({ me }: { me: Me }) {
 function Moodboard() {
   const theme = useTheme();
   const { t } = useI18n();
-  const { saved } = useStudio();
+  const { saved } = usePrefs();
+  const { card } = useClub();
   const looks = LOOKS.filter((l) => saved.includes(l.id));
   return (
     <Section title={t('me.moodboard')} sub={t('me.moodboardSub', { n: looks.length })} action={t('me.addLooks')} onAction={() => router.push('/inspiratie')}>
@@ -554,47 +645,12 @@ function Moodboard() {
           </Txt>
         </View>
       )}
-    </Section>
-  );
-}
-
-/** Club rewards swapped for points and passes from the Club (both still demo), waiting for the next visit. */
-function Vouchers() {
-  const theme = useTheme();
-  const { t, text } = useI18n();
-  const { vouchers, orders } = useStudio();
-  const passes = orders.flatMap((o) => o.lines.filter((l) => l.id.startsWith('pack:')).map((l) => ({ ...l, order: o.id })));
-  const items = [
-    ...vouchers.map((id, i) => ({ key: `${id}-${i}`, label: rewardById(id) ? text(rewardById(id)!.name) : null })),
-    ...passes.map((p) => {
-      const pack = PACKS.find((x) => x.id === p.id.slice(5));
-      return { key: `${p.order}-${p.id}`, label: pack ? `${p.qty > 1 ? `${p.qty}× ` : ''}${text(pack.name)} · ${pack.visits}×` : null };
-    }),
-  ].filter((x): x is { key: string; label: string } => !!x.label);
-  if (!items.length) return null;
-  return (
-    <Section title={t('me.vouchers')}>
-      {items.map((item) => (
-        <View
-          key={item.key}
-          style={{
-            flexDirection: 'row',
-            gap: 12,
-            alignItems: 'center',
-            padding: 14,
-            borderRadius: theme.r,
-            borderWidth: 1,
-            borderColor: theme.c.line,
-            backgroundColor: theme.c.field,
-          }}
-        >
-          <Icon name="gift" size={22} />
-          <Txt variant="bodyStrong" style={{ flex: 1 }}>
-            {item.label}
-          </Txt>
-          <Tag label={t('me.ready')} caps bg={theme.c.okSoft} color={theme.c.ok} />
-        </View>
-      ))}
+      {/* Signed in with the Club on, her saved looks go to Huidly (state/moodsync.ts), where the studio sees them. */}
+      {card && looks.length ? (
+        <Txt variant="caption" color={theme.c.muted}>
+          {t('me.moodboardShared')}
+        </Txt>
+      ) : null}
     </Section>
   );
 }
