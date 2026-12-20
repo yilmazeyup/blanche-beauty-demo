@@ -264,7 +264,6 @@ export const ar: BlancheMessages = {
   'settings.dataClub': 'حسابك ومواعيدك وبطاقات الهدايا والنادي (النقاط والباقات والإطلالات المحفوظة) محفوظة لدى Huidly، برنامج الاستوديو، على خوادم داخل الاتحاد الأوروبي. لغتك تبقى على هذا الجهاز.',
   'settings.privacy': 'بيان الخصوصية',
   'settings.terms': 'الشروط',
-  'settings.by': 'من Pure Clinics',
 
   // Huidly: account, requests, gift cards (the member app on Blanche's real data).
   'common.loading': 'جارٍ التحميل…',

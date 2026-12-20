@@ -264,7 +264,6 @@ export const de: BlancheMessages = {
   'settings.dataClub': 'Dein Konto, deine Termine, Gutscheine und dein Club (Punkte, Pässe und gespeicherte Looks) liegen bei Huidly, dem Programm des Studios, auf Servern in der EU. Deine Sprache bleibt auf diesem Gerät.',
   'settings.privacy': 'Datenschutzerklärung',
   'settings.terms': 'Bedingungen',
-  'settings.by': 'by Pure Clinics',
 
   // Huidly: account, requests, gift cards (the member app on Blanche's real data).
   'common.loading': 'Wird geladen…',

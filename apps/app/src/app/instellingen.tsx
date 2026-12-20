@@ -140,9 +140,6 @@ export default function Settings() {
 
       <View style={{ alignItems: 'center', paddingTop: 20, gap: 6 }}>
         <Wordmark size={40} />
-        <Txt variant="caption" color={theme.c.muted}>
-          {t('settings.by')}
-        </Txt>
         <Txt variant="caption" color={theme.c.muted} align="center">
           {`${STUDIO.name} · ${t('contact.kvk', { n: STUDIO.kvk })} · ${STUDIO.email}`}
         </Txt>

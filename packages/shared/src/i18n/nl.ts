@@ -264,7 +264,6 @@ export const nl = {
   'settings.dataClub': 'Je account, afspraken, cadeaubonnen en Club (punten, passen en bewaarde looks) staan bij Huidly, het programma van de studio, op servers in de EU. Je taal blijft op dit toestel.',
   'settings.privacy': 'Privacyverklaring',
   'settings.terms': 'Voorwaarden',
-  'settings.by': 'by Pure Clinics',
 
   // Huidly: account, requests, gift cards (the member app on Blanche's real data).
   'common.loading': 'Even laden…',
