@@ -9,8 +9,21 @@ import { STRINGS } from './i18n.js';
 export const ROOT = new URL('../', import.meta.url);
 export const link = (path = '') => new URL(path, ROOT).href;
 export const img = (key) => link(`img/${key}.webp`);
-/** The member app next to the site (blanche.savastana.com/app/). */
+/** The member app next to the site (blanche.savastana.com/app/, myblanche.nl/app/). */
 export const appLink = (path = '') => new URL(`../app/${path}`, ROOT).href;
+/**
+ * Whether the site leads to the member app. Off since the go-live of 20 Dec 2026 until the app's demo parts (example
+ * Club points, the QR pass, the demo reset) are gone: the menu, the footer, the home page's app band and phone, Mijn
+ * Blanche, the café, the subscriptions and Samenwerken then name and link the app again.
+ */
+export const APP_OPEN = true;
+/**
+ * Whether Huidly mails a client when her BIAB is due for a fresh set (its job "refill", 20 Dec 2026: 21 days after a BIAB
+ * visit, a mail with a button to book with the same stylist). Off until the mails really go out on live: Huidly's API
+ * deployed with it and the studio's client mail switched on (settings.clientMail). Then the home page, the FAQ and Mijn
+ * Blanche promise it, and Mijn Blanche lets her switch it off (PATCH /me { refillReminders }).
+ */
+export const REFILL_MAILS = false;
 
 export const LANGS = ['nl', 'en', 'ar', 'fr', 'de', 'it'];
 export const LANG_NAMES = { nl: 'Nederlands', en: 'English', ar: 'العربية', fr: 'Français', de: 'Deutsch', it: 'Italiano' };
@@ -133,6 +146,38 @@ api
 export const hoursOn = (place, date = new Date()) => place?.hours?.[String(date.getDay())] ?? null;
 export const weekdayName = (day, style = 'long') =>
   new Intl.DateTimeFormat(LOCALE[state.lang], { weekday: style }).format(new Date(2026, 10, 1 + day)); // 1 Nov 2026 is a Sunday
+
+/**
+ * A place's week in one line, Monday first, days with the same hours together: "ma–vr 08:00–16:00, za en zo
+ * 08:00–17:00" (three or more days in a row become a range). From the hours in Huidly's catalogue.
+ */
+export function hoursLine(place) {
+  const week = [1, 2, 3, 4, 5, 6, 0].map((d) => ({ d, h: place?.hours?.[String(d)] ?? null }));
+  const runs = [];
+  for (const day of week) {
+    const key = day.h ? `${day.h.open}–${day.h.close}` : '';
+    const last = runs[runs.length - 1];
+    if (last && last.key === key) last.days.push(day.d);
+    else runs.push({ key, days: [day.d] });
+  }
+  const name = (d) => weekdayName(d, 'short').replace(/\.$/, '');
+  return runs
+    .filter((r) => r.key)
+    .map((r) => `${r.days.length > 2 ? `${name(r.days[0])}–${name(r.days[r.days.length - 1])}` : listOf(r.days.map(name))} ${r.key}`)
+    .join(', ');
+}
+/** Whether a place is open on every day of the week. */
+export const openDaily = (place) => [0, 1, 2, 3, 4, 5, 6].every((d) => place?.hours?.[String(d)]);
+
+/**
+ * How a client may cancel online, as the studio set it in Huidly (Kliniek › Online boeken; /catalog "booking"):
+ * allowed or not, and until how many hours before. The site's copy of the menu has no such part: Huidly's default then
+ * (allowed, 24 hours), which is also Blanche's rule.
+ */
+export const cancelRule = () => {
+  const c = data.catalog.booking?.cancel;
+  return { allowed: c?.allowed !== false, hours: Number.isFinite(c?.hoursBefore) ? c.hoursBefore : 24 };
+};
 
 /** Fades sections in as they come into view, their titles rising line by line (none for people who prefer less motion). */
 export function reveal(root = document) {

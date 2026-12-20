@@ -17,6 +17,19 @@ export const errorText = (e) =>
       'too-late': 'errTooLate',
       'slot-taken': 'slotTaken',
       offline: 'errOffline',
+      // The Club: an item for a visit, or a pass
+      'code-unknown': 'clubErrCode',
+      'code-own': 'clubErrCodeOwn',
+      'code-not-new': 'clubErrCodeNotNew',
+      'not-for-treatment': 'clubErrTreatment',
+      'points-short': 'clubErrPoints',
+      'deal-ended': 'clubErrDeal',
+      'deal-unknown': 'clubErrDeal',
+      'pass-not-active': 'clubErrPass',
+      'pass-empty': 'clubErrPass',
+      'pass-expired': 'clubErrPass',
+      'pass-unknown': 'clubErrPass',
+      'reward-unknown': 'clubErrReward',
     }[e?.code] ?? 'errGeneric',
   );
 

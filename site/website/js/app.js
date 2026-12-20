@@ -14,9 +14,11 @@ const PAGES = {
   account: () => import('./pages/account.js'),
   about: () => import('./pages/about.js'),
   privacy: () => import('./pages/privacy.js'),
+  terms: () => import('./pages/terms.js'),
   partners: () => import('./pages/partners.js'),
   cafe: () => import('./pages/cafe.js'),
   work: () => import('./pages/work.js'),
+  notfound: () => import('./pages/notfound.js'),
 };
 
 shell();

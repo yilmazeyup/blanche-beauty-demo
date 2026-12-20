@@ -1,6 +1,7 @@
 // Cadeaubon: pick an amount (one of the studio's or one of your own), for whom and a message; pick it up in the studio
 // (pay there) or have it sent (the studio sends a payment request first). The order goes to Huidly, where the studio's
-// own admin sees it.
+// own admin sees it. The button says what it is, "Bestellen met betaalverplichting" (art. 6:230v lid 3 BW), with the
+// validity and the right of withdrawal under it (the terms page, #herroepen).
 import { account } from '../account.js';
 import { api } from '../api.js';
 import { $, L, S, data, esc, link, money, onUpdate, params } from '../core.js';
@@ -101,8 +102,9 @@ function drawSummary() {
         <div><dt>${S('total')}</dt><dd><b>${total == null ? '—' : money(total)}</b></dd></div>
       </dl>
       <p class="form-error" id="g-error" role="alert" hidden></p>
-      <button class="btn btn-cherry" type="button" data-submit ${ready ? '' : 'disabled'}>${S('placeOrder')}</button>
+      <button class="btn btn-cherry" type="button" data-submit ${ready ? '' : 'disabled'}>${S('orderWithDuty')}</button>
       <p class="fine">${order.method === 'post' ? S('payRequestLong') : S('payAtPickup')}</p>
+      <p class="fine">${S('giftTermsLine', { t: `<a class="link" href="${link('voorwaarden/#herroepen')}">${S('termsWord')}</a>` })}</p>
     </div>`;
 }
 

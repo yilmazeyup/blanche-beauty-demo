@@ -9,9 +9,15 @@
 // beyond the treatment goes with the booking as fields (designs, shape, length, a drink ready when she comes in) and in
 // the note, in Dutch, the studio's language. Photos of her nails go up right after the booking (Huidly keeps them for
 // the studio only, until 30 days after the appointment).
+// The Blanche Club (Huidly, 20 Dec 2026): a signed-in member may put one item on the visit: a pass of hers that is paid,
+// a deal of the studio (?deal=), a reward she has the points for, or, before her first paid visit, a friend's code
+// (?code=). It is checked first (club/check), goes with the booking (`club`, kept by Huidly with the appointment), and
+// is confirmed on it right after (club/choose, the same item again: harmless, and it names it for the page); the
+// studio settles it at payment.
 import { account } from '../account.js';
 import { api } from '../api.js';
-import { $, $$, L, LOCALE, S, byId, categoryName, colon, data, esc, img, link, locationOf, money, onUpdate, params, photoOf, state, treatments } from '../core.js';
+import { dealPrice, itemLine, myClub, program } from '../club.js';
+import { $, $$, L, LOCALE, S, byId, cancelRule, categoryName, colon, data, esc, img, link, locationOf, money, onUpdate, params, photoOf, state, treatments } from '../core.js';
 import { errorText, signIn } from '../signin.js';
 
 const DAYS = 28;
@@ -52,6 +58,17 @@ const choice = {
 };
 /** The nail art levels show when she opens them, or when one is chosen already. */
 const ui = { artOpen: false, photoError: '' };
+/**
+ * Her Club item for this visit (one at most): kind 'pass' | 'deal' | 'reward' | 'code' and its id (a friend's code in
+ * `code`), and what Huidly says about the Club and about her (null without a Club, or before she signs in).
+ */
+const club = {
+  kind: params.get('deal') ? 'deal' : params.get('code') ? 'code' : '',
+  id: params.get('deal') ?? '',
+  code: String(params.get('code') ?? '').slice(0, 20),
+  program: null,
+  mine: null,
+};
 /** The waiting list: open under the times (or by itself on a full day), for that day or for chosen weekdays. */
 const wait = { open: false, kind: 'day', days: new Set(), parts: new Set(['morning', 'afternoon', 'evening']), done: false, busy: false };
 
@@ -306,12 +323,15 @@ function drawPhotos() {
         `<figure class="photo-thumb"><img src="${p.url}" alt="${esc(S('photoAlt', { n: i + 1 }))}" /><button type="button" class="photo-remove" data-photo-remove="${i}" aria-label="${esc(S('remove'))}">×</button></figure>`,
     )
     .join('');
+  // What they are for and who sees them, right where she picks them (the privacy page says the same).
   box.innerHTML = `
     <div class="photo-pick">
-      <p class="field-label">${S('photosTitle')}</p>
+      <p class="field-label">${S('photosTitle')} <small>${S('optional')}</small></p>
+      <p class="fine">${S('photosSub')}</p>
       ${thumbs ? `<div class="photo-thumbs">${thumbs}</div>` : ''}
       ${choice.photos.length < MAX_PHOTOS ? `<label class="btn btn-line photo-add"><input type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" multiple data-photo-input class="sr" />${S('photosAdd')}</label>` : ''}
       ${ui.photoError ? `<p class="form-error" role="alert">${esc(ui.photoError)}</p>` : ''}
+      <p class="fine photo-privacy">${S('photosPrivacy')} <a class="link" href="${link('privacy/')}">${S('privacy')}</a></p>
     </div>`;
 }
 
@@ -617,13 +637,95 @@ function drawYou() {
   const me = account.current();
   const you = $('#b-you');
   if (me) {
-    // Her mobile number for the reminder by text message (Huidly's job "sms"), asked once when her account has none.
-    const ask = me.phone ? '' : `<label class="field you-phone"><span>${S('phoneForSms')} <small>${S('optional')}</small></span><input id="b-phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="06 12345678" /></label>`;
-    you.innerHTML = `<div class="you"><p><b>${esc(me.name ?? '')}</b><br />${esc(me.email ?? '')}${me.phone ? ` · ${esc(me.phone)}` : ''}</p><button type="button" class="link" data-signout>${S('notYou')}</button></div>${ask}`;
+    // Her phone number, so the studio can reach her about the appointment, asked once when her account has none. Not
+    // for a reminder by text message: Huidly's job "sms" sends nothing while no SMS service is linked (20 Dec 2026).
+    const ask = me.phone ? '' : `<label class="field you-phone"><span>${S('phoneContact')} <small>${S('optional')}</small></span><input id="b-phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="06 12345678" /></label>`;
+    you.innerHTML = `<div class="you"><p><b>${esc(me.name ?? '')}</b><br />${esc(me.email ?? '')}${me.phone ? ` · ${esc(me.phone)}` : ''}</p><button type="button" class="link" data-signout>${S('notYou')}</button></div>${ask}<div id="b-club"></div>`;
+    drawClub();
   } else signIn(you, { intro: S('signInToBook') });
 }
 
+/** Her Club and the program, once she is signed in (asked again after a sign-in); then the choice is drawn. */
+async function loadClub() {
+  if (!account.current()) {
+    club.mine = null;
+    return;
+  }
+  const [p, mine] = await Promise.all([program(), myClub()]);
+  club.program = p;
+  club.mine = p ? mine : null;
+  drawClub();
+  drawSummary();
+}
+
+/** What she may put on this visit, for this treatment (and day, once chosen). */
+function clubOptions() {
+  const p = club.program;
+  const m = club.mine;
+  if (!p || !m || !account.current()) return [];
+  const id = choice.treatment;
+  const day = choice.date;
+  const opts = [];
+  for (const pass of m.passes ?? []) {
+    const left = (pass.left ?? 0) - (pass.reserved ?? 0);
+    if (pass.status === 'active' && pass.treatments?.includes(id) && left > 0 && !(day && pass.validUntil && day > pass.validUntil))
+      opts.push({ kind: 'pass', id: pass.id, label: S('clubUsePass', { n: `${L(pass.name)} · ${S('passLeft', { n: left, m: pass.visits })}` }) });
+  }
+  for (const d of p.deals ?? []) {
+    if (d.treatments?.includes(id) && !(day && ((d.from && day < d.from) || (d.until && day > d.until)))) opts.push({ kind: 'deal', id: d.id, label: S('clubDeal', { n: `${L(d.title)} · ${dealPrice(d)}` }) });
+  }
+  for (const r of p.program?.rewards ?? []) {
+    if ((!r.treatments || r.treatments.includes(id)) && r.points <= (m.points?.available ?? 0)) opts.push({ kind: 'reward', id: r.id, label: S('clubReward', { n: `${L(r.name)} · ${S('clubPoints', { n: r.points })}` }) });
+  }
+  if (m.friends?.canUse) opts.push({ kind: 'code', id: '', label: S('clubCode') });
+  return opts;
+}
+
+/** The item as Huidly takes it ({ pass: id } and so on), or null for none. */
+function clubItem() {
+  if (club.kind === 'code') return club.code.trim() ? { code: club.code.trim() } : null;
+  return club.kind && club.id ? { [club.kind]: club.id } : null;
+}
+
+/** The choice under "Wie ben je": nothing, or one of her Club items for this visit; none when she has none to choose. */
+function drawClub() {
+  const box = $('#b-club');
+  if (!box) return;
+  const opts = clubOptions();
+  // A choice that no longer fits (another treatment or day) falls away; a deal or code from a link waits for the Club.
+  if (club.mine && club.kind && !opts.some((o) => o.kind === club.kind && (o.kind === 'code' || o.id === club.id))) {
+    club.kind = '';
+    club.id = '';
+  }
+  if (!opts.length) {
+    box.innerHTML = '';
+    return;
+  }
+  const radio = (kind, id, label) =>
+    `<label class="choice small"><input type="radio" name="club" value="${esc(`${kind}:${id}`)}"${club.kind === kind && (kind === 'code' || club.id === id) ? ' checked' : ''} /><span><b>${esc(label)}</b></span></label>`;
+  const off = club.program?.program?.referral?.off;
+  box.innerHTML = `
+    <fieldset class="nail-row club-pick">
+      <legend class="field-label">Blanche Club <small>${S('optional')}</small></legend>
+      <div class="choices">${radio('', '', S('clubNone'))}${opts.map((o) => radio(o.kind, o.id, o.label)).join('')}</div>
+      ${club.kind === 'code' ? `<label class="field"><span>${S('clubCodeLabel')}</span><input id="b-code" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="LISA-7KQ2" value="${esc(club.code)}" /></label>${off ? `<p class="fine">${S('clubCodeHint', { off: money(off) })}</p>` : ''}` : ''}
+      <p class="fine">${S('clubNote')}</p>
+    </fieldset>`;
+}
+
+/** The item's line in the summary, from what she picked. */
+function clubLine() {
+  if (!club.kind) return '';
+  if (club.kind === 'code') return club.code.trim() ? `${S('clubCodeLabel')} ${club.code.trim().toUpperCase()}` : '';
+  return clubOptions().find((o) => o.kind === club.kind && o.id === club.id)?.label ?? '';
+}
+
 const designNames = () => designs(level()).filter((d) => choice.art.has(d.id));
+/** Cancelling as the studio set it in Huidly (free until so many hours before, in Mijn Blanche), and paying in the studio. */
+const policy = () => {
+  const rule = cancelRule();
+  return rule.allowed ? S('policy', { h: rule.hours }) : S('policyNoCancel');
+};
 const drinkOf = (id) => drinks().find((d) => d.id === id) ?? null;
 
 function drawSummary() {
@@ -651,11 +753,12 @@ function drawSummary() {
         <div><dt>${S('duration')}</dt><dd>${S('minutes', { m: minutesOf(x) })}</dd></div>
         <div><dt>${S('price')}</dt><dd>${priceOf(x)}</dd></div>
         ${drink ? `<div class="wide"><dt>${S('coffee')}</dt><dd>${esc(L(drink.name))} · ${money(drink.price)}</dd></div>` : ''}
+        ${clubLine() ? `<div class="wide"><dt>Club</dt><dd>${esc(clubLine())}</dd></div>` : ''}
       </dl>
       <p class="form-error" id="b-error" role="alert" hidden></p>
       <button class="btn btn-cherry" type="button" data-submit ${ready ? '' : 'disabled'}>${S('requestBooking')}</button>
       <p class="fine">${ready ? S('confirmLater') : S('fillAll')}</p>
-      <p class="fine">${S('policy')}</p>
+      <p class="fine">${policy()} <a class="link" href="${link('voorwaarden/#afspraken')}">${S('terms')}</a></p>
     </div>`;
 }
 
@@ -685,6 +788,9 @@ async function submit(btn) {
       const saved = await api.updateMe({ phone });
       account.update(saved?.me ?? { phone });
     }
+    // Her Club item first: a code that is not right stops here, before anything is booked.
+    const item = clubItem();
+    if (item) await api.clubCheck({ treatment: choice.treatment, date: choice.date, ...item });
     const note = noteFor();
     const { appointment } = await api.requestAppointment({
       treatment: choice.treatment,
@@ -698,7 +804,19 @@ async function submit(btn) {
       ...(asks('length') && choice.length ? { length: choice.length } : {}),
       ...(choice.coffee ? { coffee: choice.coffee } : {}),
       ...(note ? { note } : {}),
+      ...(item ? { club: item } : {}),
     });
+    // Then the item on it (the booking stands if this fails; the page says so, unless Huidly kept it with the booking).
+    let kept = null;
+    if (item) {
+      try {
+        const res = await api.clubChoose({ appointment: appointment.id, ...item });
+        kept = itemLine(res?.choice) || clubLine();
+      } catch {
+        const held = (await myClub())?.choices?.find((c) => c.appointment === appointment.id && c.state !== 'void');
+        kept = held ? itemLine(held) : false;
+      }
+    }
     // Then her photos, one by one: the booking stands even when one does not get through.
     let sent = 0;
     for (const p of asks('photos') ? choice.photos : []) {
@@ -709,7 +827,7 @@ async function submit(btn) {
         // Counted below: the page says the photos could not all go.
       }
     }
-    done(appointment, choice.photos.length ? (sent === choice.photos.length ? 'sent' : 'failed') : null);
+    done(appointment, choice.photos.length ? (sent === choice.photos.length ? 'sent' : 'failed') : null, kept);
   } catch (e) {
     err.textContent = errorText(e);
     err.hidden = false;
@@ -723,7 +841,7 @@ async function submit(btn) {
   }
 }
 
-function done(appointment, photos) {
+function done(appointment, photos, kept = null) {
   const x = t();
   const start = appointment?.start ? new Date(appointment.start) : null;
   const when = start
@@ -740,6 +858,7 @@ function done(appointment, photos) {
         <h1 class="display">${S('thanksBooking', { n: esc(account.current()?.name?.split(' ')[0] ?? '') })}</h1>
         <p class="lede">${S('bookingDoneText', { t: esc(L(x.name)), w: esc(when) })}</p>
         ${photos ? `<p class="fine">${S(photos === 'sent' ? 'photosSent' : 'photosFailed')}</p>` : ''}
+        ${kept ? `<p class="fine">${S('clubKept', { item: esc(kept) })}</p>` : kept === false ? `<p class="fine">${S('clubNotKept')}</p>` : ''}
         <div class="actions"><a class="btn btn-ink" href="${link('account/')}">${S('myBlanche')}</a><a class="btn btn-line" href="${link('')}">${S('backHome')}</a></div>
       </div>
     </section>`;
@@ -763,6 +882,7 @@ function setTreatment(id) {
   drawTreatment();
   drawPlaces();
   drawStylist();
+  drawClub();
   drawDays();
 }
 
@@ -800,7 +920,15 @@ export function start() {
       choice.part = null;
       choice.time = null;
       resetWait();
+      drawClub();
       drawDays();
+    }
+    if (name === 'club') {
+      const [kind, ...rest] = value.split(':');
+      club.kind = kind;
+      club.id = rest.join(':');
+      drawClub();
+      if (kind === 'code') $('#b-code')?.focus();
     }
     if (name === 'part') {
       choice.part = value;
@@ -882,11 +1010,19 @@ export function start() {
     drawYou();
     drawDays();
   });
+  // A friend's code as she types it (capitals, no spaces), kept for the summary.
+  main.addEventListener('input', (e) => {
+    if (e.target.id !== 'b-code') return;
+    club.code = e.target.value.toUpperCase().replace(/\s+/g, '').slice(0, 20);
+    if (e.target.value !== club.code) e.target.value = club.code;
+    drawSummary();
+  });
   account.onChange(() => {
     if (!$('#b-you')) return;
     drawYou();
     drawWait();
     drawSummary();
+    loadClub();
   });
-  account.refresh();
+  account.refresh().then(loadClub);
 }

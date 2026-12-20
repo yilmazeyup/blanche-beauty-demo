@@ -1,6 +1,6 @@
 // One treatment: what it is, how a visit goes, how long it lasts, the nail art that goes with it, aftercare and the
 // questions people ask, with the booking button close by.
-import { $, byId, categoryName, data, esc, img, L, link, lookSpec, minutesOf, onUpdate, params, photoOf, priceLine, reveal, S, treatments } from '../core.js';
+import { $, byId, categoryName, data, esc, img, L, link, lookSpec, minutesOf, onUpdate, params, photoOf, priceLine, REFILL_MAILS, reveal, S, treatments } from '../core.js';
 import { arrow } from '../shell.js';
 
 const STICKER = { nails: 'cherry', lashes: 'lilac', brows: 'honey' };
@@ -15,6 +15,9 @@ export function start() {
   onUpdate(() => {
     const t = byId[params.get('id')] ?? byId[REPLACED[params.get('id')]] ?? treatments()[0];
     document.title = `${L(t.name)} · Blanche`;
+    // The page's description names the treatment too (on myblanche.nl the Worker already puts the Dutch one in the HTML).
+    const description = document.querySelector('meta[name="description"]');
+    if (description && L(t.description)) description.content = L(t.description);
     const steps = data.content.steps[t.category] ?? [];
     const care = data.content.aftercare[t.category] ?? [];
     // BIAB on the hands: Hawin's three nail art levels, with what each holds, its price and its time.
@@ -88,7 +91,7 @@ export function start() {
         </div>
         <div class="faq" data-reveal>
           <p class="eyebrow">${S('questions')}</p>
-          ${Array.from({ length: FAQ[t.category] ?? 0 }, (_, i) => `<details><summary>${S(`faq_${t.category}_${i + 1}_q`)}</summary><p>${S(`faq_${t.category}_${i + 1}_a`)}</p></details>`).join('')}
+          ${Array.from({ length: FAQ[t.category] ?? 0 }, (_, i) => `<details><summary>${S(`faq_${t.category}_${i + 1}_q`)}</summary><p>${S(REFILL_MAILS && t.category === 'nails' && i === 1 ? 'faqRefillMail' : `faq_${t.category}_${i + 1}_a`)}</p></details>`).join('')}
           <details><summary>${S('faq_request_q')}</summary><p>${S('faq_request_a')}</p></details>
         </div>
       </section>

@@ -1,6 +1,6 @@
 /* Blanche Café's own page (3 Dec 2026): the coffee corner next to the studio, a name of its own in the Blanche family.
    Same paper, type and hairlines as the studio's pages; its own touch is one warm crema (the stamps and the fine rules of
-   its mark, never text) and a latte paper for the stamp card. No photos yet: the menu is set like a printed card. Its mark
+   its mark, never text) and a latte paper for the card at the top. No photos yet: the menu is set like a printed card. Its mark
    and the band on the home page are in site.css; everything else of the page is here. */
 
 :root { --crema: #c9a27e; --latte: #f4ebe1; }
@@ -28,6 +28,10 @@
 .stamps li.last span { font: 400 clamp(24px, 2.2vw, 32px)/1 var(--serif); color: var(--espresso); }
 .stamp-card-foot { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin: 28px 0 0; font-size: 14px; color: var(--cacao); }
 .cafe-mark.small { font-size: 28px; }
+/* Since the go-live (20 Dec 2026) the card at the top is a few drinks from her menu; the stamp card returns once Huidly
+   keeps the stamps. Today's hours sit with the buttons. */
+.cafe-card .cafe-list { margin: 18px 0 0; }
+.cafe-intro .actions .tag { vertical-align: 0; }
 
 /* ── Four facts on a hairline ───────────────────────────────────────────── */
 
@@ -56,6 +60,10 @@
 .cafe-steps h3 { margin: 16px 0 8px; font: 400 clamp(24px, 2vw, 30px)/1.15 var(--serif); }
 .cafe-steps p { margin: 0; max-width: 40ch; color: #ede2de; }
 .cafe-stamps .actions { margin-top: 44px; }
+/* Her own card on the espresso band (signed in): the latte card with her number and stamps. */
+.cafe-stamps .stamp-mine { max-width: 560px; margin-top: 48px; color: var(--espresso); }
+.cafe-stamps .stamp-mine .eyebrow { color: var(--cacao); }
+.stamps li.last.on { background: var(--crema); box-shadow: none; }
 
 /* ── Where and when ─────────────────────────────────────────────────────── */
 

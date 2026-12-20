@@ -1,7 +1,7 @@
 // The frame of every page: the header (menu, languages, Mijn Blanche, the booking button) and the footer with the
 // studio's place and hours, its contact details and KvK number. It draws itself again when the language changes or the live menu arrives.
 import { account } from './account.js';
-import { $, LANGS, LANG_NAMES, S, appLink, data, esc, link, onUpdate, reveal, setLang, state, weekdayName } from './core.js';
+import { $, APP_OPEN, LANGS, LANG_NAMES, S, appLink, data, esc, link, onUpdate, reveal, setLang, state, weekdayName } from './core.js';
 
 // Plain labels and the booking button. The research of 2 Dec 2026 said at most four; on 3 Dec the user asked for the
 // prices in the menu too, so "Prijzen" goes to the price list and "Behandelingen" to the offer on the home page, which
@@ -16,7 +16,7 @@ const NAV = [
   ['studio/', 'navStudio'],
 ];
 const href = (path) => (path.startsWith('#') ? `${link('')}${path}` : link(path));
-const TITLES = { treatments: 'navTreatments', booking: 'bookEyebrow', shades: 'navShades', live: 'liveEyebrow', giftcard: 'navGift', account: 'myBlanche', about: 'navStudio', privacy: 'privacy', partners: 'partnersEyebrow', work: 'navWork' };
+const TITLES = { treatments: 'navTreatments', booking: 'bookEyebrow', shades: 'navShades', live: 'liveEyebrow', giftcard: 'navGift', account: 'myBlanche', about: 'navStudio', privacy: 'privacy', terms: 'terms', partners: 'partnersEyebrow', work: 'navWork', notfound: 'nfTitlePlain' };
 
 const globe = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg>`;
 const person = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1.2-4 4.2-6 8-6s6.8 2 8 6"/></svg>`;
@@ -66,7 +66,7 @@ function header() {
       <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu"><span></span><span></span><span class="sr">${S('menu')}</span></button>
     </div>`;
   $('#menu').innerHTML = `
-    <nav>${NAV.map(([path, key]) => `<a href="${href(path)}">${S(key)}</a>`).join('')}<a href="${link('account/')}">${S('myBlanche')}</a><a href="${appLink('')}">${S('theApp')}</a></nav>
+    <nav>${NAV.map(([path, key]) => `<a href="${href(path)}">${S(key)}</a>`).join('')}<a href="${link('account/')}">${S('myBlanche')}</a>${APP_OPEN ? `<a href="${appLink('')}">${S('theApp')}</a>` : ''}</nav>
     <div class="menu-foot">
       <a class="btn btn-cherry" href="${link('afspraak/')}">${S('bookNow')}</a>
       <label class="lang">${globe}<select id="lang-menu" aria-label="${esc(S('language'))}">${langs}</select></label>
@@ -123,8 +123,9 @@ function footer() {
         <a href="${link('cadeaubon/')}">${S('navGift')}</a>
         <a href="${link('cafe/')}">Blanche Café</a>
         <a href="${link('samenwerken/')}">${S('partnersEyebrow')}</a>
-        <a href="${appLink('')}">${S('theApp')}</a>
+        ${APP_OPEN ? `<a href="${appLink('')}">${S('theApp')}</a>` : ''}
         <a href="${link('account/')}">${S('myBlanche')}</a>
+        <a href="${link('voorwaarden/')}">${S('terms')}</a>
         <a href="${link('privacy/')}">${S('privacy')}</a>
       </div>
     </div>

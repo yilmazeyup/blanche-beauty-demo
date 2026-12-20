@@ -1,8 +1,8 @@
 // Behandelingen & prijzen: the whole menu by craft, as the studio keeps it in Huidly (Hawin's own menu, 6 Dec 2026):
 // what each one is, how long it takes and lasts, and the price. BIAB comes for the hands (nude and three levels of nail
-// art) and for the feet, each under its own heading.
+// art) and for the feet, each under its own heading. Then the subscriptions, and the Club's passes and deals (plans.js).
 import { $, L, S, data, esc, img, link, minutesOf, onUpdate, photoOf, priceLine, reveal, treatments } from '../core.js';
-import { plansSection, plansTab } from '../plans.js';
+import { mountPlans, plansSection, plansTab } from '../plans.js';
 
 const row = (t) => `
   <article class="menu-row">
@@ -56,7 +56,12 @@ export function start() {
       ${data.catalog.categories.map(group).join('')}
       ${plansSection()}`;
     reveal(main);
-    if (first && location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+    // The Club's passes and deals come in once Huidly answers; a link to #passen waits for them.
+    const hash = first ? location.hash.slice(1) : '';
+    mountPlans(main).then(() => {
+      if (hash === 'passen' || hash === 'aanbiedingen') document.getElementById(hash)?.scrollIntoView();
+    });
+    if (hash) document.getElementById(hash)?.scrollIntoView();
     first = false;
   });
 }

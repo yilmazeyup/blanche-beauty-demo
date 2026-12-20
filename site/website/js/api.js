@@ -1,10 +1,13 @@
 // Blanche's website talks to Huidly, the program the studio works in: client accounts (sign-in with a code by e-mail),
-// appointment requests the studio confirms, and gift card orders. The contract is docs/customer-api.md in the huidly
-// repository; every address lives here. ?api=local (kept for the visit) points at a Huidly running on this computer.
+// appointments booked at once, the waiting list and gift card orders. The contract is docs/customer-api.md in the huidly
+// repository; every address lives here. ?api=local (kept for the visit) points at a Huidly running on this computer, and
+// only when the site itself runs on this computer: on myblanche.nl it is always Huidly itself.
 
 const LIVE = 'https://huidly.com/api/klant/blanche';
 const LOCAL = 'http://localhost:7071/api/klant/blanche';
+const onThisComputer = () => ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
 const pick = () => {
+  if (!onThisComputer()) return LIVE;
   try {
     const asked = new URLSearchParams(location.search).get('api');
     if (asked) sessionStorage.setItem('blanche-api', asked);
@@ -122,8 +125,18 @@ export const api = {
   waitlist: () => call('GET', 'waitlist'),
   joinWaitlist: (w) => call('POST', 'waitlist', w),
   leaveWaitlist: (id) => call('POST', `waitlist/${encodeURIComponent(id)}/leave`, {}),
-  // Orders (gift cards)
+  // Orders (gift cards), and the gift cards of her orders once paid: their codes and what is left on them
   orders: () => call('GET', 'orders'),
   placeOrder: (o) => call('POST', 'orders', o),
   cancelOrder: (id) => call('POST', `orders/${encodeURIComponent(id)}/cancel`, {}),
+  myGiftCards: () => call('GET', 'me/gift-cards'),
+  // The Blanche Club (docs/customer-api.md "Club"): the rules, the deals that run and the passes on offer (no sign-in);
+  // her card; one item on a visit (a pass, a deal, a reward or a friend's code), checked before the booking and put on it
+  // right after; passes ordered online and paid in the studio
+  clubProgram: () => call('GET', 'club/program'),
+  club: () => call('GET', 'club'),
+  clubCheck: (c) => call('POST', 'club/check', c),
+  clubChoose: (c) => call('POST', 'club/choose', c),
+  orderPass: (type) => call('POST', 'club/passes', { type, channel: 'site' }),
+  cancelPass: (id) => call('POST', `club/passes/${encodeURIComponent(id)}/cancel`, {}),
 };

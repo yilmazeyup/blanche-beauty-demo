@@ -2,8 +2,10 @@
 // sponsorships are under way). After the research in blanche-research-2026-12 (nl-practical.md, section 9, and the
 // Reclamecode Social Media & Influencer Marketing of 1 July 2026): who Blanche is, who it works with, what it offers,
 // its ground rules, press facts and how to propose something. Only real, checked facts: no audience numbers until the
-// studio gives them. The page's own texts are here, per language; the shared ones come from js/i18n.js.
-import { $, LOCALE, S, data, esc, img, link, onUpdate, reveal, state } from '../core.js';
+// studio gives them. Since the go-live (20 Dec 2026) the app is named only once the site leads to it (core.js APP_OPEN),
+// and "a personal discount code" is not offered until Huidly can make such codes. The page's own texts are here, per
+// language; the shared ones come from js/i18n.js.
+import { $, APP_OPEN, LOCALE, S, data, esc, img, link, onUpdate, reveal, state } from '../core.js';
 import { arrow } from '../shell.js';
 
 const COPY = {
@@ -13,7 +15,9 @@ const COPY = {
     propose: 'Stuur je voorstel',
     pressLink: 'Persfeiten',
     aboutTitle: 'Over *Blanche*.',
-    about: 'Blanche is de studio van Hawin, midden in Nijmegen, in het pand van Pure Clinics. Hier draait alles om verzorgde nagels, wimpers en brows: BIAB, Korean lash lift en brow lamination. Rustig, precies en met de prijs vooraf. De website en de eigen app van Blanche zijn er in zes talen.',
+    about: 'Blanche is de studio van Hawin, midden in Nijmegen, in het pand van Pure Clinics. Hier draait alles om verzorgde nagels, wimpers en brows: BIAB, Korean lash lift en brow lamination. Rustig, precies en met de prijs vooraf.',
+    aboutApp: 'De website en de eigen app van Blanche zijn er in zes talen.',
+    aboutSite: 'De website van Blanche is er in zes talen.',
     withTitle: 'Met wie we *samenwerken*.',
     with: [
       ['Creators', 'Beauty-, lifestyle- en studentencreators uit Nijmegen en omgeving. Kleine accounts zijn ook welkom.'],
@@ -22,7 +26,7 @@ const COPY = {
       ['Sponsoring', 'Goede doelen, sportclubs en gala’s in Nijmegen, in natura: behandelingen en cadeaubonnen.'],
     ],
     offerTitle: 'Wat we *bieden*.',
-    offer: ['Een behandeling in ruil voor content, altijd zichtbaar vermeld', 'Betaalde opdrachten', 'Een persoonlijke kortingscode', 'Cadeaubonnen voor events en winacties', 'Een expert voor interviews en quotes'],
+    offer: ['Een behandeling in ruil voor content, altijd zichtbaar vermeld', 'Betaalde opdrachten', 'Cadeaubonnen voor events en winacties', 'Een expert voor interviews en quotes'],
     rulesTitle: 'Onze *spelregels*.',
     rules: [
       ['Reclame is herkenbaar', 'Bovenaan je post of in de eerste woorden van je video: “Reclame” of “Betaald partnerschap met @blanche.nl”. Kreeg je een gratis behandeling? Schrijf “Gekregen van @blanche.nl”.'],
@@ -36,7 +40,8 @@ const COPY = {
     where: '{a}, in het pand van Pure Clinics',
     team: 'Hawin (eigenaar) en Kinga (nagels)',
     reviews: '{s} uit {n} reviews op Salonized',
-    online: 'Eigen website en app, in zes talen',
+    online: 'Eigen website, in zes talen',
+    onlineApp: 'Eigen website en app, in zes talen',
     contactTitle: 'Stuur je *voorstel*.',
     contact: 'Mail ons met je naam en kanaal, je publiek, je idee, de periode die je in gedachten hebt en eventueel je budget.',
     privacy: 'We gebruiken je gegevens alleen om je voorstel te beoordelen. Lees onze {p}.',
@@ -49,7 +54,9 @@ const COPY = {
     propose: 'Send your proposal',
     pressLink: 'Press facts',
     aboutTitle: 'About *Blanche*.',
-    about: 'Blanche is Hawin’s studio in the heart of Nijmegen, inside Pure Clinics. It is all about polished nails, lashes and brows: BIAB, Korean lash lift and brow lamination. Calm, precise, and with the price up front. Blanche’s website and its own app come in six languages.',
+    about: 'Blanche is Hawin’s studio in the heart of Nijmegen, inside Pure Clinics. It is all about polished nails, lashes and brows: BIAB, Korean lash lift and brow lamination. Calm, precise, and with the price up front.',
+    aboutApp: 'Blanche’s website and its own app come in six languages.',
+    aboutSite: 'Blanche’s website comes in six languages.',
     withTitle: 'Who we *work with*.',
     with: [
       ['Creators', 'Beauty, lifestyle and student creators from Nijmegen and around. Small accounts are welcome too.'],
@@ -58,7 +65,7 @@ const COPY = {
       ['Sponsoring', 'Charities, sports clubs and galas in Nijmegen, in kind: treatments and gift cards.'],
     ],
     offerTitle: 'What we *offer*.',
-    offer: ['A treatment in exchange for content, always clearly disclosed', 'Paid assignments', 'A personal discount code', 'Gift cards for events and giveaways', 'An expert for interviews and quotes'],
+    offer: ['A treatment in exchange for content, always clearly disclosed', 'Paid assignments', 'Gift cards for events and giveaways', 'An expert for interviews and quotes'],
     rulesTitle: 'Our *ground rules*.',
     rules: [
       ['Advertising is recognisable', 'At the top of your post or in the first words of your video: “Ad” or “Paid partnership with @blanche.nl”. Got a free treatment? Write “Gifted by @blanche.nl”.'],
@@ -72,7 +79,8 @@ const COPY = {
     where: '{a}, inside Pure Clinics',
     team: 'Hawin (owner) and Kinga (nails)',
     reviews: '{s} from {n} reviews on Salonized',
-    online: 'Own website and app, in six languages',
+    online: 'Own website, in six languages',
+    onlineApp: 'Own website and app, in six languages',
     contactTitle: 'Send your *proposal*.',
     contact: 'E-mail us your name and channel, your audience, your idea, the period you have in mind and, if you have one, your budget.',
     privacy: 'We only use your details to consider your proposal. Read our {p}.',
@@ -85,7 +93,9 @@ const COPY = {
     propose: 'أرسلوا اقتراحكم',
     pressLink: 'معلومات للصحافة',
     aboutTitle: 'عن *Blanche*.',
-    about: 'Blanche هو استوديو Hawin في قلب Nijmegen، داخل مبنى Pure Clinics. كل شيء هنا يدور حول أظافر ورموش وحواجب معتنى بها: BIAB وKorean lash lift وbrow lamination. بهدوء ودقة، والسعر واضح مسبقًا. موقع Blanche وتطبيقها متاحان بست لغات.',
+    about: 'Blanche هو استوديو Hawin في قلب Nijmegen، داخل مبنى Pure Clinics. كل شيء هنا يدور حول أظافر ورموش وحواجب معتنى بها: BIAB وKorean lash lift وbrow lamination. بهدوء ودقة، والسعر واضح مسبقًا.',
+    aboutApp: 'موقع Blanche وتطبيقها متاحان بست لغات.',
+    aboutSite: 'موقع Blanche متاح بست لغات.',
     withTitle: 'مع من *نتعاون*.',
     with: [
       ['صنّاع المحتوى', 'صنّاع محتوى الجمال وأسلوب الحياة والطلاب في Nijmegen وما حولها. الحسابات الصغيرة مرحّب بها أيضًا.'],
@@ -94,7 +104,7 @@ const COPY = {
       ['الرعاية', 'جمعيات خيرية ونوادٍ رياضية وحفلات في Nijmegen، عينيًا: جلسات وبطاقات هدايا.'],
     ],
     offerTitle: 'ما *نقدّمه*.',
-    offer: ['جلسة مقابل محتوى، مع الإفصاح الواضح دائمًا', 'مهام مدفوعة', 'رمز خصم شخصي', 'بطاقات هدايا للفعاليات والمسابقات', 'خبيرة للمقابلات والتصريحات'],
+    offer: ['جلسة مقابل محتوى، مع الإفصاح الواضح دائمًا', 'مهام مدفوعة', 'بطاقات هدايا للفعاليات والمسابقات', 'خبيرة للمقابلات والتصريحات'],
     rulesTitle: '*قواعدنا*.',
     rules: [
       ['الإعلان واضح', 'في أعلى المنشور أو في الكلمات الأولى من الفيديو: «إعلان» أو «شراكة مدفوعة مع ‎@blanche.nl». حصلتم على جلسة مجانية؟ اكتبوا «هدية من ‎@blanche.nl».'],
@@ -108,7 +118,8 @@ const COPY = {
     where: '{a}، داخل مبنى Pure Clinics',
     team: 'Hawin (المالكة) وKinga (الأظافر)',
     reviews: '{s} من {n} تقييمًا على Salonized',
-    online: 'موقع وتطبيق خاصّان، بست لغات',
+    online: 'موقع خاص، بست لغات',
+    onlineApp: 'موقع وتطبيق خاصّان، بست لغات',
     contactTitle: 'أرسلوا *اقتراحكم*.',
     contact: 'راسلونا بالبريد الإلكتروني مع الاسم والقناة والجمهور والفكرة والفترة التي تفكّرون فيها، والميزانية إن وُجدت.',
     privacy: 'نستخدم بياناتكم فقط لدراسة اقتراحكم. اقرؤوا {p}.',
@@ -121,7 +132,9 @@ const COPY = {
     propose: 'Envoyer votre proposition',
     pressLink: 'Infos presse',
     aboutTitle: 'À propos de *Blanche*.',
-    about: 'Blanche est le studio de Hawin, au cœur de Nijmegen, dans les locaux de Pure Clinics. Tout tourne autour d’ongles, de cils et de sourcils soignés : BIAB, Korean lash lift et brow lamination. Au calme, avec précision, et le prix annoncé d’avance. Le site et l’application de Blanche existent en six langues.',
+    about: 'Blanche est le studio de Hawin, au cœur de Nijmegen, dans les locaux de Pure Clinics. Tout tourne autour d’ongles, de cils et de sourcils soignés : BIAB, Korean lash lift et brow lamination. Au calme, avec précision, et le prix annoncé d’avance.',
+    aboutApp: 'Le site et l’application de Blanche existent en six langues.',
+    aboutSite: 'Le site de Blanche existe en six langues.',
     withTitle: 'Avec qui nous *collaborons*.',
     with: [
       ['Créateurs', 'Créateurs beauté, lifestyle et étudiants de Nijmegen et des environs. Les petits comptes sont aussi les bienvenus.'],
@@ -130,7 +143,7 @@ const COPY = {
       ['Sponsoring', 'Associations, clubs de sport et galas à Nijmegen, en nature : soins et cartes cadeaux.'],
     ],
     offerTitle: 'Ce que nous *offrons*.',
-    offer: ['Un soin en échange de contenu, toujours clairement signalé', 'Des missions rémunérées', 'Un code de réduction personnel', 'Des cartes cadeaux pour vos événements et concours', 'Une experte pour interviews et citations'],
+    offer: ['Un soin en échange de contenu, toujours clairement signalé', 'Des missions rémunérées', 'Des cartes cadeaux pour vos événements et concours', 'Une experte pour interviews et citations'],
     rulesTitle: 'Nos *règles*.',
     rules: [
       ['La publicité se voit', 'En haut de la publication ou dans les premiers mots de la vidéo : « Publicité » ou « Partenariat rémunéré avec @blanche.nl ». Un soin offert ? Écrivez « Offert par @blanche.nl ».'],
@@ -144,7 +157,8 @@ const COPY = {
     where: '{a}, dans les locaux de Pure Clinics',
     team: 'Hawin (propriétaire) et Kinga (ongles)',
     reviews: '{s} · {n} avis sur Salonized',
-    online: 'Site et application propres, en six langues',
+    online: 'Site propre, en six langues',
+    onlineApp: 'Site et application propres, en six langues',
     contactTitle: 'Envoyez votre *proposition*.',
     contact: 'Écrivez-nous avec votre nom et votre canal, votre audience, votre idée, la période envisagée et, le cas échéant, votre budget.',
     privacy: 'Nous utilisons vos données uniquement pour étudier votre proposition. Lisez notre {p}.',
@@ -157,7 +171,9 @@ const COPY = {
     propose: 'Vorschlag senden',
     pressLink: 'Pressefakten',
     aboutTitle: 'Über *Blanche*.',
-    about: 'Blanche ist Hawins Studio mitten in Nijmegen, im Haus von Pure Clinics. Hier dreht sich alles um gepflegte Nägel, Wimpern und Brauen: BIAB, Korean lash lift und Brow Lamination. Ruhig, präzise und mit dem Preis vorab. Website und App von Blanche gibt es in sechs Sprachen.',
+    about: 'Blanche ist Hawins Studio mitten in Nijmegen, im Haus von Pure Clinics. Hier dreht sich alles um gepflegte Nägel, Wimpern und Brauen: BIAB, Korean lash lift und Brow Lamination. Ruhig, präzise und mit dem Preis vorab.',
+    aboutApp: 'Website und App von Blanche gibt es in sechs Sprachen.',
+    aboutSite: 'Die Website von Blanche gibt es in sechs Sprachen.',
     withTitle: 'Mit wem wir *zusammenarbeiten*.',
     with: [
       ['Creators', 'Beauty-, Lifestyle- und Studierenden-Creators aus Nijmegen und Umgebung. Auch kleine Accounts sind willkommen.'],
@@ -166,7 +182,7 @@ const COPY = {
       ['Sponsoring', 'Gemeinnützige Vereine, Sportclubs und Galas in Nijmegen, als Sachleistung: Behandlungen und Gutscheine.'],
     ],
     offerTitle: 'Was wir *bieten*.',
-    offer: ['Eine Behandlung gegen Content, immer klar gekennzeichnet', 'Bezahlte Aufträge', 'Einen persönlichen Rabattcode', 'Gutscheine für Events und Gewinnspiele', 'Eine Expertin für Interviews und Zitate'],
+    offer: ['Eine Behandlung gegen Content, immer klar gekennzeichnet', 'Bezahlte Aufträge', 'Gutscheine für Events und Gewinnspiele', 'Eine Expertin für Interviews und Zitate'],
     rulesTitle: 'Unsere *Spielregeln*.',
     rules: [
       ['Werbung ist erkennbar', 'Oben im Post oder in den ersten Worten des Videos: „Werbung“ oder „Bezahlte Partnerschaft mit @blanche.nl“. Gratis-Behandlung bekommen? Schreib „Geschenkt von @blanche.nl“.'],
@@ -180,7 +196,8 @@ const COPY = {
     where: '{a}, im Haus von Pure Clinics',
     team: 'Hawin (Inhaberin) und Kinga (Nägel)',
     reviews: '{s} aus {n} Bewertungen auf Salonized',
-    online: 'Eigene Website und App, in sechs Sprachen',
+    online: 'Eigene Website, in sechs Sprachen',
+    onlineApp: 'Eigene Website und App, in sechs Sprachen',
     contactTitle: 'Schick uns deinen *Vorschlag*.',
     contact: 'Schreib uns mit deinem Namen und Kanal, deinem Publikum, deiner Idee, dem gewünschten Zeitraum und, falls vorhanden, deinem Budget.',
     privacy: 'Wir nutzen deine Daten nur, um deinen Vorschlag zu prüfen. Lies unsere {p}.',
@@ -193,7 +210,9 @@ const COPY = {
     propose: 'Invia la tua proposta',
     pressLink: 'Info stampa',
     aboutTitle: 'Chi è *Blanche*.',
-    about: 'Blanche è lo studio di Hawin nel cuore di Nijmegen, nella sede di Pure Clinics. Qui tutto ruota attorno a unghie, ciglia e sopracciglia curate: BIAB, Korean lash lift e brow lamination. Con calma, con precisione e con il prezzo chiaro fin dall’inizio. Il sito e l’app di Blanche sono disponibili in sei lingue.',
+    about: 'Blanche è lo studio di Hawin nel cuore di Nijmegen, nella sede di Pure Clinics. Qui tutto ruota attorno a unghie, ciglia e sopracciglia curate: BIAB, Korean lash lift e brow lamination. Con calma, con precisione e con il prezzo chiaro fin dall’inizio.',
+    aboutApp: 'Il sito e l’app di Blanche sono disponibili in sei lingue.',
+    aboutSite: 'Il sito di Blanche è disponibile in sei lingue.',
     withTitle: 'Con chi *collaboriamo*.',
     with: [
       ['Creator', 'Creator di beauty, lifestyle e studenti di Nijmegen e dintorni. Anche i profili piccoli sono i benvenuti.'],
@@ -202,7 +221,7 @@ const COPY = {
       ['Sponsorizzazioni', 'Associazioni benefiche, club sportivi e gala a Nijmegen, in natura: trattamenti e buoni regalo.'],
     ],
     offerTitle: 'Cosa *offriamo*.',
-    offer: ['Un trattamento in cambio di contenuti, sempre dichiarato chiaramente', 'Incarichi retribuiti', 'Un codice sconto personale', 'Buoni regalo per eventi e concorsi', 'Un’esperta per interviste e citazioni'],
+    offer: ['Un trattamento in cambio di contenuti, sempre dichiarato chiaramente', 'Incarichi retribuiti', 'Buoni regalo per eventi e concorsi', 'Un’esperta per interviste e citazioni'],
     rulesTitle: 'Le nostre *regole*.',
     rules: [
       ['La pubblicità si riconosce', 'In cima al post o nelle prime parole del video: «Pubblicità» o «Partnership retribuita con @blanche.nl». Trattamento in regalo? Scrivi «Regalato da @blanche.nl».'],
@@ -216,7 +235,8 @@ const COPY = {
     where: '{a}, nella sede di Pure Clinics',
     team: 'Hawin (titolare) e Kinga (unghie)',
     reviews: '{s} · {n} recensioni su Salonized',
-    online: 'Sito e app propri, in sei lingue',
+    online: 'Sito proprio, in sei lingue',
+    onlineApp: 'Sito e app propri, in sei lingue',
     contactTitle: 'Invia la tua *proposta*.',
     contact: 'Scrivici con il tuo nome e canale, il tuo pubblico, la tua idea, il periodo che hai in mente e, se c’è, il budget.',
     privacy: 'Usiamo i tuoi dati solo per valutare la tua proposta. Leggi la nostra {p}.',
@@ -244,7 +264,7 @@ function page() {
     esc(fill(c.where, { a: `${place?.address ?? ''} ${place?.city ?? ''}` })),
     esc(c.team),
     r ? `<a class="link" href="${esc(r.url)}" rel="noopener">${esc(fill(c.reviews, { s: score, n: r.count }))}</a>` : '',
-    esc(c.online),
+    esc(APP_OPEN ? c.onlineApp : c.online),
     esc(business.kvk ?? ''),
     `<a class="link" href="https://www.instagram.com/${esc(studio.instagram)}/" rel="noopener">@${esc(studio.instagram)}</a>`,
   ];
@@ -263,7 +283,7 @@ function page() {
       <div data-reveal>
         <p class="eyebrow">Blanche</p>
         <h2 class="title">${accent(c.aboutTitle)}</h2>
-        <p class="lede">${esc(c.about)}</p>
+        <p class="lede">${esc(`${c.about} ${APP_OPEN ? c.aboutApp : c.aboutSite}`)}</p>
       </div>
     </section>
     <section class="band">

@@ -1,55 +1,85 @@
-// Privacy: what the site keeps and why, in Dutch (binding) and English. Accounts, requests and orders are kept in Huidly,
-// the studio's booking system; the site sets no cookies and uses no tracking. The paragraph on photos of her nails with
-// a booking (8 Dec 2026) is in the visitor's own language (js/i18n.js photosPrivacyText).
-import { $, S, data, esc, onUpdate, state } from '../core.js';
+// Privacy: what the site keeps and why, in Dutch (binding) and English (the other languages show the English with a note
+// that the Dutch is binding). Accounts, appointments, the waiting list and orders are kept in Huidly, the studio's
+// program, on Amazon Web Services in Frankfurt (since 18 Dec 2026; mail through Amazon SES there too); the site sets no
+// cookies and uses no analytics. What it keeps in the browser is listed by name. The paragraph on photos with a booking
+// (8 Dec 2026) is in the visitor's own language (js/i18n.js photosPrivacyText). Keep this text true when the site starts
+// keeping something new (an SMS reminder, say): it is the studio's promise to its clients. The Blanche Club's part is
+// there while Huidly answers for the Club (club/program, 20 Dec 2026).
+import { program } from '../club.js';
+import { $, S, data, esc, link, onUpdate, state } from '../core.js';
 
-const NL = (b) => `
+const NL = (b, club) => `
   <h2>Wie zijn wij</h2>
-  <p>${esc(b.name)}, ${esc(b.address)}, ${esc(b.city)}. Telefoon ${esc(b.phone)}, e-mail <a href="mailto:${esc(b.email)}">${esc(b.email)}</a>.${b.kvk ? ` KvK-nummer ${esc(b.kvk)}.` : ''}</p>
+  <p>${esc(b.name)}, ${esc(b.address)} ${esc(b.city)}, in het pand van Pure Clinics. Telefoon ${esc(b.phone)}, e-mail <a href="mailto:${esc(b.email)}">${esc(b.email)}</a>.${b.kvk ? ` KvK-nummer ${esc(b.kvk)}.` : ''} Blanche is verantwoordelijk voor de gegevens op deze site.</p>
   <h2>Wat we bewaren</h2>
-  <p>Als je een account maakt, een afspraak aanvraagt of een cadeaubon bestelt: je naam, e-mailadres en (als je het geeft) je telefoonnummer, je aanvragen en afspraken met de notitie die je meestuurt, en je bestellingen met het afleveradres. Meer vragen we niet.</p>
+  <p>Alleen wat je zelf invult als je een account maakt, een afspraak boekt, op de wachtlijst gaat of een cadeaubon bestelt:</p>
+  <ul>
+    <li><b>Je account:</b> je naam, je e-mailadres en, als je het geeft, je telefoonnummer, zodat de studio je kan bereiken over je afspraak.</li>
+    <li><b>Je afspraken:</b> de behandeling, de dag en de tijd, je stylist, wat je kiest voor je nagels (het nail art-level en de designs, de kleur, de look), of je liever rustig bent of wilt kletsen, een drankje uit Blanche Café dat klaar moet staan, en de notitie die je meestuurt.</li>
+    <li><b>Foto’s van je inspiratie,</b> als je die zelf meestuurt met een afspraak voor nail art (zie hieronder).</li>
+    <li><b>Je plek op de wachtlijst:</b> de behandeling, de dag of de weekdagen en dagdelen die je kunt, en je stylist als je er een kiest.</li>
+    <li><b>Je bestellingen:</b> de cadeaubonnen met hun bedrag en aantal, de naam en het berichtje voor op de bon, ophalen of bezorgen met het afleveradres, of je al betaald hebt, en daarna de code van elke bon en wat erop staat.</li>
+    ${club ? '<li><b>Je Blanche Club:</b> je kaartnummer en je vriendencode, je punten (uit afspraken die je in de studio betaalt) en wat je ermee inwisselt, wie er met jouw code kwam, je passen, je stempels van Blanche Café en de looks die je in de app bewaart.</li>' : ''}
+  </ul>
+  <p>Meer vragen we niet.</p>
   <h2>Waarom</h2>
-  <p>Om je aanvraag te bevestigen of te verzetten, je bestelling klaar te zetten of te versturen, en je daarover te mailen. Dat is nodig om de afspraak of de koop met je uit te voeren. We sturen geen nieuwsbrief zonder dat je daar zelf om vraagt.</p>
+  <p>Om je afspraak vast te zetten en uit te voeren, je te laten weten als er op de wachtlijst een plek vrijkomt, je bestelling klaar te zetten of te versturen, en je daarover te mailen: de bevestiging, een wijziging en je inlogcode. Dat is nodig om de afspraak of de koop met je uit te voeren. We sturen geen nieuwsbrief zonder dat je daar zelf om vraagt.</p>
   <h2>Waar</h2>
-  <p>Je gegevens staan in Huidly, het programma waarin de studio werkt (huidly.com). Huidly bewaart ze in Europa (Ierland); je aanvragen worden verwerkt via Microsoft Azure in de Verenigde Staten. Inloggen gaat met een code per e-mail; we bewaren geen wachtwoorden.</p>
+  <p>Je gegevens staan in Huidly (huidly.com), het programma waarin de studio werkt; Huidly verwerkt ze in opdracht van Blanche. Alles staat bij Amazon Web Services in het datacenter in Frankfurt, in Duitsland, binnen de EU, en ook je verzoeken worden daar verwerkt. E-mails gaan via Amazon SES, ook in Frankfurt. Inloggen gaat met een code per e-mail; we bewaren geen wachtwoorden. De website zelf staat bij GitHub Pages, en de verbindingen met de website en met Huidly lopen via Cloudflare: zoals bij elke website zien zij je IP-adres om de pagina’s te kunnen leveren.</p>
   <h2>Hoe lang</h2>
-  <p>Zolang je account bestaat. In Mijn Blanche kun je je account zelf verwijderen; afspraken en bestellingen die al bevestigd zijn, bewaart de studio zolang de wet dat vraagt (voor de boekhouding zeven jaar).</p>
+  <p>Zolang je account bestaat. In Mijn Blanche kun je je account zelf verwijderen; afspraken en bestellingen die al vaststaan, bewaart de studio zolang de wet dat vraagt (voor de boekhouding zeven jaar). Foto’s bij een afspraak worden 30 dagen na de afspraak verwijderd.</p>
   <h2>Foto’s bij je afspraak</h2>
   <p>${S('photosPrivacyText')}</p>
   <h2>Camera</h2>
-  <p>Bij “Live op je hand” gebruikt de site je camera alleen als je hem zelf aanzet. Je hand wordt op je eigen toestel herkend (met MediaPipe van Google, dat via deze site zelf wordt geladen); het camerabeeld wordt niet opgeslagen en gaat nergens heen, ook niet naar Blanche, Huidly of Google. Een foto die je maakt, blijft op je toestel en wordt alleen bewaard als je dat zelf doet. Ook de omtrek van je nagels wordt op je toestel bepaald, door een klein model: NailNet, voor Blanche getraind op foto’s met een open licentie (<a href="../vendor/nails/CREDITS.md">de bronnen</a>).</p>
-  <h2>Cookies</h2>
-  <p>Deze site zet geen cookies en volgt je niet. In je browser bewaren we alleen je taal, je login en de looks die je hebt bewaard.</p>
+  <p>Bij “Live op je hand” gebruikt de site je camera alleen als je hem zelf aanzet. Je hand wordt op je eigen toestel herkend (met MediaPipe van Google, dat via deze site zelf wordt geladen); het camerabeeld wordt niet opgeslagen en gaat nergens heen, ook niet naar Blanche, Huidly of Google. Een foto die je maakt, blijft op je toestel en wordt alleen bewaard als je dat zelf doet. Ook de omtrek van je nagels wordt op je toestel bepaald, door een klein model: NailNet, voor Blanche getraind op foto’s met een open licentie (<a href="${link('vendor/nails/CREDITS.md')}">de bronnen</a>).</p>
+  <h2>Cookies en je browser</h2>
+  <p>Deze site zet geen cookies en gebruikt geen analytics of trackers. In je browser bewaren we alleen wat de site nodig heeft: je taal (<code>blanche-lang</code>), je login (<code>blanche-token</code>) met je naam, e-mailadres en telefoonnummer voor de begroeting (<code>blanche-me</code>), de looks die je hebt bewaard (<code>blanche-saved</code>) en de nagelkleur die je het laatst koos (<code>blanche-coat</code>). Uitloggen haalt je login weg; de rest wis je in je browser.</p>
   <h2>Je rechten</h2>
-  <p>Je mag je gegevens inzien, laten verbeteren of laten verwijderen, en je kunt bezwaar maken. Mail ons daarvoor. Ben je het niet met ons eens, dan kun je een klacht indienen bij de Autoriteit Persoonsgegevens.</p>`;
+  <p>Je mag je gegevens inzien, laten verbeteren of laten verwijderen, en je kunt bezwaar maken. Je naam en telefoonnummer pas je zelf aan in Mijn Blanche, waar je ook je account verwijdert; voor de rest mail je ons. Ben je het niet met ons eens, dan kun je een klacht indienen bij de Autoriteit Persoonsgegevens.</p>`;
 
-const EN = (b) => `
+const EN = (b, club) => `
   <h2>Who we are</h2>
-  <p>${esc(b.name)}, ${esc(b.address)}, ${esc(b.city)}. Phone ${esc(b.phone)}, e-mail <a href="mailto:${esc(b.email)}">${esc(b.email)}</a>.${b.kvk ? ` Chamber of Commerce (KvK) number ${esc(b.kvk)}.` : ''}</p>
+  <p>${esc(b.name)}, ${esc(b.address)} ${esc(b.city)}, in the Pure Clinics building. Phone ${esc(b.phone)}, e-mail <a href="mailto:${esc(b.email)}">${esc(b.email)}</a>.${b.kvk ? ` Chamber of Commerce (KvK) number ${esc(b.kvk)}.` : ''} Blanche is responsible for the details on this site.</p>
   <h2>What we keep</h2>
-  <p>When you make an account, ask for an appointment or order a gift card: your name, e-mail address and (if you give it) phone number, your requests and appointments with the note you add, and your orders with the delivery address. Nothing more.</p>
+  <p>Only what you fill in yourself when you make an account, book an appointment, join the waiting list or order a gift card:</p>
+  <ul>
+    <li><b>Your account:</b> your name, your e-mail address and, if you give it, your phone number, so the studio can reach you about your appointment.</li>
+    <li><b>Your appointments:</b> the treatment, the day and time, your stylist, what you choose for your nails (the nail art level and designs, the colour, the look), whether you would rather be quiet or chat, a drink from Blanche Café to have ready, and the note you add.</li>
+    <li><b>Photos of your inspiration,</b> if you send them yourself with a nail art appointment (see below).</li>
+    <li><b>Your place on the waiting list:</b> the treatment, the day or the weekdays and parts of the day that suit you, and your stylist if you pick one.</li>
+    <li><b>Your orders:</b> the gift cards with their amount and number, the name and message for the card, pick-up or delivery with the address, whether you have paid, and then each card’s code and what is left on it.</li>
+    ${club ? '<li><b>Your Blanche Club:</b> your card number and friend code, your points (from appointments you pay in the studio) and what you exchange them for, who came with your code, your passes, your Blanche Café stamps and the looks you save in the app.</li>' : ''}
+  </ul>
+  <p>Nothing more.</p>
   <h2>Why</h2>
-  <p>To confirm or move your request, to prepare or send your order, and to e-mail you about it: that is what carrying out the appointment or purchase takes. No newsletter unless you ask for one.</p>
+  <p>To book and carry out your appointment, to let you know when a place on the waiting list comes free, to prepare or send your order, and to e-mail you about it: the confirmation, a change and your sign-in code. That is what carrying out the appointment or purchase takes. No newsletter unless you ask for one.</p>
   <h2>Where</h2>
-  <p>Your details are kept in Huidly, the program the studio works in (huidly.com), which stores them in Europe (Ireland); your requests are processed through Microsoft Azure in the United States. You sign in with a code by e-mail; no passwords are kept.</p>
+  <p>Your details are kept in Huidly (huidly.com), the program the studio works in; Huidly processes them on Blanche’s behalf. Everything is stored with Amazon Web Services in the Frankfurt data centre, in Germany, inside the EU, and your requests are processed there too. E-mails go through Amazon SES, also in Frankfurt. You sign in with a code by e-mail; no passwords are kept. The website itself is hosted on GitHub Pages, and connections to the website and to Huidly run through Cloudflare: as with any website, they see your IP address to deliver the pages.</p>
   <h2>How long</h2>
-  <p>As long as your account exists. You can delete it yourself in My Blanche; appointments and orders already confirmed are kept as long as the law requires (seven years for the books).</p>
+  <p>As long as your account exists. You can delete it yourself in My Blanche; appointments and orders already confirmed are kept as long as the law requires (seven years for the books). Photos with an appointment are deleted 30 days after it.</p>
   <h2>${S('photosPrivacyTitle')}</h2>
   <p>${S('photosPrivacyText')}</p>
   <h2>Camera</h2>
-  <p>“Live on your hand” only uses your camera when you switch it on yourself. Your hand is recognised on your own device (with Google’s MediaPipe, served by this site itself); the camera image is not stored and goes nowhere, not to Blanche, Huidly or Google. A photo you take stays on your device until you save it yourself. The outline of your nails is found on your device too, by a small model: NailNet, trained for Blanche on openly licensed photos (<a href="../vendor/nails/CREDITS.md">the sources</a>).</p>
-  <h2>Cookies</h2>
-  <p>This site sets no cookies and does not track you. Your browser only keeps your language, your sign-in and the looks you saved.</p>
+  <p>“Live on your hand” only uses your camera when you switch it on yourself. Your hand is recognised on your own device (with Google’s MediaPipe, served by this site itself); the camera image is not stored and goes nowhere, not to Blanche, Huidly or Google. A photo you take stays on your device until you save it yourself. The outline of your nails is found on your device too, by a small model: NailNet, trained for Blanche on openly licensed photos (<a href="${link('vendor/nails/CREDITS.md')}">the sources</a>).</p>
+  <h2>Cookies and your browser</h2>
+  <p>This site sets no cookies and uses no analytics or trackers. Your browser only keeps what the site needs: your language (<code>blanche-lang</code>), your sign-in (<code>blanche-token</code>) with your name, e-mail address and phone number for the greeting (<code>blanche-me</code>), the looks you saved (<code>blanche-saved</code>) and the nail colour you picked last (<code>blanche-coat</code>). Signing out removes your sign-in; you clear the rest in your browser.</p>
   <h2>Your rights</h2>
-  <p>You may see, correct or delete your details and object to their use: e-mail us. If you disagree with us, you can complain to the Dutch Data Protection Authority (Autoriteit Persoonsgegevens).</p>`;
+  <p>You may see, correct or delete your details and object to their use. You change your name and phone number yourself in My Blanche, where you can also delete your account; for anything else, e-mail us. If you disagree with us, you can complain to the Dutch Data Protection Authority (Autoriteit Persoonsgegevens).</p>`;
 
 export function start() {
   const main = $('#main');
-  onUpdate(() => {
+  let club = false;
+  const draw = () => {
     const place = data.catalog.locations.find((l) => l.id === 'nijmegen');
     const b = { ...data.catalog.business, address: place?.address ?? '', city: place?.city ?? '' };
     main.innerHTML = `
       <section class="page-head compact"><p class="eyebrow">${S('privacy')}</p><h1 class="display">${S('privacyTitle')}</h1></section>
-      <section class="band prose">${state.lang === 'nl' ? NL(b) : `<p class="note">${S('privacyBinding')}</p>${EN(b)}`}</section>`;
+      <section class="band prose">${state.lang === 'nl' ? NL(b, club) : `<p class="note">${S('privacyBinding')}</p>${EN(b, club)}`}</section>`;
+  };
+  onUpdate(draw);
+  program().then((p) => {
+    if (!p?.program) return;
+    club = true;
+    draw();
   });
 }

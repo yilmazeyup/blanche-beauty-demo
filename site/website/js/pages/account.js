@@ -1,16 +1,21 @@
 // Mijn Blanche: your appointments (booked at once since 3 Dec 2026; older requests as the studio confirmed them), what
 // you wait for on the waiting list, your gift card orders and your details, with a nudge for a fresh set once your BIAB
-// has grown out. Signed in through Huidly with an e-mail code.
+// has grown out. Signed in through Huidly with an e-mail code. Since the go-live (20 Dec 2026), as far as Huidly has
+// them: the codes of your gift cards with what is left on them, your Blanche Club (level, points, friend code, the
+// café's stamp card and card number), your passes, and the Club item on each appointment.
 import { account } from '../account.js';
 import { api } from '../api.js';
-import { $, L, LOCALE, S, appLink, byId, colon, esc, img, link, locationOf, money, onUpdate, state } from '../core.js';
+import { itemLine, myClub, spaced } from '../club.js';
+import { $, APP_OPEN, L, LOCALE, REFILL_MAILS, S, appLink, byId, cancelRule, colon, esc, img, link, locationOf, money, onUpdate, state } from '../core.js';
 import { arrow } from '../shell.js';
 import { errorText, signIn } from '../signin.js';
 
 const PARTS = { morning: 'partMorning', afternoon: 'partAfternoon', evening: 'partEvening' };
 const STATUS = { requested: 'stRequested', confirmed: 'stConfirmed', cancelled: 'stCancelled' };
 const ORDER = { new: 'orNew', ready: 'orReady', shipped: 'orShipped', done: 'orDone', cancelled: 'stCancelled' };
-let mine = { appointments: null, orders: null, waitlist: null, error: null };
+let mine = { appointments: null, orders: null, waitlist: null, club: null, giftCards: null, error: null };
+const EMPTY = { appointments: null, orders: null, waitlist: null, club: null, giftCards: null, error: null };
+const longDate = (iso) => new Intl.DateTimeFormat(LOCALE[state.lang], { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(`${String(iso).slice(0, 10)}T12:00`));
 
 const today = () => new Date().toISOString().slice(0, 10);
 /** Appointment times are the studio's clock in Nijmegen, as in the app, wherever the visitor is. */
@@ -35,6 +40,18 @@ function refill() {
   return `<section class="refill" data-reveal><span class="sticker sticker-cherry">Refill</span><h2 class="title">${S('refillTitle')}</h2><p class="lede">${S('refillText', { t: esc(L(t.name)), d: days })}</p><a class="btn btn-cherry" href="${link(`afspraak/?behandeling=${t.id}`)}">${S('bookFresh')}</a></section>`;
 }
 
+/**
+ * What she can do about an upcoming appointment: cancel it online while the studio's rule allows (Huidly's setting, free
+ * until so many hours before), or else a line that says to call or message the studio, so no button ends in an error.
+ */
+function cancelOf(a) {
+  const rule = cancelRule();
+  const start = a.start ? Date.parse(a.start) : NaN;
+  const late = a.status === 'confirmed' && Number.isFinite(start) && (!rule.allowed || start - Date.now() < rule.hours * 3600000);
+  if (!late) return `<button type="button" class="link" data-cancel="${esc(a.id)}">${S('cancel')}</button>`;
+  return `<p class="fine cancel-late">${rule.allowed ? S('cancelTooLate', { h: rule.hours }) : S('cancelByStudio')}</p>`;
+}
+
 function appointments() {
   if (mine.error) return `<p class="note">${esc(mine.error)}</p>`;
   if (!mine.appointments) return `<p class="fine">${S('loading')}</p>`;
@@ -47,8 +64,9 @@ function appointments() {
           <h3>${esc(L(a.treatmentName) || L(byId[a.treatment]?.name))}</h3>
           <p>${esc(when(a))} · ${esc(locationOf(a.location)?.city ?? a.location)}</p>
           ${a.note ? `<p class="fine">${esc(a.note)}</p>` : ''}
+          ${clubOn(a)}
           ${a.message ? `<p class="studio-says">${S('studioSays')}${colon()} ${esc(a.message)}</p>` : ''}</div>
-        ${upcoming ? `<button type="button" class="link" data-cancel="${esc(a.id)}">${S('cancel')}</button>` : ''}
+        ${upcoming ? cancelOf(a) : ''}
       </li>`;
     })
     .join('')}</ul>`;
@@ -81,6 +99,74 @@ function waiting() {
     .join('')}</ul>`;
 }
 
+/** The Club item on an appointment (a pass, a deal, a reward or a friend's code), as Huidly keeps it. */
+function clubOn(a) {
+  const c = (mine.club?.choices ?? []).find((x) => x.appointment === a.id && x.state !== 'void');
+  return c ? `<p class="fine club-on">Blanche Club${colon()} ${esc(itemLine(c))}</p>` : '';
+}
+
+/** Her gift cards (the cards of her own orders, once paid): the code to give in the studio, what is left, until when. */
+function giftCards() {
+  const list = mine.giftCards ?? [];
+  if (!list.length) return '';
+  return `<h2 class="title small" id="cadeaubonnen">${S('yourGiftCards')}</h2><ul class="list">${list
+    .map(
+      (g) => `<li class="item">
+        <div><span class="status st-${g.status === 'active' ? 'confirmed' : 'cancelled'}">${S(`gcSt_${g.status}`)}</span>
+          <h3 class="code">${esc(spaced(g.code))}</h3>
+          <p>${S('gcBalance', { b: money(g.balance ?? 0), v: money(g.value ?? 0) })}${g.expires ? ` · ${S('gcUntil', { d: esc(longDate(g.expires)) })}` : ''}</p>
+          ${g.to ? `<p class="fine">${S('giftForName', { n: esc(g.to) })}${g.orderNumber ? ` · ${esc(g.orderNumber)}` : ''}</p>` : g.orderNumber ? `<p class="fine">${esc(g.orderNumber)}</p>` : ''}</div>
+      </li>`,
+    )
+    .join('')}</ul><p class="fine">${S('gcHow')}</p>`;
+}
+
+/** Her passes: ordered (paid in the studio, may still be cancelled here), active with what is left, used, expired. */
+function passes() {
+  const list = mine.club?.passes ?? [];
+  if (!list.length) return '';
+  return `<h2 class="title small" id="passen">${S('yourPasses')}</h2><ul class="list">${list
+    .map((p) => {
+      const facts =
+        p.status === 'ordered'
+          ? S('passOrderedOn', { d: esc(longDate(p.orderedAt)) })
+          : p.status === 'active'
+            ? `${S('passLeft', { n: Math.max(0, p.left - p.reserved), m: p.visits })}${p.validUntil ? ` · ${S('gcUntil', { d: esc(longDate(p.validUntil)) })}` : ''}`
+            : '';
+      return `<li class="item">
+        <div><span class="status st-${p.status === 'active' || p.status === 'ordered' ? 'confirmed' : 'cancelled'}">${S(`passSt_${p.status}`)}</span>
+          <h3>${esc(L(p.name))}</h3>
+          <p>${esc(p.number ?? '')}${p.price ? ` · ${money(p.price)}` : ''}</p>
+          ${facts ? `<p class="fine">${facts}</p>` : ''}</div>
+        ${p.status === 'ordered' ? `<button type="button" class="link" data-cancel-pass="${esc(p.id)}">${S('cancel')}</button>` : ''}
+      </li>`;
+    })
+    .join('')}</ul>`;
+}
+
+/** Her Blanche Club, beside her details: level and points, her friend code to share, the café's card. */
+function clubCard() {
+  const c = mine.club;
+  if (!c?.member) return '';
+  const next = c.level?.next;
+  const cafe = c.cafe;
+  const need = cafe ? Math.max(1, cafe.card - 1) : 0;
+  return `
+    <section class="my-club" id="club">
+      <p class="eyebrow">Blanche Club</p>
+      <h2 class="title small">${esc(c.level?.name ?? '')}</h2>
+      <p class="my-club-points"><b>${S('clubPoints', { n: c.points?.balance ?? 0 })}</b>${next ? ` · ${S('clubNext', { n: next.toGo, l: esc(next.name) })}` : ''}</p>
+      <p class="fine">${S('clubHow')}</p>
+      ${
+        c.friends?.code
+          ? `<div class="my-club-code"><span>${S('clubFriend')}</span><b>${esc(c.friends.code)}</b><button type="button" class="link" data-share-code="${esc(c.friends.code)}">${S('clubShare')}</button></div>
+      <p class="fine">${S('clubFriendText', { off: money(c.friends.off ?? 10), p: c.friends.points ?? 100 })}</p>`
+          : ''
+      }
+      ${cafe ? `<p class="fine">${S('clubCafe')}${colon()} ${S('stampOf', { n: cafe.ready ? need : cafe.stamps, m: need })}${cafe.ready ? ` · ${S('stampReady', { p: cafe.pct })}` : ''}${c.member.card ? ` · ${S('stampCardNo', { c: esc(spaced(c.member.card)) })}` : ''}</p>` : ''}
+    </section>`;
+}
+
 function orders() {
   if (!mine.orders?.length) return `<p class="note">${S('noOrders')}</p><a class="link" href="${link('cadeaubon/')}">${S('giftCta')} ${arrow}</a>`;
   return `<ul class="list">${mine.orders
@@ -107,9 +193,9 @@ function draw() {
           <img src="${img('nails-peony')}" alt="" loading="lazy" />
           <ul class="ticks">
             <li>${S('whyRequests')}</li>
-            <li>${S('whyRefill')}</li>
+            <li>${S(REFILL_MAILS ? 'whyRefillMail' : 'whyRefill')}</li>
             <li>${S('whyGift')}</li>
-            <li>${S('whyApp')}</li>
+            ${APP_OPEN ? `<li>${S('whyApp')}</li>` : ''}
           </ul>
         </div>
       </section>`;
@@ -130,12 +216,16 @@ function draw() {
         ${waiting()}
         <h2 class="title small" id="bestellingen">${S('yourOrders')}</h2>
         ${orders()}
+        ${giftCards()}
+        ${passes()}
       </div>
       <aside class="account-side">
+        ${clubCard()}
         <form class="form" id="a-details">
           <h2 class="title small">${S('yourDetails')}</h2>
           <label class="field"><span>${S('name')}</span><input name="name" value="${esc(me.name ?? '')}" autocomplete="name" /></label>
           <label class="field"><span>${S('phone')}</span><input name="phone" type="tel" value="${esc(me.phone ?? '')}" autocomplete="tel" /></label>
+          ${REFILL_MAILS && typeof me.refillReminders === 'boolean' ? `<label class="check-line"><input type="checkbox" name="refill"${me.refillReminders ? ' checked' : ''} /><span>${S('refillToggle')}</span></label>` : ''}
           <p class="form-error" role="alert" hidden></p>
           <button class="btn btn-ink btn-sm" type="submit">${S('save')}</button>
         </form>
@@ -143,7 +233,7 @@ function draw() {
           <button type="button" class="link" data-signout>${S('signOut')}</button>
           <button type="button" class="link danger" data-delete>${S('deleteAccount')}</button>
         </div>
-        <a class="app-nudge" href="${appLink('')}">${S('accountApp')} ${arrow}</a>
+        ${APP_OPEN ? `<a class="app-nudge" href="${appLink('')}">${S('accountApp')} ${arrow}</a>` : ''}
       </aside>
     </section>`;
 }
@@ -152,12 +242,21 @@ async function load() {
   draw();
   if (!account.current()) return;
   try {
-    const [a, o, w] = await Promise.all([api.appointments(), api.orders(), api.waitlist().catch(() => ({ waitlist: [] }))]);
-    mine = { appointments: a.appointments ?? [], orders: o.orders ?? [], waitlist: w.waitlist ?? [], error: null };
+    // The Club and the gift cards' codes only as far as Huidly has them: without an answer they are left out.
+    const [a, o, w, c, g] = await Promise.all([
+      api.appointments(),
+      api.orders(),
+      api.waitlist().catch(() => ({ waitlist: [] })),
+      myClub(),
+      api.myGiftCards().catch(() => null),
+    ]);
+    mine = { appointments: a.appointments ?? [], orders: o.orders ?? [], waitlist: w.waitlist ?? [], club: c, giftCards: g?.giftCards ?? null, error: null };
   } catch (e) {
-    mine = { appointments: [], orders: [], waitlist: [], error: errorText(e) };
+    mine = { ...EMPTY, appointments: [], orders: [], waitlist: [], error: errorText(e) };
   }
   draw();
+  const hash = location.hash.slice(1);
+  if (hash) document.getElementById(hash)?.scrollIntoView();
 }
 
 export function start() {
@@ -181,6 +280,28 @@ export function start() {
       await api.cancelOrder(co.dataset.cancelOrder).catch((err) => alert(errorText(err)));
       load();
     }
+    const cp = e.target.closest('[data-cancel-pass]');
+    if (cp && confirm(S('passCancelSure'))) {
+      cp.disabled = true;
+      await api.cancelPass(cp.dataset.cancelPass).catch((err) => alert(errorText(err)));
+      load();
+    }
+    // Her friend code: shared where the device can, else copied; with a link that opens the booking with it.
+    const share = e.target.closest('[data-share-code]');
+    if (share) {
+      const code = share.dataset.shareCode;
+      const url = `${link('afspraak/')}?code=${encodeURIComponent(code)}`;
+      const text = S('clubShareText', { c: code, off: money(mine.club?.friends?.off ?? 10) });
+      try {
+        if (navigator.share) await navigator.share({ text, url });
+        else {
+          await navigator.clipboard.writeText(`${text} ${url}`);
+          share.textContent = S('copied');
+        }
+      } catch {
+        // Closed the share sheet, or no clipboard: nothing to do.
+      }
+    }
     if (e.target.closest('[data-signout]')) await account.signOut();
     if (e.target.closest('[data-delete]') && confirm(S('deleteSure'))) await account.remove().catch((err) => alert(errorText(err)));
   });
@@ -191,7 +312,7 @@ export function start() {
     const err = f.querySelector('.form-error');
     err.hidden = true;
     try {
-      const res = await api.updateMe({ name: f.name.value.trim(), phone: f.phone.value.trim(), locale: state.lang });
+      const res = await api.updateMe({ name: f.name.value.trim(), phone: f.phone.value.trim(), locale: state.lang, ...(f.refill ? { refillReminders: f.refill.checked } : {}) });
       account.update(res?.me ?? { name: f.name.value.trim(), phone: f.phone.value.trim() });
     } catch (ex) {
       err.textContent = errorText(ex);
@@ -199,7 +320,7 @@ export function start() {
     }
   });
   account.onChange(() => {
-    if (!account.current()) mine = { appointments: null, orders: null, waitlist: null, error: null };
+    if (!account.current()) mine = { ...EMPTY };
     draw();
   });
   onUpdate(draw);

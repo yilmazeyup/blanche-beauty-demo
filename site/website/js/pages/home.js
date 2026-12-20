@@ -1,15 +1,16 @@
 // The home page, classic and clear (Hawin, 2 and 3 Dec 2026; the research in blanche-research-2026-12). It opens with
 // the studio's own film under the title, as nailartclub.nl does (since 8 Dec one calm reel between two of her photos),
-// then booking, the real review score and today's hours.
+// then booking and today's hours (and a review score where data/content.json has one with a page to check it: the
+// Salonized score went at the go-live of 20 Dec 2026, see reviews()).
 // Then the three crafts with their treatments; the prices are one click further, on the treatments page (Hawin: not on
 // top). How Blanche works ("Stil of kletsen?" first), the colours of the season on a real hand, looks, gift cards, the
 // app, Instagram, the visit, and working together.
 import { api } from '../api.js';
-import { $, appLink, byId, data, esc, hoursOn, img, inSentence, L, link, listOf, LOCALE, lookSpec, money, onUpdate, reveal, S, saved, shadeArt, state, treatmentForShade, treatments, weekdayName } from '../core.js';
+import { $, APP_OPEN, REFILL_MAILS, appLink, byId, data, esc, hoursOn, img, inSentence, L, link, listOf, LOCALE, lookSpec, money, onUpdate, reveal, S, saved, shadeArt, state, treatmentForShade, treatments, weekdayName } from '../core.js';
 import { coat } from '../fx.js';
 import { palette, tryOn } from '../kleurstudio.js';
 import { arrow, brand, placeCard } from '../shell.js';
-import { cafeBand } from './cafe.js';
+import { cafeBand, mountCafeBand } from './cafe.js';
 
 /** The colours of the season (Dutch magazines, autumn and winter 2026–27): bordeaux, espresso, mocha, latte, milky, red. */
 /** December's colours from Hawin's palette: deep reds, browns and her milky white. */
@@ -28,10 +29,15 @@ function today() {
   return h ? `<li class="open">${S('todayOpen', { a: h.open, b: h.close })}</li>` : `<li class="shut">${S('todayClosed')}</li>`;
 }
 
-/** The studio's real score where its clients review it (checked on the date in data/content.json), with the source. */
+/**
+ * The studio's real score where its clients review it (checked on the date in data/content.json), with the source, and
+ * only with a page a visitor can open to check it. None since the go-live of 20 Dec 2026: Salonized is no longer used,
+ * its page (blanchebeauty.nl/reviews) only opens over plain http (the https certificate fails), and about 30 of its 82
+ * reviews are of a former hairdresser on the same account, not of Blanche's nails, lashes and brows.
+ */
 function reviews() {
   const r = data.content.reviews;
-  if (!r) return '';
+  if (!r?.url?.startsWith('https://')) return '';
   return `<li><a href="${esc(r.url)}" rel="noopener"><span class="star" aria-hidden="true">★★★★★</span>${S('reviewsLine', { s: score(r.score), n: r.count, src: esc(r.source) })}</a></li>`;
 }
 
@@ -137,7 +143,7 @@ function values() {
         <h2 class="title">${S('momentTitle')}</h2>
       </div>
       <div class="moments">${items
-        .map((k, i) => `<article class="moment${i ? '' : ' lead'}" data-reveal><span class="moment-n">0${i + 1}</span><h3>${S(`moment${k}Title`)}</h3><p>${S(`moment${k}Text`)}</p></article>`)
+        .map((k, i) => `<article class="moment${i ? '' : ' lead'}" data-reveal><span class="moment-n">0${i + 1}</span><h3>${S(`moment${k}Title`)}</h3><p>${S(k === 'Refill' && REFILL_MAILS ? 'momentRefillMail' : `moment${k}Text`)}</p></article>`)
         .join('')}</div>
     </section>`;
 }
@@ -192,7 +198,7 @@ function looks() {
         </div>
         <div class="actions">
           <a class="btn btn-line" href="${link('werk/')}">${S('navWork')} ${arrow}</a>
-          <a class="btn btn-line" href="${appLink('inspiratie')}">${S('swipeInApp')} ${arrow}</a>
+          ${APP_OPEN ? `<a class="btn btn-line" href="${appLink('inspiratie')}">${S('swipeInApp')} ${arrow}</a>` : ''}
         </div>
       </div>
       <div class="looks" tabindex="0" aria-label="${esc(S('inspo'))}">${cards}</div>
@@ -216,7 +222,9 @@ function gift() {
     </section>`;
 }
 
+/** The member app, in a phone on wide screens; only while the site leads to the app (core.js APP_OPEN). */
 function app() {
+  if (!APP_OPEN) return '';
   return `
     <section class="band app-band">
       <div class="app-text" data-reveal>
@@ -376,6 +384,8 @@ function mount(main) {
   if (season[0]) pick(season[0]);
 
   film(main);
+  // The café's stamp card in its band, once Huidly's Club answers.
+  mountCafeBand(main);
 
   // The app in a phone (wide screens: on a phone the phone is hidden, and a hidden phone never comes near, so it never
   // loads there), loaded once it comes near, also when the window only grows wide later. Until the app inside has drawn
