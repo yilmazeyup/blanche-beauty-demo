@@ -23,7 +23,7 @@ export const APP_OPEN = true;
  * deployed with it and the studio's client mail switched on (settings.clientMail). Then the home page, the FAQ and Mijn
  * Blanche promise it, and Mijn Blanche lets her switch it off (PATCH /me { refillReminders }).
  */
-export const REFILL_MAILS = false;
+export const REFILL_MAILS = true;
 
 export const LANGS = ['nl', 'en', 'ar', 'fr', 'de', 'it'];
 export const LANG_NAMES = { nl: 'Nederlands', en: 'English', ar: 'العربية', fr: 'Français', de: 'Deutsch', it: 'Italiano' };
