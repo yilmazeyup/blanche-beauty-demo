@@ -1,0 +1,11 @@
+# myblanche.nl → Blanche's website (worker.js), on the zone myblanche.nl in the Cloudflare account of savastana.com.
+# Deploy from this folder with Node 22: npx wrangler deploy
+name = "myblanche-site"
+main = "worker.js"
+compatibility_date = "2026-12-19"
+workers_dev = false
+preview_urls = false
+routes = [
+  { pattern = "myblanche.nl/*", zone_name = "myblanche.nl" },
+  { pattern = "www.myblanche.nl/*", zone_name = "myblanche.nl" },
+]
