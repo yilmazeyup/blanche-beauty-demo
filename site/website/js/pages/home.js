@@ -15,6 +15,8 @@ import { cafeBand, mountCafeBand } from './cafe.js';
 /** The colours of the season (Dutch magazines, autumn and winter 2026–27): bordeaux, espresso, mocha, latte, milky, red. */
 /** December's colours from Hawin's palette: deep reds, browns and her milky white. */
 const SEASON = ['truered', 'wine', 'redwood', 'tiramisu', 'macadamia', 'bride'];
+/** The line under the big name, like a logo's line (Hawin, 20 Dec 2026): her own words, the same in every language. */
+const TAGLINE = 'Nails • Lashes • Brows';
 /** The studio's own work for the Instagram row. */
 const OWN = ['nails-red', 'nails-peony', 'nails-sparkle', 'lashes-lift', 'brows-map', 'nails-nude'];
 
@@ -66,8 +68,8 @@ function hero() {
   return `
     <section class="intro">
       <div class="intro-head">
-        <p class="eyebrow">${S('heroEyebrow')}</p>
         <h1 class="hero-name">Blanche</h1>
+        <p class="hero-tagline">${TAGLINE}</p>
       </div>
       <div class="film" role="group" aria-label="${esc(S('filmLabel'))}">${still('img-1782', 'left', link('werk/?soort=lashes'), esc(crafts.join(' & ')))}
         <figure class="film-main">

@@ -6,7 +6,9 @@
 <!-- The share preview (site/website/img/blanche-og.jpg, 1200 x 630) that WhatsApp, Instagram DMs and LinkedIn show for
      the website, the start page and Samenwerken. Served from the built site (copy to _site/_film/og.html) and saved as
      a 1200 x 630 screenshot. Brand colours of 3 Dec 2026: #FFFDF8, #40272A, #4A252B; the photo is the studio's own
-     True Red. The words follow the website's hero: since 3 Dec 2026 a big "Blanche" (Hawin; no "Beauty", no line under it). -->
+     True Red. The words follow the website's hero: since 3 Dec 2026 a big "Blanche" (Hawin; no "Beauty"), since 20 Dec
+     with her line "Nails • Lashes • Brows" under it (Hawin), no small name in the bar (8 Dec) and no review score (it
+     went at the go-live of 20 Dec 2026). -->
 <style>
   @font-face { font-family: 'Noto Serif Display'; src: url('/website/fonts/NotoSerifDisplay-Regular.woff') format('woff'); }
   @font-face { font-family: 'Noto Serif Display'; src: url('/website/fonts/NotoSerifDisplay-Italic.woff') format('woff'); font-style: italic; }
@@ -19,36 +21,32 @@
   html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; background: var(--paper); color: var(--ink); font-family: 'Instrument Sans', sans-serif; }
   header { position: absolute; inset: 0 0 auto 0; height: 62px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 0 48px; border-bottom: 1px solid var(--line); background: var(--paper); z-index: 2; }
   nav { display: flex; gap: 22px; font: 500 11px/1 'Instrument Sans', sans-serif; letter-spacing: 0.16em; text-transform: uppercase; }
-  .mark { text-align: center; line-height: 1; }
-  .mark b { display: block; font: 400 31px/1 'Pinyon Script', cursive; }
-  .mark small { display: block; margin-top: 3px; font: 600 8.5px/1 'Instrument Sans', sans-serif; letter-spacing: 0.5em; margin-right: -0.5em; text-transform: uppercase; }
   .tools { justify-self: end; display: flex; align-items: center; gap: 18px; font: 500 13px 'Instrument Sans', sans-serif; }
   .tools .book { padding: 10px 15px; background: var(--book); color: var(--paper); font: 600 11px/1 'Instrument Sans', sans-serif; letter-spacing: 0.14em; text-transform: uppercase; }
   main { position: absolute; inset: 62px 0 0 0; display: grid; grid-template-columns: 546px 1fr; }
-  .words { padding: 50px 48px 0; }
-  .eyebrow { margin: 0 0 14px; font: 600 11px/1.2 'Instrument Sans', sans-serif; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
-  h1 { margin: 4px 0 0 -4px; font: 400 146px/1.08 'Pinyon Script', cursive; color: var(--ink); }
-  .actions { display: flex; gap: 12px; margin-top: 22px; }
+  .words { padding: 78px 48px 0; }
+  h1 { margin: 0 0 0 -4px; font: 400 146px/1.08 'Pinyon Script', cursive; color: var(--ink); }
+  .tagline { margin: -20px 0 0; font: 600 12px/1.2 'Instrument Sans', sans-serif; letter-spacing: 0.22em; text-transform: uppercase; color: var(--muted); }
+  .actions { display: flex; gap: 12px; margin-top: 40px; }
   .btn { padding: 14px 20px; font: 600 12px/1 'Instrument Sans', sans-serif; letter-spacing: 0.14em; text-transform: uppercase; }
   .btn.book { background: var(--book); color: var(--paper); }
   .btn.line { box-shadow: inset 0 0 0 1px var(--ink); }
   .trust { position: absolute; left: 48px; bottom: 30px; width: 450px; padding-top: 16px; border-top: 1px solid var(--line); display: flex; gap: 22px; font: 400 13px 'Instrument Sans', sans-serif; color: var(--ink-soft); }
-  .trust .star { color: var(--book); letter-spacing: 0.05em; margin-right: 6px; }
   .photo { background: url('/website/img/nails-red.webp') center 58% / cover no-repeat; }
 </style>
 </head>
 <body>
 <header>
   <nav><span>Prijzen</span><span>Kleurstudio</span><span>Cadeaubon</span><span>De studio</span></nav>
-  <div class="mark"><b>Blanche</b></div>
+  <span></span>
   <div class="tools"><span>Mijn Blanche</span><span class="book">Boek nu</span></div>
 </header>
 <main>
   <div class="words">
-    <p class="eyebrow">Nagels · Wimpers · Brows</p>
     <h1>Blanche</h1>
+    <p class="tagline">Nails • Lashes • Brows</p>
     <div class="actions"><span class="btn book">Boek een afspraak</span><span class="btn line">Bekijk prijzen</span></div>
-    <div class="trust"><span><span class="star">★★★★★</span>5,0 uit 82 reviews op Salonized</span><span>Sint Annastraat 1, Nijmegen</span></div>
+    <div class="trust"><span>Sint Annastraat 1, Nijmegen</span></div>
   </div>
   <div class="photo" role="img" aria-label="True Red"></div>
 </main>
