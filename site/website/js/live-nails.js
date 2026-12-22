@@ -428,6 +428,7 @@ function paintNail(ctx, nail, look, light) {
 
 const CROP = 96; // NailNet's crop
 const LAYER = 192; // the nail is painted at twice the crop's size, for smooth edges
+const HOLD = 400; // ms a nail NailNet lost on the camera is still painted on its last outline
 const canvasOf = (size) => Object.assign(document.createElement('canvas'), { width: size, height: size });
 
 /** The square around a nail the model looks at: centred on the nail, turned so it points up, twice its natural length. */
@@ -456,7 +457,8 @@ function cropInto(target, source, roi) {
 /**
  * The nail in NailNet's answer as a clean shape: of the regions above 0.5, the one that lies most in the middle band of
  * the crop, as its convex hull (nails are convex; the hull smooths a ragged edge and fills a missed streak).
- * Returns { hull: [[x, y], …] in crop pixels, area, top, bottom, left, right } or null.
+ * Returns { hull: [[x, y], …] in crop pixels, area, top, bottom, left, right, sure } or null; sure is NailNet's mean
+ * probability over the region.
  */
 function nailShape(probs) {
   const n = CROP * CROP;
@@ -489,6 +491,7 @@ function nailShape(probs) {
   // Monotone-chain hull over the region's pixel corners.
   const pts = [];
   let top = CROP, bottom = 0, left = CROP, right = 0;
+  let sure = 0;
   for (const i of best.pixels) {
     const x = i % CROP;
     const y = (i / CROP) | 0;
@@ -496,6 +499,7 @@ function nailShape(probs) {
     if (y > bottom) bottom = y;
     if (x < left) left = x;
     if (x > right) right = x;
+    sure += probs[i];
     pts.push([x, y], [x + 1, y], [x, y + 1], [x + 1, y + 1]);
   }
   pts.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
@@ -518,7 +522,7 @@ function nailShape(probs) {
     const [x2, y2] = hull[(k + 1) % hull.length];
     area += x1 * y2 - x2 * y1;
   }
-  return { hull, area: Math.abs(area) / 2, top, bottom: bottom + 1, left, right: right + 1 };
+  return { hull, area: Math.abs(area) / 2, top, bottom: bottom + 1, left, right: right + 1, sure: sure / best.pixels.length };
 }
 
 const shapeCanvas = canvasOf(LAYER);
@@ -617,16 +621,40 @@ function strays(nails, outlines) {
   return out;
 }
 
+/**
+ * Whether NailNet's shape has the size of a nail. Only a shape of an absurd size is a miss: then the nail is drawn from
+ * the points instead. A real nail covers about twice the area the points expect, a long one three or four times; a
+ * tighter limit (2.6 until December 2026) swapped long nails for a short round one, which fit them worse every time
+ * (ml/nails/evaluate.py, which runs these steps).
+ */
+function believable(nail, shape, roi) {
+  const ratio = sizeOf(nail, shape, roi);
+  return ratio >= 0.2 && ratio <= 6;
+}
+
+/** NailNet's shape against the nail the points expect: 1 is the same area. */
+function sizeOf(nail, shape, roi) {
+  const expected = (Math.PI / 4) * nail.natural * nail.width * (CROP / roi.side) ** 2;
+  return shape.area / Math.max(expected, 1);
+}
+
+/**
+ * Whether NailNet's shape is a nail to paint. A believable size, and not a small faint patch: where a finger is out
+ * of sight, its crop shows skin, and NailNet may find a speck there (a hidden thumb on 22 December 2026: 0.3 of the
+ * nail's area at a mean probability of 0.69). Real nails it is sure of (0.96 or more); a thumb seen from the side
+ * comes out small and faint too, but not both (0.7 of the area at 0.72).
+ */
+function nailToPaint(nail, shape, roi) {
+  if (!believable(nail, shape, roi)) return false;
+  return sizeOf(nail, shape, roi) >= 0.5 || shape.sure >= 0.8;
+}
+/** NailNet's mean probability over a nail it is sure of. */
+const SURE = 0.9;
+
 function paintMasked(ctx, nail, look, light, shape, roi) {
-  if (!shape) return false;
+  if (!shape || !believable(nail, shape, roi)) return false;
   const k = LAYER / roi.side; // frame pixels → layer pixels
   const f = LAYER / CROP; // crop pixels → layer pixels
-  // Only a shape of an absurd size is a miss: then the nail is drawn from the points instead. A real nail covers about
-  // twice the area the points expect, a long one three or four times; a tighter limit (2.6 until December 2026) swapped
-  // long nails for a short round one, which fit them worse every time (ml/nails/evaluate.py, which runs these steps).
-  const expected = (Math.PI / 4) * nail.natural * nail.width * (CROP / roi.side) ** 2;
-  const ratio = shape.area / Math.max(expected, 1);
-  if (ratio < 0.2 || ratio > 6) return false;
 
   const cx = ((shape.left + shape.right) / 2) * f;
   const base = shape.bottom * f;
@@ -743,6 +771,7 @@ export function liveNails(stage, { onStatus = () => {}, points = false, model: u
   let modelLoading = null;
   let busy = false; // one run of the model at a time; the frames in between use its last answer
   const masks = new Map(); // "hand:finger" → { probs, time }
+  let lookAt = []; // the last frame's nails of every finger, painted or not, for NailNet
   const crops = [];
   stage.dataset.model = useModel ? 'loading' : 'off';
 
@@ -775,11 +804,23 @@ export function liveNails(stage, { onStatus = () => {}, points = false, model: u
       const probs = await nailModel.run(rois.map((roi, i) => cropInto((crops[i] ??= canvasOf(CROP)), source, roi)), { mirror });
       const now = performance.now();
       probs.forEach((p, i) => {
-        const prev = masks.get(nails[i].key);
+        const nail = nails[i];
+        const prev = masks.get(nail.key);
         const next = new Float32Array(p);
         // Calm the edge: blend with the last answer for the same nail while it is fresh.
         if (prev && now - prev.time < 400 && keep > 0) for (let j = 0; j < next.length; j++) next[j] = next[j] * keep + prev.probs[j] * (1 - keep);
-        masks.set(nails[i].key, { probs: next, time: now });
+        // The nail in the answer, if it holds one of a believable size; the last one found is kept as `held`.
+        let shape = nailShape(next);
+        if (shape && !nailToPaint(nail, shape, roiOf(nail))) shape = null;
+        masks.set(nail.key, {
+          probs: next,
+          time: now,
+          shape,
+          held: shape ?? prev?.held, // the last nail found, for a painted nail NailNet loses for a moment
+          hits: shape ? (prev?.hits ?? 0) + 1 : 0, // answers in a row with a nail
+          answers: (prev?.answers ?? 0) + 1,
+          paintedAt: prev?.paintedAt, // when the nail was last painted on a fresh answer
+        });
       });
     } catch {
       // keep drawing from the points
@@ -841,12 +882,17 @@ export function liveNails(stage, { onStatus = () => {}, points = false, model: u
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     const found = result?.landmarks ?? [];
     stage.dataset.hands = String(found.length);
+    lookAt = [];
     if (!found.length) {
       hands.clear();
       say('searching');
       return;
     }
+    const now = performance.now();
     const nails = [];
+    // nail → NailNet's outline of it: from its fresh answer, or, for a moment after it lost the nail (a finger moving
+    // fast blurs), the last one it found
+    const outlines = new Map();
     let palms = 0;
     const seen = new Set();
     found.forEach((marks, i) => {
@@ -855,13 +901,52 @@ export function liveNails(stage, { onStatus = () => {}, points = false, model: u
       seen.add(name);
       const pts = pointsOf(name, marks, time, steady);
       const hand = hands.get(name);
+      // Every finger's nail as if the back of the hand faced the camera. NailNet looks at all of them, also when the
+      // points say palm: the nails it finds tell which side of the hand is in view.
+      const all = nailsOf(pts, look.shape, true);
+      // Until NailNet has looked at this hand once, its nails are drawn from the points, as without NailNet.
+      const judged = all.some((nail) => (masks.get(`${name}:${nail.finger}`)?.answers ?? 0) > 0);
+      let shown = 0; // fingers, the thumb left out, where NailNet is sure of a nail
+      for (const nail of all) {
+        nail.key = `${name}:${nail.finger}`;
+        nail.judged = judged;
+        const mask = masks.get(nail.key);
+        let shape = mask && (mode === 'photo' || now - mask.time < 900) ? mask.shape : null;
+        let held = false;
+        if (mode === 'camera' && mask) {
+          // On the camera a nail neither flickers on nor off: one that comes into view later waits for NailNet's second
+          // look, and one painted a moment ago stays on its last outline while NailNet loses it (a moving finger blurs).
+          const showing = now - (mask.paintedAt ?? -Infinity) < HOLD;
+          if (shape && !showing && mask.hits < 2 && mask.answers > 1) shape = null;
+          if (!shape && showing && mask.held) [shape, held] = [mask.held, true];
+        }
+        if (!shape) continue;
+        outlines.set(nail, { shape, roi: roiOf(nail), held });
+        if (nail.finger > 0 && shape.sure >= SURE) shown += 1;
+      }
+      lookAt.push(...all);
       // An unsure left/right call says nothing about the side; then trust the visitor to show the back of the hand.
-      const back = (category?.score ?? 0) < 0.6 ? true : backOfHand(pts, name);
+      const told = (category?.score ?? 0) < 0.6 ? true : backOfHand(pts, name);
+      // MediaPipe can also be sure and wrong. With the thumb out of sight, the back of one hand has the outline of the
+      // other hand's palm: on 22 December 2026 a left hand on a phone's back camera, nails in full view, was called a
+      // right hand's palm at 0.94, and the page asked to turn the hand. Nails NailNet is sure of on two fingers settle it.
+      const back = told || shown >= 2;
       hand.back = steady ? Math.min(Math.max(hand.back + (back ? 1 : -1), -2), 2) : back ? 1 : -1;
-      const own = nailsOf(pts, look.shape, hand.back > 0);
-      for (const nail of own) nail.key = `${name}:${nail.finger}`;
+      const own = hand.back > 0 ? all : all.filter((nail) => nailShows(pts, nail.finger, false));
+      // Turned around by MediaPipe, the points are off: that hand's pinky lay on the ring finger's edge and its thumb across
+      // the back of the hand, where NailNet found faint shapes (0.83 and 0.69). Then only the nails it is sure of count.
+      // A nail painted a moment ago stays while NailNet is fairly sure of it, so a nail near the bar does not flicker.
+      if (!told && hand.back > 0) {
+        for (const nail of own) {
+          const sure = outlines.get(nail)?.shape.sure ?? 1;
+          const was = masks.get(nail.key)?.paintedAt ?? -Infinity;
+          if (sure < (now - was < HOLD ? SURE - 0.15 : SURE)) outlines.delete(nail);
+        }
+      }
       if (own.length) nails.push(...own);
-      else palms += 1;
+      // "Turn your hand" only once NailNet has looked at this hand (or cannot run): until then MediaPipe's word alone
+      // would ask the visitor to turn a hand that already shows its nails.
+      else if (stage.dataset.model === 'off' || all.some((nail) => (masks.get(nail.key)?.answers ?? 0) >= 3)) palms += 1;
       if (points) {
         // For checking: the 21 points, each finger's last bone in yellow, and the tips numbered thumb (0) to pinky (4).
         ctx.save();
@@ -878,29 +963,56 @@ export function liveNails(stage, { onStatus = () => {}, points = false, model: u
         });
         for (const p of pts) dot(ctx, p.x, p.y, Math.max(2, canvas.width / 300), 'rgba(111, 79, 232, 0.9)');
         ctx.fillStyle = 'rgba(111, 79, 232, 1)';
-        ctx.fillText(`${name} ${(category?.score ?? 0).toFixed(2)} ${back ? 'back' : 'palm'}`, pts[0].x + 8, pts[0].y + 16);
+        const side = `${told ? 'back' : 'palm'}${shown ? `, ${shown} nails` : ''}${back && !told ? ' → back' : ''}`;
+        ctx.fillText(`${name} ${(category?.score ?? 0).toFixed(2)} ${side}`, pts[0].x + 8, pts[0].y + 16);
         ctx.restore();
       }
     });
     for (const name of [...hands.keys()]) if (!seen.has(name)) hands.delete(name);
     nails.sort((a, b) => b.z - a.z); // farthest first, so nearer fingers cover them
-    const now = performance.now();
-    const outlines = new Map(); // nail → its outline from NailNet, while the mask is fresh
-    for (const nail of nails) {
-      const mask = masks.get(nail.key);
-      const shape = mask && (mode === 'photo' || now - mask.time < 900) ? nailShape(mask.probs) : null;
-      if (shape) outlines.set(nail, { shape, roi: roiOf(nail) });
-    }
-    const skip = strays(nails, outlines);
+    // With NailNet, only the nails it sees are painted: a finger out of the picture, a thumb tucked behind the hand or a
+    // nail turned away gets none (the points would put one where MediaPipe guesses the finger is; the user, 22 December
+    // 2026: not all five fingers are always in view). Without NailNet (still loading, or this browser cannot run it),
+    // and on a hand it has not looked at yet, every nail is drawn from the points, as before.
+    const fromPoints = (nail) => !nailModel || !nail.judged;
+    const drawn = nails.filter((nail) => outlines.has(nail) || fromPoints(nail));
+    const skip = strays(drawn, outlines);
     let outlined = 0;
-    for (const nail of nails) {
+    let painted = 0;
+    for (const nail of drawn) {
       if (skip.has(nail)) continue;
       const own = outlines.get(nail);
-      if (own && paintMasked(ctx, nail, look, light, own.shape, own.roi)) outlined += 1;
-      else paintNail(ctx, nail, look, light);
+      if (own && paintMasked(ctx, nail, look, light, own.shape, own.roi)) {
+        outlined += 1;
+        painted += 1;
+        const mask = masks.get(nail.key);
+        if (mask && !own.held) mask.paintedAt = now;
+      } else if (fromPoints(nail)) {
+        paintNail(ctx, nail, look, light);
+        painted += 1;
+      }
     }
-    stage.dataset.outlined = String(outlined); // nails painted on NailNet's outline (the rest from the points)
-    say(nails.length ? 'tracking' : palms ? 'palm' : 'searching');
+    if (points) {
+      // For checking: per nail, the finger, NailNet's size against the nail the points expect, its mean probability,
+      // and its distance from the middle of the crop.
+      ctx.save();
+      ctx.font = `${Math.max(11, canvas.width / 55)}px sans-serif`;
+      for (const nail of lookAt) {
+        const own = outlines.get(nail);
+        const expected = (Math.PI / 4) * nail.natural * nail.width * (CROP / (own?.roi.side ?? 1)) ** 2;
+        const text = own
+          ? `${nail.finger} ×${(own.shape.area / Math.max(expected, 1)).toFixed(1)} p${own.shape.sure.toFixed(2)} ↔${Math.round(Math.hypot((own.shape.left + own.shape.right) / 2 - CROP / 2, (own.shape.top + own.shape.bottom) / 2 - CROP / 2))}`
+          : `${nail.finger} –`;
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
+        ctx.fillRect(nail.x - 4, nail.y - 14, ctx.measureText(text).width + 8, 18);
+        ctx.fillStyle = '#7CFC9A';
+        ctx.fillText(text, nail.x, nail.y);
+      }
+      ctx.restore();
+    }
+    stage.dataset.outlined = String(outlined); // nails painted on NailNet's outline (the rest, if any, from the points)
+    stage.dataset.painted = String(painted);
+    say(painted ? 'tracking' : palms ? 'palm' : 'searching');
     return nails;
   }
 
@@ -965,8 +1077,8 @@ export function liveNails(stage, { onStatus = () => {}, points = false, model: u
           result = null;
         }
         if (frame++ % 12 === 0) light = measureLight(video, result);
-        const nails = draw(stamp, true);
-        if (nails?.length) findOutlines(video, nails);
+        draw(stamp, true);
+        if (lookAt.length) findOutlines(video, lookAt);
       }
       handle = requestAnimationFrame(step);
     };
@@ -989,9 +1101,9 @@ export function liveNails(stage, { onStatus = () => {}, points = false, model: u
     mode = 'photo';
     stage.dataset.mode = 'photo';
     masks.clear();
-    const nails = draw(0, false);
-    if (nailModel && nails?.length) {
-      await findOutlines(picture, nails, { keep: 0, mirror: true });
+    draw(0, false);
+    if (nailModel && lookAt.length) {
+      await findOutlines(picture, lookAt, { keep: 0, mirror: true });
       draw(0, false);
     }
   }
