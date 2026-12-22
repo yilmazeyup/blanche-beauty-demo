@@ -139,7 +139,7 @@ export function start() {
   }
 
   function showChoice() {
-    $('.live-chosen', main).innerHTML = `<p class="eyebrow">${esc(S('liveEyebrow'))}</p><h2 class="title">${esc(pick.shade.name)}</h2><p class="small">${esc(lookLine())}</p>`;
+    $('.live-chosen', main).innerHTML = `<p class="eyebrow">${esc(S('liveEyebrow'))}</p><h2 class="title" translate="no">${esc(pick.shade.name)}</h2><p class="small">${esc(lookLine())}</p>`;
     for (const a of $$('[data-book]', main)) a.href = bookUrl();
     for (const group of ['shape', 'shade', 'art']) {
       const value = group === 'shade' ? pick.shade.id : pick[group];

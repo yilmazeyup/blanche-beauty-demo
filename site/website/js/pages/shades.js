@@ -47,7 +47,7 @@ export function start() {
     const pick = (s) => {
       current = s;
       hand.set(s);
-      $('.studio-chosen', main).innerHTML = `<p class="eyebrow">${S(`fam_${s.family}`)} · ${S(`fin_${s.finish}`)}</p><h2 class="title">${esc(s.name)}</h2>${swatchLink(s.id)}`;
+      $('.studio-chosen', main).innerHTML = `<p class="eyebrow">${S(`fam_${s.family}`)} · ${S(`fin_${s.finish}`)}</p><h2 class="title" translate="no">${esc(s.name)}</h2>${swatchLink(s.id)}`;
       markSwatches(main, s.id);
       const book = $('[data-book-shade]', main);
       book.href = link(bookingLink(s));

@@ -21,6 +21,9 @@ const SITE = `https://${HOST}`;
 const KEEP = ['/app/', '/admin/'];
 /** Statuses that never carry a body. */
 const NO_BODY = new Set([101, 204, 205, 304]);
+// What browsers check again on every visit: pages (an address ending in / or without a file extension), code, styles,
+// data, and NailNet (vendor/nails). See fetch below.
+const FRESH = /(?:\/|\/[^./]+|\.(?:html?|m?js|css|json|webmanifest|txt|xml))$|^\/vendor\/nails\//;
 /** The demo's absolute addresses, the website's own first. */
 const DEMO = /https?:\/\/blanche\.savastana\.com\/(website\/)?/g;
 /** The demo's line that keeps a page out of search results (every page of the website has it; the demo keeps it). */
@@ -157,6 +160,11 @@ export default {
       else return text('Not found\n', 'text/plain', 404);
     }
     const headers = new Headers(response.headers);
+    // Pages and code are checked again on every visit (a 304 while unchanged), so a fix reaches a phone at once. Cloudflare
+    // otherwise tells browsers to keep them four hours (its Browser Cache TTL): on 22 December 2026 a phone that had
+    // opened the try-on before a fix went on testing the old code. Pictures, films, fonts and MediaPipe keep the long
+    // cache; NailNet's weights are checked too, as they change with its layer list (nailnet.json).
+    if ((response.ok || response.status === 304) && FRESH.test(url.pathname)) headers.set('cache-control', 'no-cache');
     // GitHub Pages adds a missing trailing slash with a redirect to its own address: keep the visitor here.
     const location = headers.get('location');
     if (location) headers.set('location', place(location));
