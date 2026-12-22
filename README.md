@@ -95,7 +95,8 @@ packages/shared/   languages (nl, en, ar, fr, de, it), formatting, and the studi
 site/              the demo site's start page, the studio's website (site/website/), the help page (site/hulp/) and the
                    Instagram proposal (site/instagram/)
 marketing/         Instagram for Blanche: marketing/instagram/build.mjs renders it into site/instagram/
-scripts/           builds and serves the demo site the way GitHub Pages publishes it
+scripts/           builds and serves the demo site the way GitHub Pages publishes it, and myblanche.nl (build-cf.mjs)
+domain/            myblanche.nl: the Cloudflare Pages files (domain/pages/) and the Worker from before (for a rollback)
 ```
 
 ## Run
@@ -128,6 +129,63 @@ blanche.savastana.com (`SITE_BASE=/folder` serves it under a folder). For work o
 show at once: `rm -rf _site/website && ln -s ../site/website _site/website`.
 
 Every push to `main` builds the site and publishes it (`.github/workflows/pages.yml`).
+
+## myblanche.nl
+
+Blanche's own domain runs on Cloudflare Pages since 22 December 2026: the project `myblanche` (myblanche.pages.dev) in
+the Cloudflare account that holds the zone myblanche.nl. Until then the Worker in `domain/worker.js` showed the demo's
+GitHub Pages copy there and rewrote it on every request; it stays in the repo for a rollback.
+
+`npm run build:cf` (`scripts/build-cf.mjs`) builds `_cf/site/`: the website at the root of the domain, and `/app/`,
+`/admin/`, `/hulp/` and `/instagram/` in their own folders. The pages get at build time what the Worker did to them: the
+demo's address becomes myblanche.nl, the demo's noindex comes out, and each page names its own address (canonical,
+og:url). It adds robots.txt, sitemap.xml (every page and treatment), the 404 page and, from `domain/pages/`:
+- `_headers`: pages, code, styles, data and NailNet (`vendor/nails/`) are checked again on every visit (`no-cache`);
+  pictures, films, fonts and MediaPipe are kept a day by browsers while Cloudflare's own cache asks Pages again each
+  time; the app's and the panel's build files (a hash in their name) a year;
+- `_redirects`: old links to `/website/…` go to the same page at the root, and a folder without its slash to the folder
+  (both 301, query and all);
+- `_worker.js` with `_routes.json`: a small Function for only two things that files cannot do: a treatment page
+  (`/behandeling/?id=…`) names its treatment and its own address in the HTML, and a link to a screen of the app
+  (`/app/kleurstudio`) opens the app with status 200. Everything else is a plain file, so the free plan's 100,000 Worker
+  requests a day are not spent on it.
+
+Cloudflare Pages takes files up to 25 MiB and 20,000 files; the build stops above that (the help film was re-encoded
+to 22 MiB for it).
+
+### Deploying
+
+```bash
+npm run deploy:cf
+```
+
+It builds and then runs `wrangler pages deploy _cf/site --project-name myblanche --branch main` (Node 22, with wrangler
+logged in to that Cloudflare account; `npm run build:cf -- --reuse` lays out an earlier build again without building
+the app). A push to `main` does not deploy myblanche.nl: it only publishes the demo on blanche.savastana.com. Deploying
+from GitHub would need a Cloudflare API token in the repository's secrets.
+
+### What else belongs to it (Cloudflare dashboard, zone myblanche.nl)
+
+- **Custom domains** of the Pages project: myblanche.nl and www.myblanche.nl (CNAMEs to myblanche.pages.dev, which
+  Pages set itself).
+- **Redirect Rules**: "www.myblanche.nl to myblanche.nl", 301 with path and query, except `/.well-known/acme-challenge/`
+  (certificate checks for www).
+- **Caching → Browser Cache TTL: Respect Existing Headers**. With Cloudflare's default (4 hours) it turns `no-cache` on
+  `.js` and `.css` into four hours, the very thing that kept a phone on old code on 22 December.
+- http goes to https by Pages itself; "Always Use HTTPS" stays off.
+
+### Rolling back
+
+The Worker is still deployed, only without its routes. To put it back in front of Pages (seconds, no DNS change):
+
+```bash
+cd domain && npx wrangler deploy
+```
+
+It adds its routes `myblanche.nl/*` and `www.myblanche.nl/*` again (`domain/wrangler.toml`) and shows the demo copy
+from blanche.savastana.com as before. To return to Pages, delete those two routes under Workers Routes in the zone's
+dashboard. Before 22 December the domain's A and AAAA records pointed at Mijndomein (213.249.67.10,
+2a01:448:2001::10); neither setup needs them.
 
 ## Instagram
 

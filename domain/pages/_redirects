@@ -1,0 +1,5 @@
+# myblanche.nl on Cloudflare Pages: old links to the website's folder of the demo copy (myblanche.nl/website/…) lead to
+# the same page at the root, query and all. scripts/build-cf.mjs copies this file into the site and adds a 301 for each
+# folder asked without its trailing slash (/afspraak → /afspraak/).
+/website     /         301
+/website/*   /:splat   301

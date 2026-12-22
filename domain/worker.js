@@ -1,3 +1,7 @@
+// RETIRED on 22 Dec 2026: myblanche.nl now runs on Cloudflare Pages (scripts/build-cf.mjs, domain/pages/, README
+// "myblanche.nl"), which does all of the below with files and a small Function. This Worker is still deployed without
+// routes and kept for a rollback: `npx wrangler deploy` in this folder puts its routes back in front of Pages.
+//
 // myblanche.nl, Blanche's own domain (Hawin, 19 Dec 2026). It shows the studio's website from the demo site on GitHub
 // Pages (blanche.savastana.com) at the root of the domain: myblanche.nl/afspraak/ is
 // blanche.savastana.com/website/afspraak/. Only the member app and the studio's panel keep their own folders (/app/,

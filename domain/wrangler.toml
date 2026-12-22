@@ -1,5 +1,6 @@
 # myblanche.nl → Blanche's website (worker.js), on the zone myblanche.nl in the Cloudflare account of savastana.com.
-# Deploy from this folder with Node 22: npx wrangler deploy
+# Retired on 22 Dec 2026 (the domain runs on Cloudflare Pages, README "myblanche.nl"); the Worker stays deployed without
+# routes. Rollback: from this folder with Node 22, npx wrangler deploy (puts the routes below back in front of Pages).
 name = "myblanche-site"
 main = "worker.js"
 compatibility_date = "2026-12-19"

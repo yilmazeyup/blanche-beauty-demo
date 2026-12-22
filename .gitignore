@@ -25,3 +25,7 @@ scripts/uitlegfilm/work/
 
 # Raw material from the studio (Hawin's Drive): large, stays local; what the site uses is copied in optimised
 marketing/bronnen/
+
+# myblanche.nl for Cloudflare Pages (scripts/build-cf.mjs) and wrangler's local state
+_cf/
+.wrangler/

@@ -1,0 +1,130 @@
+# myblanche.nl on Cloudflare Pages: how long a browser may keep what. scripts/build-cf.mjs copies this file into the site.
+# Pages, code, styles and data are checked again on every visit (a 304 while unchanged), so a fix reaches a phone at
+# once: on 22 December 2026 a 4-hour browser cache kept a phone on old code (the zone's Browser Cache TTL is therefore
+# "Respect Existing Headers"). Pictures, films, fonts and MediaPipe are kept a day by browsers, while Cloudflare's own
+# cache asks Pages again each time (Cloudflare-CDN-Cache-Control), so a new photo under the same name is there at once
+# for every new visitor. The app's and the panel's build files carry a hash in their name, so they never change and are
+# kept a year. NailNet's weights (vendor/nails) are checked every time, as they change with its layer list.
+# A later rule first takes the earlier Cache-Control away ("! Cache-Control"), else Pages would join the two.
+# The Function (_worker.js: /behandeling/ and the app's screens) sets its own headers: these rules do not reach it.
+
+/*
+  Cache-Control: no-cache
+
+/*.webp
+  ! Cache-Control
+  Cache-Control: public, max-age=86400
+  Cloudflare-CDN-Cache-Control: no-cache
+
+/*.jpg
+  ! Cache-Control
+  Cache-Control: public, max-age=86400
+  Cloudflare-CDN-Cache-Control: no-cache
+
+/*.jpeg
+  ! Cache-Control
+  Cache-Control: public, max-age=86400
+  Cloudflare-CDN-Cache-Control: no-cache
+
+/*.png
+  ! Cache-Control
+  Cache-Control: public, max-age=86400
+  Cloudflare-CDN-Cache-Control: no-cache
+
+/*.gif
+  ! Cache-Control
+  Cache-Control: public, max-age=86400
+  Cloudflare-CDN-Cache-Control: no-cache
+
+/*.avif
+  ! Cache-Control
+  Cache-Control: public, max-age=86400
+  Cloudflare-CDN-Cache-Control: no-cache
+
+/*.svg
+  ! Cache-Control
+  Cache-Control: public, max-age=86400
+  Cloudflare-CDN-Cache-Control: no-cache
+
+/*.ico
+  ! Cache-Control
+  Cache-Control: public, max-age=86400
+  Cloudflare-CDN-Cache-Control: no-cache
+
+/*.mp4
+  ! Cache-Control
+  Cache-Control: public, max-age=86400
+  Cloudflare-CDN-Cache-Control: no-cache
+
+/*.webm
+  ! Cache-Control
+  Cache-Control: public, max-age=86400
+  Cloudflare-CDN-Cache-Control: no-cache
+
+/*.vtt
+  ! Cache-Control
+  Cache-Control: public, max-age=86400
+  Cloudflare-CDN-Cache-Control: no-cache
+
+/*.ttf
+  ! Cache-Control
+  Cache-Control: public, max-age=86400
+  Cloudflare-CDN-Cache-Control: no-cache
+
+/*.otf
+  ! Cache-Control
+  Cache-Control: public, max-age=86400
+  Cloudflare-CDN-Cache-Control: no-cache
+
+/*.woff
+  ! Cache-Control
+  Cache-Control: public, max-age=86400
+  Cloudflare-CDN-Cache-Control: no-cache
+
+/*.woff2
+  ! Cache-Control
+  Cache-Control: public, max-age=86400
+  Cloudflare-CDN-Cache-Control: no-cache
+
+/*.wasm
+  ! Cache-Control
+  Cache-Control: public, max-age=86400
+  Cloudflare-CDN-Cache-Control: no-cache
+
+/*.task
+  ! Cache-Control
+  Cache-Control: public, max-age=86400
+  Cloudflare-CDN-Cache-Control: no-cache
+
+/*.bin
+  ! Cache-Control
+  Cache-Control: public, max-age=86400
+  Cloudflare-CDN-Cache-Control: no-cache
+
+/*.zip
+  ! Cache-Control
+  Cache-Control: public, max-age=86400
+  Cloudflare-CDN-Cache-Control: no-cache
+
+/vendor/nails/*
+  ! Cache-Control
+  Cache-Control: no-cache
+
+/app/_expo/static/*
+  ! Cache-Control
+  ! Cloudflare-CDN-Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+
+/app/assets/*
+  ! Cache-Control
+  ! Cloudflare-CDN-Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+
+/admin/assets/*
+  ! Cache-Control
+  ! Cloudflare-CDN-Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+
+# The project's own address (myblanche.pages.dev) stays out of search results: the site is myblanche.nl.
+https://:project.pages.dev/*
+  X-Robots-Tag: noindex
