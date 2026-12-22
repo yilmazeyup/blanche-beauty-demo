@@ -46,6 +46,10 @@ function tfjs() {
     if (!(await tf.setBackend('webgl'))) throw new Error('no WebGL');
     await tf.ready();
     tf.env().set('WEBGL_PACK', true);
+    // TF.js keeps every freed GPU texture for reuse, one set per tensor shape: with the finder's three frame sizes that
+    // grew to 1.6 GB on a Mac (22 December 2026), too much for a phone. Above 256 MB a freed texture is deleted instead;
+    // the same runs took as long.
+    tf.env().set('WEBGL_DELETE_TEXTURE_THRESHOLD', 256 * 1024 * 1024);
     // Not WEBGL_USE_SHAPES_UNIFORMS: with it (TF.js 4.22) the finder answers 0 everywhere on frames of 352 × 192 and
     // 464 × 256 (checked against PyTorch, 22 December 2026). The crop model keeps to two batch sizes instead (CHUNK).
     return tf;

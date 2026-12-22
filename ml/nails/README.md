@@ -201,8 +201,10 @@ measured while another program held the GPU); with none in view, where the page 
 paints nails at 12 frames a second against 23. NailNet and the check run in batches of 5 crops (`js/nail-model.js`
 CHUNK): WebGL compiled all of a network's programs anew for every new number of crops, a stall of one to six seconds
 each time (10.7 s of a 13 s profile on a frame full of lights), and with the finder that number changes from frame to
-frame. (WEBGL_USE_SHAPES_UNIFORMS, the other way round it, made the finder answer 0 everywhere at 256 and 192.) Not
-measured on a phone.
+frame. (WEBGL_USE_SHAPES_UNIFORMS, the other way round it, made the finder answer 0 everywhere at 256 and 192.) TF.js
+also keeps every freed GPU texture for reuse, one set per shape: after the finder's three frame sizes that came to 1.6 GB
+(the crop model's every batch size before had come to 2.6 GB); above 256 MB a freed texture is now deleted
+(WEBGL_DELETE_TEXTURE_THRESHOLD), at the same speed. Not measured on a phone.
 
 ## Round 6 (22 December 2026), not used
 
