@@ -152,13 +152,18 @@ function backOfHand(points, label) {
 function nailShows(points, finger, back) {
   if (back) return true;
   if (finger === 0) return false;
+  return bendOf(points, finger) < -0.2;
+}
+
+/** How straight a finger (not the thumb) is: the cosine between its first bone and its last, 1 when straight. */
+function bendOf(points, finger) {
   const f = FINGERS[finger];
   const [base, middle, joint, tip] = [points[f.joint - 2], points[f.joint - 1], points[f.joint], points[f.tip]];
   const ax = middle.x - base.x;
   const ay = middle.y - base.y;
   const bx = tip.x - joint.x;
   const by = tip.y - joint.y;
-  return (ax * bx + ay * by) / (Math.hypot(ax, ay) * Math.hypot(bx, by) || 1) < -0.2;
+  return (ax * bx + ay * by) / (Math.hypot(ax, ay) * Math.hypot(bx, by) || 1);
 }
 
 /** One nail per finger: the middle of its cuticle, its angle, length and width, in pixels; z for the drawing order. */
@@ -929,8 +934,10 @@ export function liveNails(stage, { onStatus = () => {}, points = false, model: u
       const told = (category?.score ?? 0) < 0.6 ? true : backOfHand(pts, name);
       // MediaPipe can also be sure and wrong. With the thumb out of sight, the back of one hand has the outline of the
       // other hand's palm: on 22 December 2026 a left hand on a phone's back camera, nails in full view, was called a
-      // right hand's palm at 0.94, and the page asked to turn the hand. Nails NailNet is sure of on two fingers settle it.
-      const back = told || shown >= 2;
+      // right hand's palm at 0.94, and the page asked to turn the hand. Nails NailNet is sure of on two fingers settle it,
+      // or on one when only one finger is held out (the user: a client may show a single finger).
+      const straight = [1, 2, 3, 4].filter((finger) => bendOf(pts, finger) > 0.5).length;
+      const back = told || shown >= Math.max(1, Math.min(2, straight));
       hand.back = steady ? Math.min(Math.max(hand.back + (back ? 1 : -1), -2), 2) : back ? 1 : -1;
       const own = hand.back > 0 ? all : all.filter((nail) => nailShows(pts, nail.finger, false));
       // Turned around by MediaPipe, the points are off: that hand's pinky lay on the ring finger's edge and its thumb across
@@ -963,7 +970,7 @@ export function liveNails(stage, { onStatus = () => {}, points = false, model: u
         });
         for (const p of pts) dot(ctx, p.x, p.y, Math.max(2, canvas.width / 300), 'rgba(111, 79, 232, 0.9)');
         ctx.fillStyle = 'rgba(111, 79, 232, 1)';
-        const side = `${told ? 'back' : 'palm'}${shown ? `, ${shown} nails` : ''}${back && !told ? ' → back' : ''}`;
+        const side = `${told ? 'back' : 'palm'}, ${straight} straight${shown ? `, ${shown} nails` : ''}${back && !told ? ' → back' : ''}`;
         ctx.fillText(`${name} ${(category?.score ?? 0).toFixed(2)} ${side}`, pts[0].x + 8, pts[0].y + 16);
         ctx.restore();
       }

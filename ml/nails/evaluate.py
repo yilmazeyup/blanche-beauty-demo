@@ -1,18 +1,24 @@
 """Measures how well the colour lands on the real nails, the way the site paints it, before and with NailNet.
 
 For each test photo (the hand-drawn test half of vpapenko, as prepare.py splits it), MediaPipe finds the hands and every
-nail the site would paint is found the site's way (autolabel.guesses). Then the steps of js/live-nails.js, one by one:
+finger's nail is guessed the site's way (autolabel.guesses, as from the back of the hand). Then the steps of
+js/live-nails.js for a photo, one by one:
 
 - roiOf: the crop around each nail, centred on it, turned up, 2.2 × its natural length; NailNet looks at it and at its
   mirror image (model.predict).
-- nailShape: of the regions above 0.5, the one with most pixels in the middle band of the crop, as its convex hull.
+- nailShape: of the regions above 0.5, the one with most pixels in the middle band of the crop, as its convex hull, and
+  NailNet's mean probability over it.
+- nailToPaint: an outline far too small or too large for the finger (SIZE_GATE), or small and faint (under half the
+  nail's area at a mean under 0.8), is no nail.
+- the side of the hand: MediaPipe's, unless NailNet is sure (SURE) of nails on two fingers, or on one when only one
+  finger is held out; on a hand MediaPipe turned around, only nails NailNet is sure of are painted. Seen from the palm,
+  only curled fingers show a nail.
 - strays: where two outlines overlap by more than 15 % of the smaller one, the one farther from the middle of its own
-  crop is not drawn (a nail drawn from the points always gives way to one NailNet found).
-- paintMasked: an outline far too small or too large for the finger (SIZE_GATE) is a miss; that nail is drawn from the
-  points, as a short round nail, as it is everywhere before NailNet loads.
+  crop is not drawn.
+- A nail NailNet does not see is not painted (since 22 December 2026; before, it was drawn from the points).
 
-Each hand-drawn nail of a found hand then counts the IoU of the outline drawn over it that fits it best, or 0. The same
-for the nails from the points alone gives the "before".
+Each hand-drawn nail of a found hand then counts the IoU of the outline drawn over it that fits it best, or 0. The
+nails from the points alone, on the side MediaPipe says, give the "before".
 
 Only 6 of the 32 test photos show a hand MediaPipe finds (28 nails), and where on a nail its points put the crop is
 partly luck: one hard nail more or less moves the mean by 0.02. So each photo is also measured turned a quarter both
@@ -31,7 +37,7 @@ import cv2
 import numpy as np
 import torch
 
-from autolabel import SITE, guesses, hands_in
+from autolabel import FINGERS, SITE, back_of_hand, guesses, hands_in, nail_shows
 from common import SIZE, crop_matrix
 from model import NailNet, predict
 
@@ -39,6 +45,7 @@ HERE = Path(__file__).parent
 # js/live-nails.js paintMasked: the outline's area against the nail the points expect (an ellipse of the natural length
 # and the nail's width). Real nails cover about twice that, long ones three or four times.
 SIZE_GATE = (0.2, 6.0)
+SURE = 0.9  # js/live-nails.js SURE: NailNet's mean probability over a nail it is sure of
 BAND = np.abs(np.arange(SIZE) + 0.5 - SIZE / 2) < SIZE / 4  # nailShape's middle band, as columns of the crop
 
 
@@ -90,8 +97,43 @@ def nail_shape(prob):
     ys, xs = np.nonzero(best)
     corners = np.concatenate([np.stack([xs + dx, ys + dy], 1) for dx in (0, 1) for dy in (0, 1)]).astype(np.float32)
     hull = cv2.convexHull(corners)[:, 0]
-    return {'hull': hull, 'area': float(cv2.contourArea(hull)),
+    return {'hull': hull, 'area': float(cv2.contourArea(hull)), 'sure': float(prob[best].mean()),
             'off': math.hypot((xs.min() + xs.max() + 1) / 2 - SIZE / 2, (ys.min() + ys.max() + 1) / 2 - SIZE / 2)}
+
+
+def paintable(g, shape, roi, gate=SIZE_GATE):
+    """nailToPaint: a believable size for the finger, and not a small faint patch."""
+    ratio = shape['area'] / max(math.pi / 4 * g['length'] * g['width'] * (SIZE / roi[2]) ** 2, 1)
+    return gate[0] <= ratio <= gate[1] and (ratio >= 0.5 or shape['sure'] >= 0.8)
+
+
+def bend(pts, finger):
+    """bendOf: the cosine between a finger's first bone and its last, 1 when straight."""
+    joint, tip = FINGERS[finger][:2]
+    a = pts[joint - 1] - pts[joint - 2]
+    b = pts[tip] - pts[joint]
+    return float(a @ b / (np.linalg.norm(a) * np.linalg.norm(b) + 1e-6))
+
+
+def hand_nails(rgb, pts, label, score, net, device, gate=SIZE_GATE):
+    """One hand as the site paints a photo: every finger's guess, and the nails it paints on this hand as (guess, (shape,
+    roi) or None for a nail NailNet does not see)."""
+    every = guesses(pts, label, 0.0, palm=True)  # a score under 0.6 leaves the side open: every finger, as from the back
+    rois = [roi_of(g) for g in every]
+    shapes = [nail_shape(p) for p in answers(rgb, rois, net, device)]
+    found = [(s, r) if s is not None and paintable(g, s, r, gate) else None for g, s, r in zip(every, shapes, rois)]
+    told = True if score < 0.6 else back_of_hand(pts, label)
+    straight = sum(bend(pts, f) > 0.5 for f in (1, 2, 3, 4))
+    shown = sum(1 for g, f in zip(every, found) if g['finger'] > 0 and f is not None and f[0]['sure'] >= SURE)
+    back = told or shown >= max(1, min(2, straight))
+    own = []
+    for g, f in zip(every, found):
+        if not nail_shows(pts, g['finger'], back):
+            continue
+        if f is not None and back and not told and f[0]['sure'] < SURE:
+            f = None  # a hand MediaPipe turned around: only nails NailNet is sure of
+        own.append((g, f))
+    return every, own
 
 
 def in_photo(points, roi):
@@ -106,39 +148,20 @@ def filled(poly, shape):
     return out > 0
 
 
-def site_outlines(rgb, gs, net, device, gate=SIZE_GATE):
-    """What the site draws for each nail: ('nailnet' | 'points' | 'skipped', mask or None)."""
+def site_outlines(rgb, nails):
+    """What the site draws for the nails of the found hands, [(guess, (shape, roi) or None)]: per nail ('nailnet', mask),
+    ('skipped', None) for a stray, or ('missed', None) where NailNet sees no nail."""
     hw = rgb.shape[:2]
-    rois = [roi_of(g) for g in gs]
-    shapes = [nail_shape(p) for p in answers(rgb, rois, net, device)]
-    drawn = []  # strays: NailNet's hull where there is one, else the box of the nail from the points
-    for g, shape, roi in zip(gs, shapes, rois):
-        if shape is not None:
-            drawn.append((filled(in_photo(shape['hull'], roi), hw), shape['off']))
-        else:
-            u, n, h = g['axis'], np.float32([-g['axis'][1], g['axis'][0]]), g['width'] / 2
-            tip = g['cuticle'] + u * g['length']
-            drawn.append((filled([g['cuticle'] + n * h, tip + n * h, tip - n * h, g['cuticle'] - n * h], hw), math.inf))
+    drawn = [(i, filled(in_photo(f[0]['hull'], f[1]), hw), f[0]['off']) for i, (_, f) in enumerate(nails) if f is not None]
     skip = set()
-    for i in range(len(drawn)):
-        for j in range(i + 1, len(drawn)):
-            (a, a_off), (b, b_off) = drawn[i], drawn[j]
-            if a_off == math.inf and b_off == math.inf:
-                continue
+    for x in range(len(drawn)):
+        for y in range(x + 1, len(drawn)):
+            (i, a, a_off), (j, b, b_off) = drawn[x], drawn[y]
             if np.logical_and(a, b).sum() > 0.15 * min(a.sum(), b.sum()):
                 skip.add(i if a_off > b_off else j)
-    out = []
-    for i, (g, shape, roi) in enumerate(zip(gs, shapes, rois)):
-        if i in skip:
-            out.append(('skipped', None))
-            continue
-        if shape is not None:
-            expected = math.pi / 4 * g['length'] * g['width'] * (SIZE / roi[2]) ** 2
-            if gate[0] <= shape['area'] / max(expected, 1) <= gate[1]:
-                out.append(('nailnet', drawn[i][0]))
-                continue
-        out.append(('points', filled(drawn_nail(g), hw)))
-    return out
+    masks = {i: mask for i, mask, _ in drawn}
+    return [('missed', None) if f is None else ('skipped', None) if i in skip else ('nailnet', masks[i])
+            for i, (_, f) in enumerate(nails)]
 
 
 def best_iou(region, masks):
@@ -167,7 +190,7 @@ def system(model, data=HERE / 'data' / 'vpapenko', test_share=50, sheet=None, ga
 
     data = Path(data)
     before, after, tiles = [], [], []
-    kinds = {'nailnet': 0, 'points': 0, 'skipped': 0}
+    kinds = {'nailnet': 0, 'skipped': 0, 'missed': 0}
     for file in sorted((data / 'images').iterdir()):
         key = hashlib.sha1(f'{data.name}/{file.relative_to(data)}'.encode()).hexdigest()[:16]
         if int(key, 16) % 100 >= test_share:
@@ -201,13 +224,19 @@ def measure_photo(bgr, truth, landmarker, net, device, gate, before, after, kind
     count, labels = cv2.connectedComponents(truth.astype(np.uint8))
     regions = [labels == i for i in range(1, count) if (labels == i).sum() >= 30]
     rgb = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
-    gs = [g for pts, label, score in hands_in(rgb, landmarker) for g in guesses(pts, label, score, palm=True)]
-    if not gs:
+    hands = list(hands_in(rgb, landmarker))
+    gs = [g for pts, label, score in hands for g in guesses(pts, label, score, palm=True)]  # the points, MediaPipe's side
+    every, nails = [], []
+    for pts, label, score in hands:
+        all_of_hand, own = hand_nails(rgb, pts, label, score, net, device, gate)
+        every += all_of_hand
+        nails += own
+    if not every:
         return None
-    # the hand-drawn nails of the hands MediaPipe found: those near the middle of some nail's crop
-    near = [r for r in regions if any(np.hypot(*(np.argwhere(r).mean(0)[::-1] - roi_of(g)[0])) < 1.1 * g['length'] for g in gs)]
+    # the hand-drawn nails of the hands MediaPipe found: those near the middle of some finger's nail crop
+    near = [r for r in regions if any(np.hypot(*(np.argwhere(r).mean(0)[::-1] - roi_of(g)[0])) < 1.1 * g['length'] for g in every)]
     points = [filled(drawn_nail(g), truth.shape) for g in gs]
-    site = site_outlines(rgb, gs, net, device, gate)
+    site = site_outlines(rgb, nails)
     for kind, _ in site:
         kinds[kind] += 1
     painted = [mask for _, mask in site if mask is not None]

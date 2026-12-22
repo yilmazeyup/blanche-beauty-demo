@@ -44,6 +44,15 @@ moves the mean of 28 by 0.02. So each photo is measured as it is and turned a qu
 anew, the crops land elsewhere, and the mean of the 82 measurements depends less on luck (`--turns 0` measures the
 photos only as they are).
 
+Those 6 were the photos where MediaPipe also called the hand's back the back. On 22 December 2026 a phone's back
+camera showed the reason it is so few: with the thumb out of sight, the back of one hand has the outline of the other
+hand's palm, and MediaPipe called a left hand, nails in full view, a right hand's palm at 0.94; the page asked to turn
+the hand. Since then the site looks at every finger's nail with NailNet, and nails it is sure of (mean probability 0.9)
+on two fingers, or on one when only one finger is held out, overrule MediaPipe. A nail NailNet does not see is no
+longer drawn from the points (a finger out of sight, a thumb tucked away), and a small faint outline is no nail.
+`evaluate.py` follows. Round 5w on the same 82 measurements: 0.790 (0.786 before). With the hands MediaPipe took for a
+palm, which the site now paints and before did not, 227 measurements: 0.774.
+
 Round 2 learnt to say "no nail here", but it fit the nails less well. The spots next to the nails taught it to pass
 over a nail that sits a little off the middle of its crop, and on the live page the crop seldom sits exactly on the
 nail. The bar in `export.py` kept round 1 on the site; the spots are off since (`prepare.py --spots`, default 0).
