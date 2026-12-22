@@ -99,7 +99,8 @@ class Train(Dataset):
     """Random crops around each training nail, drawn anew every time; small sets are gone through several times per
     epoch, so an epoch is at least `per_epoch` crops. A `share` of them is a crop around something that is not a nail."""
 
-    def __init__(self, cache, items, per_epoch=4096, negatives=(), share=0.15, length=51.2, scale=(1.5, 2.8), shift=0.15):
+    def __init__(self, cache, items, per_epoch=4096, negatives=(), share=0.15, length=51.2, scale=(1.5, 2.8), shift=0.15, phone=0.0):
+        self.phone = phone
         self.cache = Path(cache)
         self.scale, self.shift = tuple(scale), shift
         self.items = items
@@ -120,7 +121,14 @@ class Train(Dataset):
         else:
             centre, angle, length = np.float32(patch.shape[:2][::-1]) / 2, rng.uniform(0, 2 * math.pi), self.length
         rgb = cv2.warpAffine(patch, view(rng, centre, angle, length), (SIZE, SIZE), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT)
-        return to_tensor(colour_jitter(rgb, rng)), torch.zeros(1, SIZE, SIZE)
+        return to_tensor(self.faults(colour_jitter(rgb, rng), rng)), torch.zeros(1, SIZE, SIZE)
+
+    def faults(self, rgb, rng):
+        if self.phone and rng.random() < self.phone:
+            from train_finder import phone
+
+            return phone(rgb, rng)
+        return rgb
 
     def __getitem__(self, i):
         rng = np.random.default_rng()
@@ -137,7 +145,7 @@ class Train(Dataset):
         rgb, mask = crop(patch, [poly], 0, m)
         if rng.random() < 0.4:
             rgb = repaint(rgb, mask, rng)
-        return to_tensor(colour_jitter(rgb, rng)), torch.from_numpy(mask[None].astype(np.float32))
+        return to_tensor(self.faults(colour_jitter(rgb, rng), rng)), torch.from_numpy(mask[None].astype(np.float32))
 
 
 class Measure(Dataset):
@@ -211,6 +219,10 @@ def main():
     ap.add_argument('--crop-scale', type=float, nargs=2, default=[1.5, 2.8], metavar=('LOW', 'HIGH'),
                     help="the random crops' side as a multiple of the nail's length (the site's own: 0.9 to 2.0, "
                          'about 1.4 in the middle)')
+    ap.add_argument('--init', help="start from these weights (a best.pt of the same widths), e.g. runs/round5w/best.pt")
+    ap.add_argument('--phone', type=float, default=0.0,
+                    help="share of the training crops that get a phone camera's faults (train_finder.phone: motion blur, "
+                         'out of focus, low light, video compression, a small camera)')
     ap.add_argument('--crop-shift', type=float, default=0.15,
                     help="how far the random crops' middle moves along the nail, as a share of the crop (the site's: "
                          'about 0.1 towards the cuticle, give or take 0.11)')
@@ -222,7 +234,7 @@ def main():
     split = {k: [i for i in index['items'] if i['split'] == k] for k in ('train', 'val', 'test')}
     if args.limit:
         split = {k: v[: args.limit] for k, v in split.items()}
-    device = torch.device('mps' if torch.backends.mps.is_available() else 'cpu')
+    device = torch.device('cuda' if torch.cuda.is_available() else 'mps' if torch.backends.mps.is_available() else 'cpu')
     out = Path(args.runs) / args.name
     out.mkdir(parents=True, exist_ok=True)
 
@@ -231,7 +243,7 @@ def main():
     negatives = {k: [i for i in index.get('negatives', []) if i['split'] == k] for k in ('train', 'val')}
     length = index['patch'] / (2 * index['reach'])
     train = DataLoader(Train(args.cache, split['train'], negatives=negatives['train'], share=args.not_nails, length=length,
-                             scale=args.crop_scale, shift=args.crop_shift),
+                             scale=args.crop_scale, shift=args.crop_shift, phone=args.phone),
                        batch_size=args.batch, shuffle=True, drop_last=True, num_workers=args.workers, persistent_workers=args.workers > 0)
     loaders = {k: DataLoader(Measure(args.cache, split[k]), batch_size=256, num_workers=2, persistent_workers=True) for k in ('val', 'test') if split[k]}
     for k in ('val', 'test'):
@@ -239,7 +251,12 @@ def main():
         if len(site):
             loaders[f'{k}_site'] = DataLoader(site, batch_size=256, num_workers=2, persistent_workers=True)
     empty = DataLoader(Measure(args.cache, negatives['val']), batch_size=256, num_workers=2, persistent_workers=True) if negatives['val'] else None
-    model = NailNet(args.widths).to(device)
+    model = NailNet(args.widths)
+    if args.init:
+        start = torch.load(args.init, map_location='cpu')
+        assert list(start['widths']) == list(args.widths), 'the starting weights have other widths'
+        model.load_state_dict(start['state'])
+    model = model.to(device)
     ema = None
     if args.ema:
         ema = copy.deepcopy(model)
@@ -303,6 +320,8 @@ def main():
             'ema': args.ema,
             'crop_scale': args.crop_scale,
             'crop_shift': args.crop_shift,
+            'init': args.init,
+            'phone': args.phone,
             'not_nails': {k: len(v) for k, v in negatives.items()},
             'datasets': sorted({i['dataset'] for i in index['items']}),
             'widths': list(args.widths),

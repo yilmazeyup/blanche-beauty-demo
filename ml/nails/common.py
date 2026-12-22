@@ -5,6 +5,7 @@ long axis points up, SIZE pixels wide. The model answers with the mask of that o
 """
 import json
 import math
+import re
 from pathlib import Path
 
 import cv2
@@ -13,6 +14,15 @@ import numpy as np
 SIZE = 96  # the model's input and output (square)
 IMAGE_EXTS = {'.jpg', '.jpeg', '.png', '.webp', '.bmp'}
 MIN_NAIL = 12  # nails shorter than this, in source pixels, are too small to learn from
+# Titles that point at feet, children, costumes, hardware or anything unpleasant: such photos are never collected or
+# labelled (collect_hands.py, closeups.py).
+SKIP_TITLES = re.compile(r'\b(feet|foot|toes?|toenails?|pedicures?|child(ren)?|kids?|bab(y|ies)|toddlers?|infants?|girls?|'
+                         r'boys?|daughters?|sons?|school|costumes?|cosplay|halloween|zombies?|blood|horror|claws?|'
+                         r'mannequins?|dolls?|barbie|sexy|nude|lingerie|bikini|hammer|screws?|rusty|lumber|carpentry|'
+                         r'construction|soles?|bare ?f(ee|oo)t|teens?|teenagers?|youth|pupils?|students?|kindergarten|nursery|newborns?|'
+                         r'grandchild(ren)?|nieces?|nephews?|fung(us|al)|onychomycosis|injur(y|ies)|wounds?|surgery|'
+                         r'disease|infection|psoriasis|eczema|rash|gangrene|leprosy|corpse|autopsy|mummy|skeleton|'
+                         r'monkeys?|apes?|chimp(anzee)?s?|gorillas?|orangutans?|statues?|sculptures?)\b', re.I)
 
 
 # ── Reading datasets ──────────────────────────────────────────────────────────────────────────────────────────────

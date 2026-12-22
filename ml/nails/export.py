@@ -61,7 +61,8 @@ def layers_of(model):
         for i, block in enumerate(getattr(model, name)):
             add_separable(block, f'{name}.{i}')
     for name in ('d4', 'd3', 'd2', 'd1'):
-        add_separable(getattr(model, name), name)
+        if hasattr(model, name):  # the nail check (model.NailCheck) has the encoder alone
+            add_separable(getattr(model, name), name)
     head = model.head
     steps.append({'name': 'head', 'op': 'conv', 'w': head.weight.detach().numpy().transpose(2, 3, 1, 0),
                   'b': head.bias.detach().numpy(), 'stride': 1, 'pad': 0, 'relu': False})
@@ -101,7 +102,19 @@ def np_up(x):
     return x[:, lo] * (1 - f)[None, :, None] + x[:, hi] * f[None, :, None]
 
 
-def np_forward(steps, rgb):
+def np_check(steps, rgb):
+    """The nail check's logit for one crop: the encoder, its mean over the crop, the head (js/nail-model.js loadNailCheck)."""
+    by = {s['name']: s for s in steps}
+    run = lambda x, n: np.maximum(np_conv(x, by[n]['w'], by[n]['b'], by[n]['stride'], by[n]['pad'], by[n]['op'] == 'depthwise'), 0)
+    sep = lambda x, n: run(run(x, f'{n}.dw'), f'{n}.pw')
+    x = sep(run(rgb, 'stem'), 'e1')
+    for name in ('e2', 'e3', 'e4', 'e5'):
+        x = sep(sep(x, f'{name}.0'), f'{name}.1')
+    h = by['head']
+    return float((x.mean((0, 1)) @ h['w'][0, 0] + h['b'])[0])
+
+
+def np_forward(steps, rgb, every=False):
     by = {s['name']: s for s in steps}
     run = lambda x, n: np.maximum(np_conv(x, by[n]['w'], by[n]['b'], by[n]['stride'], by[n]['pad'], by[n]['op'] == 'depthwise'), 0)
     sep = lambda x, n: run(run(x, f'{n}.dw'), f'{n}.pw')
@@ -115,7 +128,8 @@ def np_forward(steps, rgb):
     y = sep(np.concatenate([np_up(y), x2], 2), 'd2')
     y = sep(np.concatenate([np_up(y), x1], 2), 'd1')
     h = by['head']
-    return np_conv(y, h['w'], h['b'], 1, 0, False)[..., 0]
+    out = np_conv(y, h['w'], h['b'], 1, 0, False)
+    return out if every else out[..., 0]
 
 
 def credits(datasets):
@@ -155,6 +169,65 @@ def credits(datasets):
     return '\n'.join(lines) + '\n'
 
 
+FINDER_PART = '## The nail finder'
+
+
+def credit_rows(rows):
+    """Markdown table rows for credits.json entries (title, creator, licence, landing page), by author."""
+    out = ['| Photo | By | Licence |', '|---|---|---|']
+    for r in sorted(rows, key=lambda r: ((r.get('creator') or '').lower(), (r.get('title') or '').lower())):
+        title = (r.get('title') or 'Untitled').replace('|', '/')
+        by = (r.get('creator') or 'unknown').replace('|', '/')
+        lic = f"{(r.get('license') or '').upper()} {r.get('license_version') or ''}".strip()
+        out.append(f"| [{title}]({r.get('foreign_landing_url')}) | {by} | [{lic}]({r.get('license_url')}) |")
+    return out
+
+
+def finder_credits(trained_on):
+    """CREDITS.md's part for the nail finder: the data its run trained on (train_finder.py's dataset arguments, kept in
+    finder.json), every CC BY photo and video by name. The hard tiles (--hard) are spots on the photos with no hand."""
+    data = HERE / 'data'
+    names = {Path(f).name for key in ('frames', 'partial', 'negatives', 'hard') for f in trained_on.get(key) or []}
+    lines = [FINDER_PART, '',
+             'The nail finder (`vendor/nails/finder.json`, `finder.bin`) finds every nail in the whole frame. It was trained on the',
+             "photos and video frames below, on the Openverse photos above and on vpapenko's nails-segmentation-dataset (CC0 1.0).",
+             'They are used for training only; none of them is shown on the site.', '']
+    photos = {}  # Open Images id → credit
+    if 'oi-hands-auto' in names:
+        coco = json.loads((data / 'oi-hands-auto' / '_annotations.coco.json').read_text())
+        exclude = read_list(data / 'oi-hands-auto' / 'exclude.txt')
+        info = json.loads((data / 'oi-hands' / 'credits.json').read_text())
+        photos |= {Path(i['source']).stem: info[Path(i['source']).stem] for i in coco['images']
+                   if not listed(exclude, Path(i['file_name'])) and Path(i['source']).stem in info}
+    for name in ('oi-negatives', 'oi-lights'):
+        if name in names:
+            exclude = read_list(data / name / 'exclude.txt')
+            info = json.loads((data / name / 'credits.json').read_text())
+            photos |= {f.stem: info[f.stem] for f in sorted((data / name / 'images').glob('*.jpg')) if not listed(exclude, f) and f.stem in info}
+    if photos:
+        lines += [f'### Photos from Open Images ({len(photos)})', '',
+                  "From Google's [Open Images Dataset](https://storage.googleapis.com/openimages/web/index.html), each under CC BY 2.0:"
+                  ' photos of hands, and photos with no hand (faces, make-up, rooms, lights).', ''] + credit_rows(photos.values()) + ['']
+    if 'hands-video-auto' in names:
+        coco = json.loads((data / 'hands-video-auto' / '_annotations.coco.json').read_text())
+        exclude = read_list(data / 'hands-video-auto' / 'exclude.txt')
+        info = json.loads((data / 'hands-video' / 'credits.json').read_text())
+        used = {Path(i['source']).stem.split('__')[0] for i in coco['images'] if not listed(exclude, Path(i['file_name']))}
+        rows = [info[k] for k in sorted(used) if k in info]
+        if rows:
+            lines += [f'### Frames of videos from Wikimedia Commons ({len(rows)} videos)', '',
+                      'From [Wikimedia Commons](https://commons.wikimedia.org), under CC0, public domain or CC BY.', ''] + credit_rows(rows) + ['']
+    return '\n'.join(lines).rstrip('\n') + '\n'
+
+
+def with_finder_credits(text, out):
+    """CREDITS.md with the finder's part (from out/finder.json's 'trained_on') after the crop model's, the old one left out."""
+    base = text.split('\n' + FINDER_PART)[0].rstrip('\n') + '\n'
+    manifest = Path(out) / 'finder.json'
+    trained_on = json.loads(manifest.read_text()).get('trained_on') if manifest.exists() else None
+    return base + '\n' + finder_credits(trained_on) if trained_on else base
+
+
 def measure_now(weights, cache=HERE / 'cache'):
     """A model's numbers on today's sets: IoU on the validation and test crops, how often it draws a nail on the
     validation crops around things that are not nails, and the whole chain on the test photos."""
@@ -163,7 +236,7 @@ def measure_now(weights, cache=HERE / 'cache'):
     from evaluate import system
     from train import Measure, false_rate, measure
 
-    device = torch.device('mps' if torch.backends.mps.is_available() else 'cpu')
+    device = torch.device('cuda' if torch.cuda.is_available() else 'mps' if torch.backends.mps.is_available() else 'cpu')
     saved = torch.load(weights, map_location='cpu')
     net = NailNet(saved['widths'])
     net.load_state_dict(saved['state'])
@@ -190,9 +263,95 @@ def measure_now(weights, cache=HERE / 'cache'):
     return out
 
 
+def export_finder(run, out, sides, weights_file='best.pt'):
+    """The nail finder (train_finder.py) to <out>/finder.json and finder.bin, after the same NumPy check, on an input of
+    a frame's shape. Whether it is good enough is measured with evaluate.py (--finder) before this runs."""
+    saved = torch.load(run / weights_file, map_location='cpu')
+    model = NailNet(saved['widths'], out=saved.get('out', 3))
+    model.load_state_dict(saved['state'])
+    model.eval()
+    steps = layers_of(model)
+    rng = np.random.default_rng(2)
+    rgb = rng.uniform(-1, 1, (64, 96, 3)).astype(np.float32)
+    with torch.no_grad():
+        ref = model(torch.from_numpy(rgb.transpose(2, 0, 1))[None])[0].numpy().transpose(1, 2, 0)
+    err = float(np.abs(ref - np_forward(steps, rgb.astype(np.float64), every=True)).max())
+    if err > 1e-3:
+        sys.exit(f'the exported finder does not reproduce the model (max error {err}); nothing written')
+    print(f'NumPy run matches PyTorch (max error {err:.1e})')
+    blob, layers, offset = [], [], 0
+    for s in steps:
+        w = np.ascontiguousarray(s['w'], np.float32)
+        b = np.ascontiguousarray(s['b'], np.float32)
+        layers.append({'name': s['name'], 'op': s['op'], 'stride': s['stride'], 'pad': s['pad'], 'relu': s.get('relu', True),
+                       'shape': list(w.shape), 'offset': offset, 'bias': offset + w.size})
+        blob += [w.ravel(), b.ravel()]
+        offset += w.size + b.size
+    weights = np.concatenate(blob).astype('<f4')
+    out.mkdir(parents=True, exist_ok=True)
+    (out / 'finder.bin').write_bytes(weights.tobytes())
+    metrics = json.loads((run / 'metrics.json').read_text()) if (run / 'metrics.json').exists() else {}
+    if weights_file != 'best.pt':  # the run's last weights: their own validation numbers
+        metrics['best'] = next((h for h in metrics.get('history', []) if h.get('step') == saved.get('step')), {'step': saved.get('step')})
+    manifest = {'format': 'nailfinder/1', 'widths': saved['widths'], 'outputs': ['nail logit', 'direction x', 'direction y'],
+                'input': 'RGB, x / 127.5 - 1, the whole frame scaled so its short side is each of `sides`, padded to multiples of 16',
+                'sides': list(sides), 'layers': layers, 'weights': int(weights.size), 'metrics': metrics.get('best'),
+                'trained': date.today().isoformat(), 'run': run.name, 'weights_file': weights_file,
+                'trained_on': {k: metrics.get('args', {}).get(k) or [] for k in ('frames', 'partial', 'negatives', 'hard')}}
+    (out / 'finder.json').write_text(json.dumps(manifest, indent=1))
+    credits_md = out / 'CREDITS.md'
+    credits_md.write_text(with_finder_credits(credits_md.read_text() if credits_md.exists() else '', out))
+    print(f'exported the finder: {weights.size} weights ({weights.nbytes / 1024:.0f} KB) → {out}; credits in {credits_md}')
+
+
+def export_check(run, out, weights_file='best.pt'):
+    """The nail check (train_check.py) to <out>/check.json and check.bin, after a NumPy check of the exported steps.
+    Whether it is good enough is measured with evaluate.py (--check) before this runs."""
+    from model import NailCheck
+
+    saved = torch.load(run / weights_file, map_location='cpu')
+    model = NailCheck(saved['widths'])
+    model.load_state_dict(saved['state'])
+    model.eval()
+    steps = layers_of(model)
+    size = saved.get('check', 64)
+    rgb = np.random.default_rng(3).uniform(-1, 1, (size, size, 3)).astype(np.float32)
+    with torch.no_grad():
+        ref = float(model(torch.from_numpy(rgb.transpose(2, 0, 1))[None])[0])
+    err = abs(ref - np_check(steps, rgb.astype(np.float64)))
+    if err > 1e-3:
+        sys.exit(f'the exported check does not reproduce the model (error {err}); nothing written')
+    print(f'NumPy run matches PyTorch (error {err:.1e})')
+    blob, layers, offset = [], [], 0
+    for s in steps:
+        w = np.ascontiguousarray(s['w'], np.float32)
+        b = np.ascontiguousarray(s['b'], np.float32)
+        layers.append({'name': s['name'], 'op': s['op'], 'stride': s['stride'], 'pad': s['pad'], 'relu': s.get('relu', True),
+                       'shape': list(w.shape), 'offset': offset, 'bias': offset + w.size})
+        blob += [w.ravel(), b.ravel()]
+        offset += w.size + b.size
+    weights = np.concatenate(blob).astype('<f4')
+    out.mkdir(parents=True, exist_ok=True)
+    (out / 'check.bin').write_bytes(weights.tobytes())
+    metrics = json.loads((run / 'metrics.json').read_text()) if (run / 'metrics.json').exists() else {}
+    row = next((h for h in metrics.get('history', []) if h.get('step') == saved.get('step')), {'step': saved.get('step')})
+    manifest = {'format': 'nailcheck/1', 'widths': saved['widths'], 'outputs': ['logit: a nail at the end of a finger'],
+                'input': f'RGB, x / 127.5 - 1, {size} × {size} pixels of {saved.get("context", 4.0)} nail lengths around a found nail, the nail pointing up',
+                'size': size, 'context': saved.get('context', 4.0), 'layers': layers, 'weights': int(weights.size),
+                'metrics': row, 'trained': date.today().isoformat(), 'run': run.name, 'weights_file': weights_file,
+                # the browser can check its own run against this: the logit of the seeded input above
+                'check': {'seed': 3, 'logit': round(ref, 4)}}
+    (out / 'check.json').write_text(json.dumps(manifest, indent=1))
+    print(f'exported the nail check: {weights.size} weights ({weights.nbytes / 1024:.0f} KB) → {out}')
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('run', help='the run folder with best.pt and metrics.json')
+    ap.add_argument('--finder', action='store_true', help='the run is a nail finder (train_finder.py): write finder.json/.bin')
+    ap.add_argument('--check', action='store_true', help='the run is a nail check (train_check.py): write check.json/.bin')
+    ap.add_argument('--sides', type=int, nargs='+', default=[256, 192, 128], help="the finder's scales on the site")
+    ap.add_argument('--weights', default='best.pt', help="the finder's weights in the run folder (best.pt or last.pt)")
     ap.add_argument('--force', action='store_true')
     ap.add_argument('--credits-only', action='store_true', help="only rewrite CREDITS.md, for the run's datasets")
     ap.add_argument('--out', default=str(SITE))
@@ -200,11 +359,17 @@ def main():
                     help='the prepared sets both models are measured on (the folder prepare.py --out wrote)')
     args = ap.parse_args()
     run = Path(args.run) if Path(args.run).is_absolute() else HERE / args.run
+    if args.finder:
+        export_finder(run, Path(args.out), args.sides, args.weights)
+        return
+    if args.check:
+        export_check(run, Path(args.out), args.weights)
+        return
     metrics = json.loads((run / 'metrics.json').read_text())
     best = metrics['best']
     out = Path(args.out)
     if args.credits_only:
-        (out / 'CREDITS.md').write_text(credits(metrics.get('datasets') or []))
+        (out / 'CREDITS.md').write_text(with_finder_credits(credits(metrics.get('datasets') or []), out))
         print('wrote', out / 'CREDITS.md')
         return
     current = out / 'nailnet.json'
@@ -273,7 +438,7 @@ def main():
     }
     current.write_text(json.dumps(manifest, indent=1))
     np.save(run / 'check_input.npy', sample)
-    (out / 'CREDITS.md').write_text(credits(metrics.get('datasets') or []))
+    (out / 'CREDITS.md').write_text(with_finder_credits(credits(metrics.get('datasets') or []), out))
     print(f"exported {weights.size} weights ({weights.nbytes / 1024:.0f} KB) · {json.dumps(new)} → {out}")
 
 

@@ -29,3 +29,7 @@ marketing/bronnen/
 # myblanche.nl for Cloudflare Pages (scripts/build-cf.mjs) and wrangler's local state
 _cf/
 .wrangler/
+
+# held-out test sets for NailNet (photos under their own licences, never trained on)
+ml/nails/testsets/
+ml/nails/work/

@@ -450,13 +450,19 @@ function roiOf(nail) {
   };
 }
 
-/** The crop of `source` (the video or photo, in its own pixels) for a ROI, drawn into a CROP × CROP canvas. */
-function cropInto(target, source, roi) {
+/**
+ * The crop of `source` (the video or photo, in its own pixels) for a ROI, drawn into a size × size canvas (CROP for
+ * NailNet). `smooth` shrinks with the browser's best filter, as the nail check learnt on crops shrunk with area averaging
+ * (ml/nails/train_check.py check_crop); NailNet's crops stay as they always were.
+ */
+function cropInto(target, source, roi, size = CROP, smooth = false) {
   const g = target.getContext('2d');
   g.setTransform(1, 0, 0, 1, 0, 0);
-  g.clearRect(0, 0, CROP, CROP);
-  g.translate(CROP / 2, CROP / 2);
-  g.scale(CROP / roi.side, CROP / roi.side);
+  g.imageSmoothingEnabled = true;
+  g.imageSmoothingQuality = smooth ? 'high' : 'low';
+  g.clearRect(0, 0, size, size);
+  g.translate(size / 2, size / 2);
+  g.scale(size / roi.side, size / roi.side);
   g.rotate(-(roi.angle + Math.PI / 2));
   g.translate(-roi.cx, -roi.cy);
   g.drawImage(source, 0, 0);
@@ -653,6 +659,185 @@ function nailToPaint(nail, shape, roi) {
 }
 /** NailNet's mean probability over a nail it is sure of. */
 const SURE = 0.9;
+
+// ── The nail finder: every nail in the frame, also where MediaPipe finds no hand (js/nail-model.js loadNailFinder) ──
+
+/**
+ * The finder's mean probability over a nail no finger of MediaPipe's holds, before NailNet is asked about it (ml/nails
+ * evaluate.py FREE_SURE). NailNet's outline must then be sure as well (SURE): two models agree before such a nail is
+ * painted, because a whole frame holds eyes, brows, buttons and pills.
+ */
+const FREE_SURE = 0.85;
+/** NailNet's mean probability over a found nail's outline (evaluate.py FREE_NAILNET). */
+const FREE_NAILNET = SURE;
+/**
+ * Company (evaluate.py COMPANY): another painted nail between these times a found nail's length, within this many of its
+ * lengths. A hand shows its nails side by side; a lone lip, eye, badge or lamp the finder takes for a nail has none. Every
+ * found nail needs it, however sure the models are: the last mistakes on the photos with no hand were lone lamps and
+ * lights at the frame's edge that all three models were sure of (ml/nails/README.md, "The nail finder").
+ */
+const COMPANY = [0.5, 2, 5];
+/** A found nail within this many nail lengths of a finger's crop is that finger's nail (evaluate.py TAKEN). */
+const TAKEN = 0.8;
+/** At most this many found nails go to NailNet per frame, the surest (two hands' worth; evaluate.py MAX_FREE): a busy
+ *  scene (lights, a pattern) does not slow the page down. */
+const MAX_FREE = 10;
+/**
+ * The nail check's probability that a found nail is a nail at the end of a finger (evaluate.py CHECK_SURE; js/nail-model.js
+ * loadNailCheck): Christmas lights, an eye or a logo can make both the finder and NailNet sure, but have no finger
+ * around them. Without the check, no found nail is painted.
+ */
+const CHECK_SURE = 0.9;
+/** Frames between the finder's looks on the camera (each at one of its scales): with no hand in MediaPipe's view, and with
+ *  one. */
+const FIND_EVERY = { none: 2, hand: 6 };
+/** ms a found nail lives on after the finder last saw it. */
+const FOUND_HOLD = 700;
+/** A nail's length in the finder's pixels beyond which a region is not one, and the least pixels (finder.py). */
+const FOUND_LENGTH = [9, 80];
+const FOUND_AREA = 30;
+
+/** The frame scaled for the finder: its short side `side` pixels (its long side at most 2.5 × that), padded with black to
+ *  sides divisible by 16 (ml/nails/finder.py padded). */
+function finderCanvas(target, source, side) {
+  const sw0 = source.videoWidth || source.naturalWidth || source.width;
+  const sh0 = source.videoHeight || source.naturalHeight || source.height;
+  const k = Math.min(side / Math.min(sw0, sh0), (2.5 * side) / Math.max(sw0, sh0));
+  const sw = Math.max(1, Math.round(sw0 * k));
+  const sh = Math.max(1, Math.round(sh0 * k));
+  target.width = Math.ceil(sw / 16) * 16;
+  target.height = Math.ceil(sh / 16) * 16;
+  const g = target.getContext('2d');
+  g.fillStyle = '#000';
+  g.fillRect(0, 0, target.width, target.height);
+  g.imageSmoothingEnabled = true;
+  g.imageSmoothingQuality = 'high';
+  g.drawImage(source, 0, 0, sw0, sh0, 0, 0, sw, sh);
+  return { canvas: target, k, sw, sh };
+}
+
+/** The convex hull (monotone chain) of [x, y] points. */
+function hullOf(pts) {
+  pts.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const lower = [];
+  for (const p of pts) {
+    while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], p) <= 0) lower.pop();
+    lower.push(p);
+  }
+  const upper = [];
+  for (let k = pts.length - 1; k >= 0; k--) {
+    const p = pts[k];
+    while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], p) <= 0) upper.pop();
+    upper.push(p);
+  }
+  return lower.slice(0, -1).concat(upper.slice(0, -1));
+}
+
+/** A polygon's middle, the angle of its long axis, and its length and width along those axes (common.py nail_frame). */
+function frameOf(poly) {
+  let a = 0, m10 = 0, m01 = 0, m20 = 0, m02 = 0, m11 = 0;
+  poly.forEach(([x1, y1], i) => {
+    const [x2, y2] = poly[(i + 1) % poly.length];
+    const c = x1 * y2 - x2 * y1;
+    a += c;
+    m10 += (x1 + x2) * c;
+    m01 += (y1 + y2) * c;
+    m20 += (x1 * x1 + x1 * x2 + x2 * x2) * c;
+    m02 += (y1 * y1 + y1 * y2 + y2 * y2) * c;
+    m11 += (x1 * y2 + 2 * x1 * y1 + 2 * x2 * y2 + x2 * y1) * c;
+  });
+  a /= 2;
+  let cx, cy, angle;
+  if (Math.abs(a) < 1e-6) {
+    cx = poly.reduce((s, p) => s + p[0], 0) / poly.length;
+    cy = poly.reduce((s, p) => s + p[1], 0) / poly.length;
+    angle = 0;
+  } else {
+    cx = m10 / (6 * a);
+    cy = m01 / (6 * a);
+    const mu20 = m20 / (12 * a) - cx * cx;
+    const mu02 = m02 / (12 * a) - cy * cy;
+    const mu11 = m11 / (24 * a) - cx * cy;
+    angle = 0.5 * Math.atan2(2 * mu11, mu20 - mu02);
+  }
+  let [lo, hi, lo2, hi2] = [Infinity, -Infinity, Infinity, -Infinity];
+  const ux = Math.cos(angle);
+  const uy = Math.sin(angle);
+  for (const [x, y] of poly) {
+    const along = (x - cx) * ux + (y - cy) * uy;
+    const across = -(x - cx) * uy + (y - cy) * ux;
+    lo = Math.min(lo, along);
+    hi = Math.max(hi, along);
+    lo2 = Math.min(lo2, across);
+    hi2 = Math.max(hi2, across);
+  }
+  let length = hi - lo;
+  let width = hi2 - lo2;
+  if (width > length) {
+    angle += Math.PI / 2;
+    [length, width] = [width, length];
+  }
+  return { cx, cy, angle, length, width };
+}
+
+/**
+ * The nails in one answer of the finder, in the frame's pixels (finder.py nails_in): each region above 0.5 of a nail's
+ * size; its middle, its angle (from the cuticle to the free edge where the finder knows the direction: `pointed`), its
+ * length and width, and the finder's mean probability over it (`sure`).
+ */
+function nailsFound({ prob, dir, width: w, height: h }, k, sw, sh) {
+  const label = new Int32Array(w * h).fill(-1);
+  const out = [];
+  const stack = [];
+  for (let start = 0; start < w * h; start++) {
+    if (prob[start] <= 0.5 || label[start] !== -1 || start % w >= sw || start / w >= sh) continue;
+    const pixels = [];
+    stack.push(start);
+    label[start] = start;
+    while (stack.length) {
+      const i = stack.pop();
+      pixels.push(i);
+      const x = i % w;
+      const y = (i / w) | 0;
+      for (const j of [x > 0 ? i - 1 : -1, x < sw - 1 ? i + 1 : -1, y > 0 ? i - w : -1, y < sh - 1 ? i + w : -1]) {
+        if (j >= 0 && label[j] === -1 && prob[j] > 0.5) {
+          label[j] = start;
+          stack.push(j);
+        }
+      }
+    }
+    if (pixels.length < FOUND_AREA) continue;
+    let sure = 0, dx = 0, dy = 0;
+    const pts = [];
+    for (const i of pixels) {
+      sure += prob[i];
+      const vx = dir[i * 2];
+      const vy = dir[i * 2 + 1];
+      const n = Math.hypot(vx, vy) + 1e-6;
+      dx += vx / n;
+      dy += vy / n;
+      pts.push([i % w, (i / w) | 0]);
+    }
+    const f = frameOf(hullOf(pts));
+    if (f.length < FOUND_LENGTH[0] || f.length > FOUND_LENGTH[1] || f.width < 4) continue;
+    dx /= pixels.length;
+    dy /= pixels.length;
+    const pointed = Math.hypot(dx, dy) > 0.5;
+    let angle = f.angle;
+    if (pointed && dx * Math.cos(angle) + dy * Math.sin(angle) < 0) angle += Math.PI;
+    out.push({ x: f.cx / k, y: f.cy / k, angle, length: f.length / k, width: f.width / k, sure: sure / pixels.length, pointed });
+  }
+  return out;
+}
+
+/** Nails found at several scales, counted once: the surer where two lie within half a length (finder.py find). */
+function onceEach(found) {
+  found.sort((a, b) => b.sure - a.sure);
+  const kept = [];
+  for (const n of found) if (kept.every((m) => Math.hypot(n.x - m.x, n.y - m.y) > 0.5 * Math.max(n.length, m.length))) kept.push(n);
+  return kept;
+}
 
 const sampleCanvas = canvasOf(LAYER);
 const readable = (canvas) => canvas.getContext('2d', { willReadFrequently: true });
@@ -929,15 +1114,27 @@ export function liveNails(stage, { onStatus = () => {}, points = false, model: u
   const masks = new Map(); // "hand:finger" → { probs, time }
   let lookAt = []; // the last frame's nails of every finger, painted or not, for NailNet
   const crops = [];
+  // The nail finder: the nails it sees, followed from look to look; those no finger of MediaPipe's holds are painted too.
+  let finder = null;
+  let check = null;
+  const checkCanvases = [];
+  let finding = false;
+  let seenNails = []; // { id, x, y, angle, length, width, sure, pointed, seen, last }
+  let foundId = 0;
+  const finderCanvases = [canvasOf(16), canvasOf(16), canvasOf(16)];
   stage.dataset.model = useModel ? 'loading' : 'off';
 
   function loadModel() {
     if (!useModel) return Promise.resolve(null);
     modelLoading ??= import('./nail-model.js')
-      .then(({ loadNailModel }) => loadNailModel())
-      .then((m) => {
+      .then(({ loadNailModel, loadNailFinder, loadNailCheck }) => Promise.all([loadNailModel(), loadNailFinder(), loadNailCheck()]))
+      .then(([m, f, c]) => {
         nailModel = m;
+        // the finder's nails are painted only after the check: without it, the finder is not used
+        finder = m && c ? f : null;
+        check = finder ? c : null;
         stage.dataset.model = m ? 'on' : 'off';
+        stage.dataset.finder = finder ? 'on' : 'off';
         return m;
       })
       .catch(() => {
@@ -945,6 +1142,102 @@ export function liveNails(stage, { onStatus = () => {}, points = false, model: u
         return null;
       });
     return modelLoading;
+  }
+
+  /**
+   * The finder's look at the frame; the nails it sees join those found before: the same nail (within half a length)
+   * moves to where it is now and counts one look more, a new one starts at one look, and one not seen for FOUND_HOLD ms
+   * is let go. On a photo it looks at every scale at once and the list is simply what it sees; on the camera each look
+   * takes the next scale in turn, so one look costs a third (a nail seen at one scale only still comes back within
+   * FOUND_HOLD).
+   */
+  let looks = 0;
+  async function findNails(source, { keep = true } = {}) {
+    if (!finder || finding) return;
+    finding = true;
+    try {
+      let all = [];
+      const sides = keep ? [finder.sides[looks++ % finder.sides.length]] : finder.sides;
+      for (const [i, side] of sides.entries()) {
+        const { canvas: c, k, sw, sh } = finderCanvas(finderCanvases[i], source, side);
+        all = all.concat(nailsFound(await finder.run(c), k, sw, sh));
+      }
+      const now = performance.now();
+      const fresh = onceEach(all);
+      if (!keep) seenNails = [];
+      const taken = new Set();
+      for (const n of fresh) {
+        let best = null;
+        let bestDist = Infinity;
+        for (const f of seenNails) {
+          const d = Math.hypot(n.x - f.x, n.y - f.y);
+          if (!taken.has(f) && d < 0.6 * Math.max(n.length, f.length) && d < bestDist) [best, bestDist] = [f, d];
+        }
+        if (best) {
+          taken.add(best);
+          // calmer: half way to the new place and size; the direction only where this look knows it
+          best.x += (n.x - best.x) * 0.6;
+          best.y += (n.y - best.y) * 0.6;
+          best.length += (n.length - best.length) * 0.5;
+          best.width += (n.width - best.width) * 0.5;
+          if (n.pointed) best.angle = n.angle;
+          else if (Math.cos(n.angle - best.angle) < 0) best.angle = n.angle + Math.PI;
+          else best.angle = n.angle;
+          best.pointed ||= n.pointed;
+          // the looks take the scales in turn and one scale may be far less sure of a nail than another: the track keeps
+          // its sureness, fading slowly, unless a look is surer
+          best.sure = Math.max(n.sure, best.sure - 0.04);
+          best.seen += 1;
+          best.last = now;
+        } else {
+          // without a direction, the nail points up the frame (a hand held up to a phone)
+          const angle = n.pointed || Math.sin(n.angle) < 0 ? n.angle : n.angle + Math.PI;
+          const f = { ...n, angle, id: (foundId += 1), seen: 1, last: now };
+          seenNails.push(f);
+          taken.add(f);
+        }
+      }
+      const gone = seenNails.filter((f) => now - f.last >= FOUND_HOLD);
+      for (const f of gone) masks.delete(`found:${f.id}`);
+      seenNails = seenNails.filter((f) => now - f.last < FOUND_HOLD);
+      // the check, on the nails that may be painted: on the camera its answer is blended with the last one
+      const want = seenNails.filter((f) => f.sure >= FREE_SURE - 0.1).sort((a, b) => b.sure - a.sure).slice(0, MAX_FREE);
+      if (check && want.length) {
+        const crops = want.map((f, i) =>
+          cropInto((checkCanvases[i] ??= canvasOf(check.size)), source, { cx: f.x, cy: f.y, angle: f.angle, side: check.context * f.length }, check.size, true));
+        const sure = await check.run(crops);
+        want.forEach((f, i) => {
+          f.check = f.check === undefined || !keep ? sure[i] : (f.check + sure[i]) / 2;
+        });
+      }
+    } catch {
+      // the finder failed on this frame: the hand's own nails go on as before
+    } finally {
+      finding = false;
+    }
+  }
+
+  /** The found nails that none of these nails (MediaPipe's, with an outline) holds, as nails to paint (key 'found:<id>'),
+   *  for the chosen shape. */
+  function freeNails(fingers) {
+    const rois = fingers.map(roiOf);
+    // On the camera a found nail needs two looks before it is painted; once painted it stays while the finder is fairly
+    // sure of it (a nail near the threshold does not flicker).
+    return seenNails
+      .filter((f) => (mode !== 'camera' || f.seen >= 2) && f.sure >= (f.shown ? FREE_SURE - 0.1 : FREE_SURE))
+      .filter((f) => (f.check ?? 0) >= (f.shown ? CHECK_SURE - 0.1 : CHECK_SURE))
+      .filter((f) => !rois.some((r) => Math.hypot(f.x - r.cx, f.y - r.cy) < TAKEN * Math.max(r.side / 2.2, f.length)))
+      .sort((a, b) => b.sure - a.sure)
+      .slice(0, MAX_FREE)
+      .map((f) => {
+        const ux = Math.cos(f.angle);
+        const uy = Math.sin(f.angle);
+        const natural = f.length;
+        const bone = natural / 0.58; // a finger's last bone, as nailsOf measures from the cuticle (0.5) past the tip (0.08)
+        const length = Math.max(natural + (REACH[shapeOf(look.shape)] - REACH.round) * bone, f.width * 0.5);
+        return { key: `found:${f.id}`, finger: f.id % 5, free: true, judged: true, x: f.x - (ux * natural) / 2, y: f.y - (uy * natural) / 2,
+          angle: f.angle, length, natural, width: f.width, z: 0, track: f };
+      });
   }
 
   /**
@@ -1057,8 +1350,8 @@ export function liveNails(stage, { onStatus = () => {}, points = false, model: u
     const found = result?.landmarks ?? [];
     stage.dataset.hands = String(found.length);
     lookAt = [];
-    if (!found.length) {
-      hands.clear();
+    if (!found.length) hands.clear();
+    if (!found.length && !seenNails.length) {
       say('searching');
       return;
     }
@@ -1145,6 +1438,35 @@ export function liveNails(stage, { onStatus = () => {}, points = false, model: u
       }
     });
     for (const name of [...hands.keys()]) if (!seen.has(name)) hands.delete(name);
+    // The nails the finder sees where no finger of MediaPipe's has an outline (a hand it misses, a finger out of its view,
+    // a crop the points put beside the nail): NailNet outlines them like a finger's nail, and only a nail NailNet is sure
+    // of is painted (two models agree).
+    const free = freeNails([...outlines.keys()]);
+    for (const nail of free) {
+      const mask = masks.get(nail.key);
+      let shape = mask && (mode === 'photo' || now - mask.time < 900) ? mask.shape : null;
+      let held = false;
+      if (mode === 'camera' && mask) {
+        const showing = now - (mask.paintedAt ?? -Infinity) < HOLD;
+        if (shape && !showing && mask.hits < 2 && mask.answers > 1) shape = null;
+        if (!shape && showing && mask.held) [shape, held] = [mask.held, true];
+      }
+      // a nail painted before stays while NailNet is fairly sure of it, as a finger's held nail does
+      if (shape && shape.sure >= (held || nail.track.shown ? FREE_NAILNET - 0.15 : FREE_NAILNET)) outlines.set(nail, { shape, roi: roiOf(nail), held });
+    }
+    // Only in company: another painted nail of about the same size near it (a nail painted before keeps its place).
+    const withOutline = [...outlines.keys()].map((n) => ({ n, roi: roiOf(n) }));
+    for (const nail of free) {
+      const own = outlines.get(nail);
+      if (!own || nail.track.shown) continue;
+      const me = roiOf(nail);
+      const company = withOutline.some(({ n, roi }) => n !== nail && nail.natural / n.natural >= COMPANY[0] && nail.natural / n.natural <= COMPANY[1] &&
+        Math.hypot(me.cx - roi.cx, me.cy - roi.cy) <= COMPANY[2] * Math.max(nail.natural, n.natural));
+      if (!company) outlines.delete(nail);
+    }
+    lookAt.push(...free);
+    nails.push(...free);
+    stage.dataset.found = String(free.length);
     nails.sort((a, b) => b.z - a.z); // farthest first, so nearer fingers cover them
     // With NailNet, only the nails it sees are painted: a finger out of the picture, a thumb tucked behind the hand or a
     // nail turned away gets none (the points would put one where MediaPipe guesses the finger is; the user, 22 December
@@ -1163,6 +1485,7 @@ export function liveNails(stage, { onStatus = () => {}, points = false, model: u
         painted += 1;
         const mask = masks.get(nail.key);
         if (mask && !own.held) mask.paintedAt = now;
+        if (nail.track) nail.track.shown = true;
       } else if (fromPoints(nail)) {
         paintNail(ctx, nail, look, light);
         painted += 1;
@@ -1183,6 +1506,27 @@ export function liveNails(stage, { onStatus = () => {}, points = false, model: u
         ctx.fillRect(nail.x - 4, nail.y - 14, ctx.measureText(text).width + 8, 18);
         ctx.fillStyle = '#7CFC9A';
         ctx.fillText(text, nail.x, nail.y);
+      }
+      ctx.restore();
+    }
+    if (points) {
+      // For checking: what the finder sees, cyan (a line from the cuticle to the free edge where it knows the direction).
+      ctx.save();
+      ctx.lineWidth = Math.max(1.5, canvas.width / 500);
+      ctx.font = `${Math.max(11, canvas.width / 55)}px sans-serif`;
+      for (const f of seenNails) {
+        ctx.strokeStyle = f.sure >= FREE_SURE ? 'rgba(0, 220, 255, 0.95)' : 'rgba(0, 220, 255, 0.4)';
+        ctx.beginPath();
+        ctx.ellipse(f.x, f.y, f.length / 2, f.width / 2, f.angle, 0, Math.PI * 2);
+        ctx.stroke();
+        if (f.pointed) {
+          ctx.beginPath();
+          ctx.moveTo(f.x, f.y);
+          ctx.lineTo(f.x + (Math.cos(f.angle) * f.length) / 2, f.y + (Math.sin(f.angle) * f.length) / 2);
+          ctx.stroke();
+        }
+        ctx.fillStyle = 'rgba(0, 220, 255, 1)';
+        ctx.fillText(`f${f.sure.toFixed(2)}×${f.seen}${f.check === undefined ? '' : ` c${f.check.toFixed(2)}`}`, f.x + f.length / 2, f.y);
       }
       ctx.restore();
     }
@@ -1239,6 +1583,7 @@ export function liveNails(stage, { onStatus = () => {}, points = false, model: u
     mode = 'camera';
     stage.dataset.mode = 'camera';
     hands.clear();
+    seenNails = [];
     say('searching');
     const step = () => {
       if (mode !== 'camera') return;
@@ -1258,6 +1603,7 @@ export function liveNails(stage, { onStatus = () => {}, points = false, model: u
         }
         draw(stamp, true);
         if (lookAt.length) findOutlines(video, lookAt);
+        if (finder && frame % (result?.landmarks?.length ? FIND_EVERY.hand : FIND_EVERY.none) === 0) findNails(video);
       }
       handle = requestAnimationFrame(step);
     };
@@ -1281,6 +1627,8 @@ export function liveNails(stage, { onStatus = () => {}, points = false, model: u
     mode = 'photo';
     stage.dataset.mode = 'photo';
     masks.clear();
+    seenNails = [];
+    if (finder) await findNails(picture, { keep: false });
     draw(0, false);
     if (nailModel && lookAt.length) {
       await findOutlines(picture, lookAt, { keep: 0, mirror: true });

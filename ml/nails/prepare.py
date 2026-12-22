@@ -140,6 +140,7 @@ def main():
     ap.add_argument('--test-share', type=int, default=50, help='percent of a test dataset kept for testing')
     ap.add_argument('--background', nargs='*', default=['vpapenko'], help='datasets with every nail drawn')
     ap.add_argument('--no-site-crops', action='store_true', help="skip MediaPipe and the live page's own crops")
+    ap.add_argument('--skip', nargs='*', default=[], help='datasets in data/ to leave out (e.g. stock-auto: Pexels forbids ML)')
     ap.add_argument('--spots', type=int, default=0,
                     help='background spots per training photo of those datasets (off: in round 2 they taught the model '
                          'to pass over nails a little off the middle of the crop)')
@@ -154,7 +155,7 @@ def main():
     marks = None if args.no_site_crops else landmarker()
     with_views = 0
     items, negatives, stats = [], [], {}
-    for ds in sorted(p for p in data.iterdir() if p.is_dir()):
+    for ds in sorted(p for p in data.iterdir() if p.is_dir() and p.name not in args.skip):
         s = stats.setdefault(ds.name, {'images': 0, 'duplicates': 0, 'without_nails': 0, 'nails': 0, 'excluded': 0, 'wrong': 0,
                                        'wrong_by_a_nail': 0, 'background': 0})
         exclude, wrong = read_list(ds / 'exclude.txt'), read_list(ds / 'wrong.txt')

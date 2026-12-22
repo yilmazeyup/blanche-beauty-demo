@@ -23,23 +23,19 @@ import argparse
 import json
 import os
 import random
-import re
 from pathlib import Path
 
 import cv2
 import numpy as np
 import torch
 
-from common import SIZE, crop, crop_matrix, iou, nail_frame
+from common import SIZE, SKIP_TITLES, crop, crop_matrix, iou, nail_frame
 from model import NailNet, predict
 
 HERE = Path(__file__).parent
 GRID = 12
 BATCH = 48
-SKIP_TITLES = re.compile(r'\b(feet|foot|toes?|toenails?|pedicures?|child(ren)?|kids?|bab(y|ies)|toddlers?|infants?|girls?|'
-                         r'boys?|daughters?|sons?|school|costumes?|cosplay|halloween|zombies?|blood|horror|claws?|'
-                         r'mannequins?|dolls?|barbie|sexy|nude|lingerie|bikini|hammer|screws?|rusty|lumber|carpentry|'
-                         r'construction|soles?|bare ?f(ee|oo)t)\b', re.I)
+
 
 
 def proposals(rgb, processor, sam, device):
@@ -122,10 +118,11 @@ def main():
     ap.add_argument('--device', choices=('mps', 'cpu'), help='where SAM and NailNet run (default: the GPU when there is one)')
     ap.add_argument('--offset', type=int, default=0)
     ap.add_argument('--limit', type=int, default=0)
+    ap.add_argument('--sam', default='sam2.1-hiera-tiny', help='the SAM 2.1 model in tools/ (sam2.1-hiera-large draws closer outlines)')
     args = ap.parse_args()
 
     device = torch.device(args.device or ('mps' if torch.backends.mps.is_available() else 'cpu'))
-    sam_dir = HERE / 'tools' / 'sam2.1-hiera-tiny'
+    sam_dir = HERE / 'tools' / args.sam
     processor = Sam2Processor.from_pretrained(sam_dir)
     sam = Sam2Model.from_pretrained(sam_dir).to(device).eval()
     saved = torch.load(HERE / args.model if not Path(args.model).is_absolute() else args.model, map_location='cpu')

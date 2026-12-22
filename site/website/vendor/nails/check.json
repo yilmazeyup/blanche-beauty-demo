@@ -1,0 +1,355 @@
+{
+ "format": "nailcheck/1",
+ "widths": [
+  24,
+  48,
+  80,
+  112,
+  160
+ ],
+ "outputs": [
+  "logit: a nail at the end of a finger"
+ ],
+ "input": "RGB, x / 127.5 - 1, 64 \u00d7 64 pixels of 4.0 nail lengths around a found nail, the nail pointing up",
+ "size": 64,
+ "context": 4.0,
+ "layers": [
+  {
+   "name": "stem",
+   "op": "conv",
+   "stride": 1,
+   "pad": 1,
+   "relu": true,
+   "shape": [
+    3,
+    3,
+    3,
+    24
+   ],
+   "offset": 0,
+   "bias": 648
+  },
+  {
+   "name": "e1.dw",
+   "op": "depthwise",
+   "stride": 1,
+   "pad": 1,
+   "relu": true,
+   "shape": [
+    3,
+    3,
+    24,
+    1
+   ],
+   "offset": 672,
+   "bias": 888
+  },
+  {
+   "name": "e1.pw",
+   "op": "conv",
+   "stride": 1,
+   "pad": 0,
+   "relu": true,
+   "shape": [
+    1,
+    1,
+    24,
+    24
+   ],
+   "offset": 912,
+   "bias": 1488
+  },
+  {
+   "name": "e2.0.dw",
+   "op": "depthwise",
+   "stride": 2,
+   "pad": 1,
+   "relu": true,
+   "shape": [
+    3,
+    3,
+    24,
+    1
+   ],
+   "offset": 1512,
+   "bias": 1728
+  },
+  {
+   "name": "e2.0.pw",
+   "op": "conv",
+   "stride": 1,
+   "pad": 0,
+   "relu": true,
+   "shape": [
+    1,
+    1,
+    24,
+    48
+   ],
+   "offset": 1752,
+   "bias": 2904
+  },
+  {
+   "name": "e2.1.dw",
+   "op": "depthwise",
+   "stride": 1,
+   "pad": 1,
+   "relu": true,
+   "shape": [
+    3,
+    3,
+    48,
+    1
+   ],
+   "offset": 2952,
+   "bias": 3384
+  },
+  {
+   "name": "e2.1.pw",
+   "op": "conv",
+   "stride": 1,
+   "pad": 0,
+   "relu": true,
+   "shape": [
+    1,
+    1,
+    48,
+    48
+   ],
+   "offset": 3432,
+   "bias": 5736
+  },
+  {
+   "name": "e3.0.dw",
+   "op": "depthwise",
+   "stride": 2,
+   "pad": 1,
+   "relu": true,
+   "shape": [
+    3,
+    3,
+    48,
+    1
+   ],
+   "offset": 5784,
+   "bias": 6216
+  },
+  {
+   "name": "e3.0.pw",
+   "op": "conv",
+   "stride": 1,
+   "pad": 0,
+   "relu": true,
+   "shape": [
+    1,
+    1,
+    48,
+    80
+   ],
+   "offset": 6264,
+   "bias": 10104
+  },
+  {
+   "name": "e3.1.dw",
+   "op": "depthwise",
+   "stride": 1,
+   "pad": 1,
+   "relu": true,
+   "shape": [
+    3,
+    3,
+    80,
+    1
+   ],
+   "offset": 10184,
+   "bias": 10904
+  },
+  {
+   "name": "e3.1.pw",
+   "op": "conv",
+   "stride": 1,
+   "pad": 0,
+   "relu": true,
+   "shape": [
+    1,
+    1,
+    80,
+    80
+   ],
+   "offset": 10984,
+   "bias": 17384
+  },
+  {
+   "name": "e4.0.dw",
+   "op": "depthwise",
+   "stride": 2,
+   "pad": 1,
+   "relu": true,
+   "shape": [
+    3,
+    3,
+    80,
+    1
+   ],
+   "offset": 17464,
+   "bias": 18184
+  },
+  {
+   "name": "e4.0.pw",
+   "op": "conv",
+   "stride": 1,
+   "pad": 0,
+   "relu": true,
+   "shape": [
+    1,
+    1,
+    80,
+    112
+   ],
+   "offset": 18264,
+   "bias": 27224
+  },
+  {
+   "name": "e4.1.dw",
+   "op": "depthwise",
+   "stride": 1,
+   "pad": 1,
+   "relu": true,
+   "shape": [
+    3,
+    3,
+    112,
+    1
+   ],
+   "offset": 27336,
+   "bias": 28344
+  },
+  {
+   "name": "e4.1.pw",
+   "op": "conv",
+   "stride": 1,
+   "pad": 0,
+   "relu": true,
+   "shape": [
+    1,
+    1,
+    112,
+    112
+   ],
+   "offset": 28456,
+   "bias": 41000
+  },
+  {
+   "name": "e5.0.dw",
+   "op": "depthwise",
+   "stride": 2,
+   "pad": 1,
+   "relu": true,
+   "shape": [
+    3,
+    3,
+    112,
+    1
+   ],
+   "offset": 41112,
+   "bias": 42120
+  },
+  {
+   "name": "e5.0.pw",
+   "op": "conv",
+   "stride": 1,
+   "pad": 0,
+   "relu": true,
+   "shape": [
+    1,
+    1,
+    112,
+    160
+   ],
+   "offset": 42232,
+   "bias": 60152
+  },
+  {
+   "name": "e5.1.dw",
+   "op": "depthwise",
+   "stride": 1,
+   "pad": 1,
+   "relu": true,
+   "shape": [
+    3,
+    3,
+    160,
+    1
+   ],
+   "offset": 60312,
+   "bias": 61752
+  },
+  {
+   "name": "e5.1.pw",
+   "op": "conv",
+   "stride": 1,
+   "pad": 0,
+   "relu": true,
+   "shape": [
+    1,
+    1,
+    160,
+    160
+   ],
+   "offset": 61912,
+   "bias": 87512
+  },
+  {
+   "name": "head",
+   "op": "conv",
+   "stride": 1,
+   "pad": 0,
+   "relu": false,
+   "shape": [
+    1,
+    1,
+    160,
+    1
+   ],
+   "offset": 87672,
+   "bias": 87832
+  }
+ ],
+ "weights": 87833,
+ "metrics": {
+  "step": 3500,
+  "eval": {
+   "auc": 0.9532,
+   "nails": 79,
+   "mistakes": 96,
+   "auc_sure": 0.9493,
+   "0.3": {
+    "nails_kept": 1.0,
+    "mistakes_kept": 24,
+    "mistakes": 69
+   },
+   "0.5": {
+    "nails_kept": 1.0,
+    "mistakes_kept": 18,
+    "mistakes": 69
+   },
+   "0.7": {
+    "nails_kept": 1.0,
+    "mistakes_kept": 12,
+    "mistakes": 69
+   },
+   "0.9": {
+    "nails_kept": 0.9872,
+    "mistakes_kept": 8,
+    "mistakes": 69
+   }
+  }
+ },
+ "trained": "2026-12-23",
+ "run": "check-4",
+ "weights_file": "best.pt",
+ "check": {
+  "seed": 3,
+  "logit": -13.2931
+ }
+}

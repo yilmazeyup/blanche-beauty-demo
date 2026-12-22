@@ -7,6 +7,12 @@ concatenation. About 0.15 M weights and 88 M multiply-adds per crop (rounds 1 to
 js/nail-model.js).
 
 Input: RGB in [-1, 1] (x / 127.5 - 1), N × 3 × SIZE × SIZE. Output: logits, N × 1 × SIZE × SIZE.
+
+The nail finder (train_finder.py) is the same network over a whole frame (any size divisible by 16), with three
+outputs (out=3): every nail's logit, and where a nail is, the direction from its cuticle to its free edge (x, y).
+
+The nail check (NailCheck, train_check.py) is NailNet's encoder alone, on a wider crop around a nail the finder found,
+averaged to one logit: is it a nail at the end of a finger?
 """
 import torch
 import torch.nn as nn
@@ -38,10 +44,11 @@ def predict(net, x):
 
 
 class NailNet(nn.Module):
-    def __init__(self, widths=WIDTHS):
+    def __init__(self, widths=WIDTHS, out=1):
         super().__init__()
         w1, w2, w3, w4, w5 = widths
         self.widths = tuple(widths)
+        self.out = out
         self.stem = ConvBN(3, w1, 3, 1)
         self.e1 = Separable(w1, w1)
         self.e2 = nn.Sequential(Separable(w1, w2, 2), Separable(w2, w2))
@@ -52,7 +59,7 @@ class NailNet(nn.Module):
         self.d3 = Separable(w4 + w3, w3)
         self.d2 = Separable(w3 + w2, w2)
         self.d1 = Separable(w2 + w1, w1)
-        self.head = nn.Conv2d(w1, 1, 1)
+        self.head = nn.Conv2d(w1, out, 1)
 
     @staticmethod
     def up(x):
@@ -69,3 +76,30 @@ class NailNet(nn.Module):
         y = self.d2(torch.cat([self.up(y), x2], 1))
         y = self.d1(torch.cat([self.up(y), x1], 1))
         return self.head(y)
+
+
+CHECK = 64  # the nail check's crop side, in pixels
+CONTEXT = 4.0  # … and how many nail lengths it spans: the nail and the finger around it
+
+
+class NailCheck(nn.Module):
+    """The nail check: NailNet's encoder over a CHECK × CHECK crop of CONTEXT nail lengths around a found nail (the nail
+    pointing up where the finder knows its direction), averaged over the crop, one logit: a nail at the end of a finger,
+    or something else. A whole frame holds Christmas lights, eyes and logos that the finder and NailNet are both sure
+    are nails; what those lack is a finger around them."""
+
+    def __init__(self, widths=WIDTHS):
+        super().__init__()
+        w1, w2, w3, w4, w5 = widths
+        self.widths = tuple(widths)
+        self.stem = ConvBN(3, w1, 3, 1)
+        self.e1 = Separable(w1, w1)
+        self.e2 = nn.Sequential(Separable(w1, w2, 2), Separable(w2, w2))
+        self.e3 = nn.Sequential(Separable(w2, w3, 2), Separable(w3, w3))
+        self.e4 = nn.Sequential(Separable(w3, w4, 2), Separable(w4, w4))
+        self.e5 = nn.Sequential(Separable(w4, w5, 2), Separable(w5, w5))
+        self.head = nn.Conv2d(w5, 1, 1)
+
+    def forward(self, x):
+        x5 = self.e5(self.e4(self.e3(self.e2(self.e1(self.stem(x))))))
+        return self.head(x5.mean((2, 3), keepdim=True)).flatten()

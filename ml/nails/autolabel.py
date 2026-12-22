@@ -144,10 +144,11 @@ def main():
     ap.add_argument('--sheet', type=int, default=24, help='examples on the contact sheet (0: none)')
     ap.add_argument('--limit', type=int, default=0)
     ap.add_argument('--palm', action='store_true', help='also guess nails of hands seen from the palm side')
+    ap.add_argument('--sam', default='sam2.1-hiera-tiny', help='the SAM 2.1 model in tools/ (sam2.1-hiera-large draws closer outlines)')
     args = ap.parse_args()
 
     device = torch.device('mps' if torch.backends.mps.is_available() else 'cpu')
-    sam_dir = HERE / 'tools' / 'sam2.1-hiera-tiny'
+    sam_dir = HERE / 'tools' / args.sam
     processor = Sam2Processor.from_pretrained(sam_dir)
     sam = Sam2Model.from_pretrained(sam_dir).to(device).eval()
     landmarker = vision.HandLandmarker.create_from_options(vision.HandLandmarkerOptions(
