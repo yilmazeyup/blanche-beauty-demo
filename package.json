@@ -14,6 +14,7 @@
     "site": "node scripts/build-site.mjs",
     "site:serve": "node scripts/serve-site.mjs",
     "build:cf": "node scripts/build-cf.mjs",
-    "deploy:cf": "node scripts/build-cf.mjs && npx --yes wrangler@4.158.0 pages deploy _cf/site --project-name myblanche --branch main --commit-dirty=true"
+    "publish:cf": "npx --yes wrangler@4.158.0 pages deploy _cf/site --project-name myblanche --branch main --commit-dirty=true",
+    "deploy:cf": "npm run build:cf && npm run publish:cf"
   }
 }

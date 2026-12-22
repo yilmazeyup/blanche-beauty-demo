@@ -11,7 +11,7 @@
 // the demo's "noindex, nofollow" comes out, and each page names its own address (canonical, og:url). A treatment page's
 // name and ?id= are filled in by _worker.js. Pages takes files up to 25 MiB and 20,000 files: the build stops above that.
 // Usage: node scripts/build-cf.mjs [--reuse]   --reuse lays out an earlier _cf/build/ again without building the app.
-// Deploy: npm run deploy:cf (README, "myblanche.nl").
+// Deploy: every push to main (.github/workflows/myblanche.yml), by hand npm run deploy:cf (README, "myblanche.nl").
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';

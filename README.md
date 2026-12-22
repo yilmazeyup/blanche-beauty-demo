@@ -128,7 +128,8 @@ app on that screen. Everything else in `site/` is copied over as is: the website
 blanche.savastana.com (`SITE_BASE=/folder` serves it under a folder). For work on the website alone, link it in so edits
 show at once: `rm -rf _site/website && ln -s ../site/website _site/website`.
 
-Every push to `main` builds the site and publishes it (`.github/workflows/pages.yml`).
+Every push to `main` builds the site and publishes it (`.github/workflows/pages.yml`); the same push publishes
+myblanche.nl (`.github/workflows/myblanche.yml`, below).
 
 ## myblanche.nl
 
@@ -155,14 +156,24 @@ to 22 MiB for it).
 
 ### Deploying
 
+Every push to `main` publishes myblanche.nl (`.github/workflows/myblanche.yml`, from 22 December 2026): it typechecks,
+runs `npm run build:cf` and then `npm run publish:cf`, which is `wrangler pages deploy _cf/site --project-name myblanche
+--branch main`. It runs next to the demo's workflow and neither waits for the other; a newer push takes over from a
+deploy still running. Pages switches to a deploy only once it is complete, so a failed or stopped one changes nothing.
+
+It signs in with two repository secrets: `CLOUDFLARE_ACCOUNT_ID`, and `CLOUDFLARE_API_TOKEN`, the API token
+"myblanche GitHub deploy" (Cloudflare dashboard → My Profile → API Tokens) that can do only one thing: edit Cloudflare
+Pages in that account. Should it ever leak, roll it there and put the new value in the secret
+(GitHub → Settings → Secrets and variables → Actions).
+
+By hand (Node 22, with wrangler logged in to that Cloudflare account):
+
 ```bash
 npm run deploy:cf
 ```
 
-It builds and then runs `wrangler pages deploy _cf/site --project-name myblanche --branch main` (Node 22, with wrangler
-logged in to that Cloudflare account; `npm run build:cf -- --reuse` lays out an earlier build again without building
-the app). A push to `main` does not deploy myblanche.nl: it only publishes the demo on blanche.savastana.com. Deploying
-from GitHub would need a Cloudflare API token in the repository's secrets.
+It publishes the working tree as it is, other sessions' uncommitted changes included, until the next push replaces it.
+`npm run build:cf -- --reuse` lays out an earlier build again without building the app.
 
 ### What else belongs to it (Cloudflare dashboard, zone myblanche.nl)
 
