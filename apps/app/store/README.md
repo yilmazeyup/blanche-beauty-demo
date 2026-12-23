@@ -36,11 +36,8 @@ plugin, never in those folders.
    `~/.gradle/jdks/eclipse_adoptium-17-aarch64-os_x.2/jdk-17.0.15+6`, the script uses it); the Android SDK is in
    `~/Library/Android/sdk`; Node 22 in `~/.nvm`. Gradle's first run downloads Gradle 9.4 and the Android/React Native
    libraries (about 1–2 GB): that download needs the OK. Result: `android/app/build/outputs/bundle/release/app-release.aab`.
-4. **iOS build**: needs an Apple signing identity for Anka Enterprises (none on this Mac: `security find-identity`
-   shows 0) and the team in Xcode › Settings › Accounts, or an Expo account for EAS Build (none). With those:
-   `npx expo prebuild --platform ios`, then open `ios/Blanche.xcworkspace`, set the team, Product › Archive, upload.
-   `pod install` (CocoaPods is installed) downloads the pods: also needs the OK. A simulator build for screenshots
-   needs no Apple account, only the pods.
+4. **iOS build**: done on 23 Dec 2026 under Anka Enterprises' Apple account: `app-store/build-ipa.sh --upload` signs,
+   builds and uploads it. Everything about the App Store record is in `app-store/README.md`.
 5. **Store records**: the app in App Store Connect (bundle id `nl.myblanche.app`) and in Play Console, by the
    coordinator through the owner's Chrome.
 6. **App Review login**: done by the coordinator on 20 Dec 2026 (`HUIDLY_CUSTOMER_REVIEW_LOGIN` on the live Lambda;

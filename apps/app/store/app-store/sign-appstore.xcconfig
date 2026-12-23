@@ -1,0 +1,10 @@
+// App Store signing for the iOS build (build-ipa.sh passes it to xcodebuild). The team has no registered devices, so
+// automatic signing cannot make a development profile; the App Store profile "Blanche App Store" was made with the
+// App Store Connect API (asc.py) for the distribution certificate "Apple Distribution: ANKA ENTERPRISES LLC".
+// Only the app target gets a profile: the Pods targets resolve the variable below to nothing.
+CODE_SIGN_STYLE = Manual
+DEVELOPMENT_TEAM = XJ4335QPQP
+CODE_SIGN_IDENTITY = Apple Distribution
+CODE_SIGN_IDENTITY[sdk=iphoneos*] = Apple Distribution
+BLANCHE_PROFILE_Blanche = Blanche App Store
+PROVISIONING_PROFILE_SPECIFIER = $(BLANCHE_PROFILE_$(TARGET_NAME))

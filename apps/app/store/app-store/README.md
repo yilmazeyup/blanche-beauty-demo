@@ -1,0 +1,41 @@
+# Blanche in the App Store (iOS)
+
+Set up on 23 Dec 2026 under Anka Enterprises' Apple developer account (team `XJ4335QPQP`, Apple ID of the account
+holder eyup.yilmaz@manaliza.com), the same account as Manaliza Pro.
+
+| | |
+| --- | --- |
+| App Store Connect app | "Blanche", id `6851147423`, SKU `blanche-ios`, primary language Dutch |
+| Bundle id | `nl.myblanche.app` (registered through the API, id `ZXF75R4LR2`) |
+| Signing | distribution certificate "Apple Distribution: ANKA ENTERPRISES LLC" (`SL6Y882634`, until 23 Dec 2027) in `~/Library/Keychains/manaliza-imza.keychain-db`; App Store profile "Blanche App Store" (`2S3N6XZ2A4`, until 23 Dec 2027) in `~/Library/Developer/Xcode/UserData/Provisioning Profiles/` |
+| API key | the team's App Store Connect key in the login Keychain (`-a manaliza-pro`: `manaliza-asc-api-key` as base64 .p8, `manaliza-asc-api-key-id`, `manaliza-asc-issuer-id`). Never printed |
+
+## A new version
+
+1. Raise `expo.version` and `expo.ios.buildNumber` in `apps/app/app.json`.
+2. `apps/app/store/app-store/build-ipa.sh --upload` (prebuild → pods → archive → `build/ipa/Blanche.ipa` → validate and upload
+   with `altool`). About 7 minutes; Apple then processes the build for 15–40 minutes (TestFlight › Build Uploads).
+3. In App Store Connect: a new version, its "What's new" text, the build, then "Add for Review".
+
+The team has no registered devices, so Xcode's automatic signing cannot make a development profile: the build signs
+by hand with `sign-appstore.xcconfig` (only the app target gets the profile) and `ExportOptions.plist`.
+
+## Tools
+
+- `asc.py`: App Store Connect API calls (`python3 asc.py GET /v1/apps?filter[bundleId]=nl.myblanche.app`), used for
+  the bundle id, the profile, the texts, the age rating, the review contact and the screenshots.
+- Screenshots: `../screenshots/app-store/` (1320 × 2868, iPhone 6.9"), taken from the live web build of the app
+  (https://myblanche.nl/app/) in headless Chrome at 440 × 956 CSS pixels × 3.
+
+## Filled in on 23 Dec 2026
+
+- Texts from `../listing-nl.md` and `../description-nl.txt` (name, subtitle, promotional text, keywords, description,
+  support and marketing URL https://myblanche.nl/, privacy policy https://myblanche.nl/privacy/, © 2026 Blanche).
+- Category Lifestyle; age rating 4+ (every question "none"/"no"); content rights: uses third-party content (the
+  HEYLOVE swatch photos, credited).
+- App Privacy (published): name, e-mail, phone, user id, purchases, other user content, other data; all for app
+  functionality, linked to the user, no tracking (as in `../README.md`).
+- Price free; available in 174 countries and regions (China mainland left out: it asks for an ICP filing and a
+  security assessment).
+- App Review contact: the developer (Eyüp Yılmaz, the account's e-mail and phone); notes in English; sign-in required.
+  The sign-in itself (the review account's e-mail and code) is typed in by the owner, never by an assistant.

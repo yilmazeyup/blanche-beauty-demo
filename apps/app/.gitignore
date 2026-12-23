@@ -39,3 +39,8 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# iOS store build (store/ios/build-ipa.sh)
+/build
+/build-pods.log
+/build-package.json.keep
