@@ -39,3 +39,11 @@ by hand with `sign-appstore.xcconfig` (only the app target gets the profile) and
   security assessment).
 - App Review contact: the developer (Eyüp Yılmaz, the account's e-mail and phone); notes in English; sign-in required.
   The sign-in itself (the review account's e-mail and code) is typed in by the owner, never by an assistant.
+
+## Submitted
+
+23 Dec 2026, 15:28 Turkish time: version 1.0.0 (build 1) went to App Review (review submission
+`1f746bd1-0d3a-4207-b1fd-0ebefbfbd85b`), released automatically once approved. Before that the owner declared Anka
+Enterprises a trader under the EU Digital Services Act (Business › Agreements; contact +1 617 982 3424 and
+eyup.yilmaz@manaliza.com, shown on the EU product page) and pasted the review account's sign-in into App Review
+Information.
