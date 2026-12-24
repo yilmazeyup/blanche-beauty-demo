@@ -52,9 +52,9 @@ Information.
 
 24 Dec 2026, 04:10 Turkish time: rejected under Guideline 2.1 (Information Needed). Apple wanted a screen recording on
 a real iPhone and answers on purpose, access, external services, regions, regulated material and In-App Purchase.
-Answered at 09:18 in App Store Connect with a recording of the TestFlight build (review-reply-2026-12-24.md, with the
-correction sent at 09:21); the same answers are in App Review Information › Notes. Resubmitted at 09:21:
-WAITING_FOR_REVIEW.
+Answered at 09:18 in App Store Connect with a recording of the TestFlight build (review-recording-2026-12-24.mp4) and
+the answers (review-reply-2026-12-24.md, with the correction sent at 09:21); the same answers are in App Review
+Information › Notes. Resubmitted at 09:21: WAITING_FOR_REVIEW.
 
 After a rejection, the submission page's "Resubmit to App Review" button was greyed out. The API does it: mark the
 rejected item resolved, then submit the same review submission again.

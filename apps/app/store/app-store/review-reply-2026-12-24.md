@@ -6,7 +6,7 @@ purpose, access, external services, regions, regulated material and In-App Purch
 Information › Notes.
 
 Sent in App Store Connect at 09:18 with the recording: two iPhone clips of the TestFlight build joined into one,
-2 min 23 s, silent. It is not kept in this repo because it shows the developer's own e-mail address. Points 2–7 are also
+2 min 23 s, silent. It is kept next to this file: review-recording-2026-12-24.mp4. Points 2–7 are also
 in App Review Information › Notes. Point 1 described the recording wrongly, so the correction below followed at 09:21.
 Then the version was marked resolved and resubmitted through the API (README › Rejected and resubmitted):
 WAITING_FOR_REVIEW.
