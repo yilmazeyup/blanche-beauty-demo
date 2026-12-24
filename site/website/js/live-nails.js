@@ -854,35 +854,95 @@ const smooth = (a, b, x) => {
   const t = Math.min(Math.max((x - a) / (b - a || 1), 0), 1);
   return t * t * (3 - 2 * t);
 };
-/** How much of the real nail's own shine stays on each finish. */
-const SHINE = { gloss: 0.85, chrome: 1, milky: 0.5, shimmer: 0.75 };
+/** How strongly each finish shows the nail's glints: a milky gel has the same glossy top coat as a coloured one. */
+const SHINE = { gloss: 0.9, chrome: 1, milky: 0.85, shimmer: 0.8 };
+/**
+ * The largest a nail's layer gets. It is painted at the frame's own scale (never below LAYER): a photo up to 512
+ * pixels, the camera, every frame, up to 256 (a 720p frame's nail is seldom larger). Until 23 December 2026 every nail
+ * was painted at 192 and stretched, which blurred a close-up's edge.
+ */
+const LAYER_MOST = { photo: 512, camera: 256 };
+
+/** Room on the shared canvases for an n × n layer (they only grow). */
+function roomFor(n) {
+  for (const c of [shapeCanvas, layerCanvas, sampleCanvas]) if (c.width < n) c.width = c.height = n;
+}
+
+/** What each nail on the camera wears (bareNail's answer), by the nail's key, and how many more paints it holds. */
+const worn = new Map();
+
+/** Each pixel's saturation (0–1) of a box's RGBA bytes, into scratch. */
+function satOf(U, N) {
+  const sat = buf('tip-sat', N);
+  for (let i = 0; i < N; i++) {
+    const o = i * 4;
+    const hi = Math.max(U[o], U[o + 1], U[o + 2]);
+    sat[i] = hi ? (hi - Math.min(U[o], U[o + 1], U[o + 2])) / hi : 0;
+  }
+  return sat;
+}
+
+/** Scratch arrays the painting reuses (the camera paints every nail every frame): one per name, grown, never shrunk. */
+const scratch = new Map();
+function buf(name, n, Type = Float32Array) {
+  let b = scratch.get(name);
+  if (!b || b.length < n) {
+    b = new Type(Math.max(n, 4096));
+    scratch.set(name, b);
+  }
+  return b.subarray(0, n);
+}
 
 /**
  * One nail painted on its own outline, in the real nail's light. NailNet's answer (CROP × CROP probabilities, the nail
- * pointing up) becomes a clean shape (nailShape); the colour and design are painted in the nail's frame and then lit
- * pixel by pixel like the nail under them: its light and shadow (the curve, where the room's light falls), its own
- * reflections as the polish's shine, the room's tint. The edge is soft and stops a hair short of the skin, with a
- * hairline of bare nail at the cuticle, as a real coat does. A chosen shape longer than the real nail (almond, oval)
- * adds its outline beyond the free edge. Until 22 December 2026 the coat was a flat colour with drawn-on shine and a
- * shadow round it, which looked stuck on (the user: "çok yapay duruyor"). Returns false when the answer holds no nail
- * of a believable size, so the caller draws the nail from the points instead.
+ * pointing up) becomes a clean shape (nailShape), rounded and drawn at the frame's own scale, its edge as soft for the
+ * nail's size as a photo's; on a bare nail its white free edge is added where NailNet stopped short of it (freeEdge).
+ * The colour and design are painted in the nail's frame and lit pixel by pixel like a coat on that nail would be:
+ * - the light falling on the nail, apart from what the nail itself is: a smooth surface fitted to its brightness
+ *   (fitLight), without its glints, the white free edge, the half-moon, ridges, cracks, old polish or glitter, which an
+ *   opaque coat hides; a milky (sheer) coat lets a little of them through;
+ * - the curve: a coat turns away from the light towards both sides, and dips at the cuticle;
+ * - reflections, by what the nail wears (bareNail): on one even colour of polish the photo's reflections are a gloss
+ *   coat's own and go over as they are, broad and small, near the edge too (not glitter's tiny sparks); on nail art
+ *   none; on anything else (a bare nail, a nude polish) only a small, true glint on the middle part, as one clean
+ *   patch (glintPatches), since a bare nail's pale spots, ridges and white free edge are no reflections; where a nail
+ *   shows little light, a soft streak of the room's light (from above) on the side towards it;
+ * - the camera's own grain, so the coat is as noisy as the photo around it;
+ * - the room's tint, and a hairline of bare nail at the cuticle, as a real coat leaves.
+ * A chosen shape longer than the real nail (almond, oval) adds its outline beyond the free edge. Until 22 December 2026
+ * the coat was a flat colour with drawn-on shine (the user: "çok yapay duruyor"); until 23 December it took half of the
+ * nail's brightness pixel by pixel, which carried the old nail's pattern into the coat (cracks, glitter, nail art, the
+ * white free edge as a glint) and left the free edge bare. In blind pairs against that version (fresh judges who did
+ * not know which was which) a first rework lost, 22 to 11, as too matte, too sharp and with dark rims; this one is the
+ * rework after their notes. Returns false when the answer holds no nail of a believable size, so the caller draws the
+ * nail from the points instead.
  */
-function paintMasked(ctx, nail, look, light, shape, roi, source, tint = [1, 1, 1]) {
+function paintMasked(ctx, nail, look, light, shape, roi, source, tint = [1, 1, 1], most = LAYER, reuse = false) {
   if (!shape || !believable(nail, shape, roi)) return false;
-  const k = LAYER / roi.side; // frame pixels → layer pixels
-  const f = LAYER / CROP; // crop pixels → layer pixels
+  const size = Math.min(most, Math.max(LAYER, Math.ceil(roi.side / 8) * 8));
+  roomFor(size);
+  const k = size / roi.side; // frame pixels → layer pixels
+  const f = size / CROP; // crop pixels → layer pixels
 
   const cx = ((shape.left + shape.right) / 2) * f;
   const base = shape.bottom * f;
-  let L = base - shape.top * f;
+  const realL = Math.max(base - shape.top * f, 1);
+  let L = realL;
   const W = (shape.right - shape.left) * f;
 
   // The mask at the layer's size; a longer chosen shape reaches past the real nail.
   const s = readable(shapeCanvas);
   s.setTransform(1, 0, 0, 1, 0, 0);
-  s.clearRect(0, 0, LAYER, LAYER);
-  // The hull with its corners rounded: through the middle of each edge, curving past each corner.
-  const pts = shape.hull.map(([x, y]) => [x * f, y * f]);
+  s.clearRect(0, 0, size, size);
+  // The hull with its corners rounded: cut twice (Chaikin), then through the middle of each edge, curving past each
+  // corner, so a close-up shows no polygon.
+  let pts = shape.hull.map(([x, y]) => [x * f, y * f]);
+  for (let pass = 0; pass < 2 && pts.length >= 3; pass++) {
+    pts = pts.flatMap((p, i) => {
+      const q = pts[(i + 1) % pts.length];
+      return [[0.75 * p[0] + 0.25 * q[0], 0.75 * p[1] + 0.25 * q[1]], [0.25 * p[0] + 0.75 * q[0], 0.25 * p[1] + 0.75 * q[1]]];
+    });
+  }
   const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
   const first = mid(pts[pts.length - 1], pts[0]);
   s.beginPath();
@@ -897,16 +957,16 @@ function paintMasked(ctx, nail, look, light, shape, roi, source, tint = [1, 1, 1
   const want = nail.length * k;
   const longer = (shapeOf(look.shape) === 'almond' || shapeOf(look.shape) === 'oval') && want > L;
   // Only the nail's own box of the layer is read, lit and written (a fifth of it): the camera does this every frame.
-  const edgeRadius = Math.max(1, Math.round(LAYER / 96));
-  const pad = edgeRadius * 2 + 2;
+  const pad = Math.max(6, Math.round(size / 24)); // room round the nail: its softened edge and the skin beside it
   const bx = Math.max(0, Math.floor(Math.min(shape.left * f, cx - W / 2) - pad));
   const by = Math.max(0, Math.floor(Math.min(shape.top * f, longer ? base - want : base) - pad));
-  const bw = Math.min(LAYER, Math.ceil(Math.max(shape.right * f, cx + W / 2) + pad)) - bx;
-  const bh = Math.min(LAYER, Math.ceil(base + pad)) - by;
+  const bw = Math.min(size, Math.ceil(Math.max(shape.right * f, cx + W / 2) + pad)) - bx;
+  const bh = Math.min(size, Math.ceil(base + pad)) - by;
   if (bw < 4 || bh < 4) return false;
   const N = bw * bh;
-  const real = softAlpha(s.getImageData(bx, by, bw, bh).data, bw, bh, edgeRadius); // NailNet's nail
-  let full = real; // with a longer chosen shape
+  const soft = Math.max(1, Math.round(size / 96)); // the edge as soft, for the nail's size, as the photo's own
+  const real = softAlpha(s.getImageData(bx, by, bw, bh).data, bw, bh, soft, 'real'); // NailNet's nail
+  let extra = null; // the chosen shape beyond the real nail
   if (longer) {
     s.save();
     s.translate(cx, base);
@@ -916,24 +976,27 @@ function paintMasked(ctx, nail, look, light, shape, roi, source, tint = [1, 1, 1
     s.fill();
     s.restore();
     L = want;
-    full = softAlpha(s.getImageData(bx, by, bw, bh).data, bw, bh, edgeRadius);
+    const full = softAlpha(s.getImageData(bx, by, bw, bh).data, bw, bh, soft, 'full');
+    extra = buf('extra', N);
+    for (let i = 0; i < N; i++) extra[i] = Math.max(0, full[i] - real[i]);
   }
 
   // The colour and design, in the nail's frame: x from the cuticle (bottom) up to the free edge (top).
   const colour = rgbOf(look.shade?.hex);
   const finish = look.shade?.finish ?? 'gloss';
   const design = look.art === 'mixed' ? MIXED[nail.finger] : look.art;
-  const r = W / 2;
+  const r = Math.max(W / 2, 1);
   const g = readable(layerCanvas);
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.globalCompositeOperation = 'source-over';
-  g.clearRect(0, 0, LAYER, LAYER);
+  g.clearRect(0, 0, size, size);
   g.save();
   g.translate(cx, base);
   g.rotate(-Math.PI / 2);
   const coat = coatStyle(g, L, r, colour, finish, design);
   g.fillStyle = coat.fill;
-  g.globalAlpha = coat.alpha;
+  // Two coats of gel cover the nail; only a milky (sheer) shade and the French base let it show.
+  g.globalAlpha = finish === 'milky' || design === 'french' ? coat.alpha : 1;
   g.fillRect(-r, -r * 1.6, L + r * 2, r * 3.2);
   g.globalAlpha = 1;
   decorate(g, L, r, colour, finish, design, nail.finger, true);
@@ -944,8 +1007,8 @@ function paintMasked(ctx, nail, look, light, shape, roi, source, tint = [1, 1, 1
   // The real nail under it, in the same frame.
   const u = readable(sampleCanvas);
   u.setTransform(1, 0, 0, 1, 0, 0);
-  u.clearRect(0, 0, LAYER, LAYER);
-  u.translate(LAYER / 2, LAYER / 2);
+  u.clearRect(0, 0, size, size);
+  u.translate(size / 2, size / 2);
   u.scale(k, k);
   u.rotate(-(roi.angle + Math.PI / 2));
   u.translate(-roi.cx, -roi.cy);
@@ -961,111 +1024,557 @@ function paintMasked(ctx, nail, look, light, shape, roi, source, tint = [1, 1, 1
   u.drawImage(source, sx, sy, sx2 - sx, sy2 - sy, sx, sy, sx2 - sx, sy2 - sy);
   const U = u.getImageData(bx, by, bw, bh).data;
 
-  // Its middle brightness (the median, which shine and shadow do not pull), and how much of it shines.
-  const luma = new Uint8Array(N);
-  const hist = new Uint32Array(256);
-  let count = 0;
+  // Its brightness in linear light (and, for the edge on a photo, its square root, nearer to how an edge is seen).
+  const Y = buf('Y', N);
   for (let i = 0; i < N; i++) {
-    const y = Math.round(0.2126 * U[i * 4] + 0.7152 * U[i * 4 + 1] + 0.0722 * U[i * 4 + 2]);
-    luma[i] = y;
-    if (real[i] > 0.8) {
-      hist[y] += 1;
-      count += 1;
+    const o = i * 4;
+    Y[i] = 0.2126 * LINEAR[U[o]] + 0.7152 * LINEAR[U[o + 1]] + 0.0722 * LINEAR[U[o + 2]];
+  }
+  // Is the nail bare (its colour near the skin's, and even) or does it wear polish, nail art or glitter? On a bare nail
+  // the white free edge past NailNet's outline joins the nail.
+  // What it wears changes slowly: on the camera it is worked out anew every fourth paint of the same nail (`reuse`).
+  const known = reuse && nail.key !== undefined ? worn.get(nail.key) : null;
+  let kind;
+  if (known && known.left > 0) {
+    known.left -= 1;
+    kind = known.kind ? { ...known.kind, sat: known.kind.sat ? satOf(U, N) : undefined } : null;
+  } else {
+    kind = bareNail(Y, U, real, extra, bx, by, bw, bh, base, cx, Math.max(W / 2, 1));
+    if (reuse && nail.key !== undefined) {
+      if (worn.size > 200) worn.clear(); // nails come and go; the store stays small
+      worn.set(nail.key, { kind: kind && { ...kind, sat: kind.sat ? true : undefined }, left: 3 });
     }
   }
-  let median = 140;
-  for (let y = 0, seen = 0; y < 256 && count; y++) {
-    seen += hist[y];
-    if (seen >= count / 2) {
-      median = Math.max(y, 24);
+  const polish = !!kind?.polish;
+  const bare = kind && !polish ? kind : null;
+  const tip = bare ? freeEdge(Y, real, bw, bh, realL, W, bare) : null;
+  if (tip) for (let i = 0; i < N; i++) real[i] = Math.max(real[i], tip[i]);
+  const edge = real;
+
+  // The light on the nail (fitLight), as a value per pixel; past the real nail's free edge it holds still.
+  const fit = fitLight(Y, real, bx, by, bw, bh, base, realL, cx, r);
+  const S = buf('S', N);
+  let count = 0;
+  if (fit.c) {
+    const [c0, c1, c2, c3, c4] = fit.c;
+    for (let yy = 0, i = 0; yy < bh; yy++) {
+      const uu = Math.min(Math.max((base - (by + yy)) / realL, 0), 0.75);
+      const rowA = c0 + c1 * uu;
+      const rowB = c2 + c4 * uu;
+      for (let xx = 0; xx < bw; xx++, i++) {
+        const vv = Math.min(Math.max((bx + xx - cx) / r, -1.1), 1.1);
+        S[i] = Math.min(Math.max(rowA + rowB * vv + c3 * vv * vv, fit.lo), fit.hi);
+        if (real[i] > 0.8) count += 1;
+      }
+    }
+  } else {
+    const flat = fit.at(0, 0);
+    for (let i = 0; i < N; i++) {
+      S[i] = flat;
+      if (real[i] > 0.8) count += 1;
+    }
+  }
+  const middle = Math.max(fit.at(0.45, 0), 1e-4);
+  const shine = SHINE[finish] ?? 0.85;
+  const milky = finish === 'milky';
+  // How far each pixel stands out from the light: a glint is far brighter; at the free edge, far brighter still, since
+  // the white free edge itself is about 1.3 to 1.8 × the light and is no glint, and so at the cuticle.
+  const glow = buf('glow', N);
+  // On anything but polish, a glint is among the brightest twentieth of the nail against its light (the 95th
+  // percentile of how far it stands out): a few small crisp spots, where the light catches the nail.
+  let top20 = 1.45;
+  if (!polish) {
+    const hist = buf('glint-hist', 256, Uint32Array).fill(0);
+    let n = 0;
+    for (let i = 0; i < N; i++) {
+      if (real[i] <= 0.8) continue;
+      hist[Math.min(255, Math.floor((Y[i] / Math.max(S[i], 1e-4)) * 64))] += 1;
+      n += 1;
+    }
+    for (let b = 255, seen = 0; b >= 0 && n; b--) {
+      seen += hist[b];
+      if (seen >= n * 0.05) {
+        top20 = Math.max(1.45, b / 64);
+        break;
+      }
+    }
+  }
+  for (let yy = 0, i = 0; yy < bh; yy++) {
+    const along = (base - (by + yy)) / realL;
+    // On clearly coloured polish the photo's glints are a gloss coat's own, near its edge too. On anything else (a bare
+    // nail, a nude polish, what cannot be told) only a true glint, far brighter, on the middle part: a bare nail's pale
+    // spots, ridges, white free edge and the cuticle's shine are no reflections a gel coat would show.
+    const middlePart = polish ? 1 : smooth(0.08, 0.14, along);
+    for (let xx = 0; xx < bw; xx++, i++) {
+      glow[i] = real[i] > 0.5 ? smooth(polish ? 1.35 : top20, polish ? 2.0 : top20 + 0.35, Y[i] / Math.max(S[i], 1e-4)) * middlePart : 0;
+    }
+  }
+  const inner = boxMean(real, bw, bh, Math.max(1, Math.round(realL * (polish ? 0.012 : 0.025))), 'inner');
+  // A glint is one patch of light, or a few (a flash and a lamp, a window's panes); glitter, rhinestones and specks of
+  // old polish light up many, which an opaque coat hides. A gel top coat is also smoother than a bare nail: a lamp's
+  // light on it is one clean patch where the bare nail shows broken specks along its ridges, so the specks are merged
+  // first (a small blur), except on glitter.
+  let spots = glow;
+  let kept = glintPatches(glow, inner, bw, bh, count, polish ? 1 : 0.06);
+  // Plain polish: one hue all over, or nearly so with few lit spots (nail art has many hues or many bright details).
+  const plain = polish && (kind.oneHue > 0.975 || (kind.oneHue > 0.9 && kept.patches < 6));
+  if (plain) {
+    // One even colour of polish: its reflections are a gloss coat's own, broad and small, and go onto the new coat as
+    // they are; only glitter's many small sparks (each under 1 % of the nail) stay behind with the old coat.
+    for (let i = 0; i < N; i++) glow[i] = real[i] > 0.5 ? smooth(1.3, 1.9, Y[i] / Math.max(S[i], 1e-4)) : 0;
+    kept = glintPatches(glow, inner, bw, bh, count, 1, kept.patches >= 8 ? 0.01 : 0, 99);
+  } else if (polish || kept.patches >= 6) {
+    // nail art, glitter, stones: lit spots that are the old nail, not reflections
+    kept = { mask: null, patches: kept.patches };
+  } else if (kept.patches && polish) {
+    const merged = boxMean(glow, bw, bh, Math.max(1, Math.round(realL * 0.02)), 'merged');
+    for (let i = 0; i < N; i++) merged[i] = Math.max(glow[i], smooth(0.12, 0.35, merged[i]));
+    spots = merged;
+    kept = glintPatches(merged, inner, bw, bh, count, polish ? 1 : 0.06);
+  }
+  // A gel coat is a mirror: even where the bare nail showed little of the light, it shows the room's brightest part as
+  // a soft streak along the nail, on the side the light comes from (and on both coats of a photo the same side). Where
+  // the nail's own glints already show it, the streak is faint.
+  let litShare = 0;
+  if (kept.mask) for (let i = 0; i < N; i++) litShare += kept.mask[i] * spots[i];
+  litShare /= Math.max(count, 1);
+  const sheenAmp = litShare < 0.002 ? shine * 0.12 : 0;
+  // Where on the nail the room's light shows: a room is lit from above, so the streak lies on the nail's side towards
+  // the top of the picture and nearer its free edge when it points up (the frame's up in the nail's frame: across it
+  // −cos, along it −sin of its angle). Every nail of a hand then shows it the same way round.
+  const sheenAt = 0.42 * -Math.cos(roi.angle);
+  const sheenU = 0.5 + 0.2 * -Math.sin(roi.angle);
+
+  // The photo's grain: its finest detail, against its own blur, as large as the skin around the nail shows it (the
+  // median of the skin's, from a histogram).
+  const near = boxMean(Y, bw, bh, 1, 'grain');
+  const fine = buf('fine', N);
+  const hist = buf('grain-hist', 256, Uint32Array).fill(0);
+  let skin = 0;
+  for (let i = 0; i < N; i++) {
+    const v = (Y[i] - near[i]) / Math.max(near[i], 1e-4);
+    fine[i] = v;
+    if (real[i] < 0.02 && edge[i] < 0.05 && (!extra || extra[i] < 0.02)) {
+      hist[Math.min(255, Math.floor(Math.abs(v) * 2560))] += 1;
+      skin += 1;
+    }
+  }
+  let grain = 0;
+  for (let b = 0, seen = 0; skin > 30 && b < 256; b++) {
+    seen += hist[b];
+    if (seen >= skin / 2) {
+      grain = Math.min(((b + 0.5) / 2560) * 1.4826 * 2.5, 0.08);
       break;
     }
   }
-  const middle = LINEAR[median];
-  // A glint is a spot far brighter than the nail around it; the white free edge of a bare nail is not (about 1.3 ×).
-  const glintFrom = Math.min(median * 1.35, 240);
-  const glintTo = Math.min(median * 1.8 + 10, 255);
-  let glints = 0;
-  for (let i = 0; i < N; i++) if (real[i] > 0.8 && luma[i] > median * 1.25) glints += 1;
-  // In soft, even light a nail shows no glint of its own; a gel coat still has a soft sheen, so one is drawn faintly.
-  const sheen = count && glints / count < 0.01 ? (SHINE[finish] ?? 0.8) * 0.35 : 0;
-  const shine = SHINE[finish] ?? 0.8;
-  const cuticle = L * 0.05;
-  const level = light * 0.94;
 
+  const cuticle = realL * 0.04;
+  const level = light * 0.94;
+  const mask = kept.mask;
   for (let yy = 0, i = 0; yy < bh; yy++) {
     const y = by + yy;
-    const along = (base - y) / Math.max(L, 1);
+    const uu = (base - y) / realL;
     // The coat stops a hair short of the cuticle, and dips there with the nail.
     const atCuticle = smooth(base, base - cuticle, y);
-    const dip = 1 - 0.14 * (1 - smooth(0, 0.22, along));
-    const band = sheen ? smooth(0.12, 0.4, along) * (1 - smooth(0.7, 0.95, along)) : 0;
+    const dip = 1 - 0.12 * (1 - smooth(0, 0.2, uu));
+    const band = sheenAmp ? smooth(sheenU - 0.36, sheenU - 0.14, uu) * (1 - smooth(sheenU + 0.14, sheenU + 0.36, uu)) * smooth(0.08, 0.2, uu) * (1 - smooth(0.82, 0.95, uu)) : 0;
     for (let xx = 0; xx < bw; xx++, i++) {
       const o = i * 4;
-      const a = full[i];
+      const a = extra ? Math.min(1, edge[i] + extra[i]) : edge[i];
       if (a < 0.02 || P[o + 3] === 0) {
         P[o + 3] = 0;
         continue;
       }
-      const x = bx + xx;
-      // The coat stops a hair short of the skin: the soft edge pulled in.
-      const cover = smooth(0.3, 0.92, a) * atCuticle;
-      const onNail = real[i] > 0.15;
-      // Light: how brightly the hand is lit, and across the nail the real nail's brightness against its middle,
-      // halved and capped, since much of it is the nail's own pink and white rather than light.
-      let lit = level;
-      if (onNail) lit *= Math.min(Math.max(1 + (LINEAR[luma[i]] / middle - 1) * 0.5, 0.55), 1.12);
-      // The curve: a nail turns away from the light towards both sides, which a coloured coat shows far more than a
-      // bare nail does.
-      const across = Math.min(Math.abs(x - cx) / Math.max(r, 1), 1);
-      lit *= (1 - 0.42 * across ** 2.5) * dip;
-      // Shine: where the real nail glints, the polish glints; else, on gloss in even light, a soft drawn sheen.
-      let glint = onNail ? smooth(glintFrom, glintTo, luma[i]) * shine : 0;
-      if (band) glint = Math.max(glint, sheen * band * Math.exp(-(((x - cx) / Math.max(r, 1) + 0.32) ** 2) / 0.03));
-      // A coat reads a little deeper where it thickens at its edge.
-      const deep = lit * (1 - (1 - smooth(0.45, 0.95, a)) * 0.16);
+      const vv = (bx + xx - cx) / r;
+      const cover = smooth(0.42, 0.92, a) * atCuticle;
+      const onNail = real[i] > 0.15 || edge[i] > 0.5;
+      // The light on the coat: the fitted light against its middle, a little stronger (≈ q^1.1: an opaque coat shows
+      // the light more than a translucent nail), the curve towards both sides (≈ across^2.2), deeper where the coat
+      // thickens at its edge.
+      const q = S[i] / middle;
+      const qm = q - 1;
+      let lit = level * Math.min(Math.max(q * (1 + 0.1 * qm - 0.045 * qm * qm), 0.45), 1.3);
+      const across = Math.min(Math.abs(vv), 1);
+      lit *= (1 - 0.22 * across * across * (0.82 + 0.18 * across)) * dip * (1 - (1 - smooth(0.45, 0.95, a)) * 0.06);
+      const glint = mask ? smooth(0.06, 0.5, spots[i]) * mask[i] * smooth(0.75, 0.97, inner[i]) * shine : 0;
+      const off = (vv - sheenAt) / 0.15;
+      const sheen = band && off < 3 && off > -3 ? sheenAmp * band * Math.exp(-off * off) : 0;
+      const noise = onNail && grain ? Math.min(Math.max(fine[i], -grain), grain) : 0;
+      // A milky coat is sheer: a little of the nail's own pattern (its white free edge) shows through.
+      const through = milky && onNail ? Math.min(Math.max(Y[i] / Math.max(S[i], 1e-4) - 1, -0.3), 0.5) * (bare ? 0.4 : 0.15) * (1 - glint) : 0;
+      const top = glint ? Math.max(LINEAR[U[o]], LINEAR[U[o + 1]], LINEAR[U[o + 2]], 1e-4) : 1;
+      const gain = lit * (1 + through) * (1 + noise);
       for (let c = 0; c < 3; c++) {
-        const v = LINEAR[P[o + c]] * deep * tint[c];
-        P[o + c] = srgb(v + (1 - v) * glint);
+        let v = LINEAR[P[o + c]] * gain * tint[c];
+        if (sheen) v += (1 - v) * sheen;
+        if (glint) v += (0.62 + (0.38 * LINEAR[U[o + c]]) / top - v) * glint;
+        P[o + c] = srgb(v);
       }
       P[o + 3] = Math.round(P[o + 3] * cover);
     }
   }
-  g.clearRect(0, 0, LAYER, LAYER);
+  g.clearRect(0, 0, size, size);
   g.putImageData(layer, bx, by);
 
   ctx.save();
   ctx.translate(roi.cx, roi.cy);
   ctx.rotate(roi.angle + Math.PI / 2);
   ctx.scale(1 / k, 1 / k);
-  ctx.drawImage(layerCanvas, -LAYER / 2, -LAYER / 2);
+  ctx.drawImage(layerCanvas, 0, 0, size, size, -size / 2, -size / 2, size, size);
   ctx.restore();
   return true;
 }
 
-/** A mask's alpha (RGBA bytes of a w × h box) as 0–1 values, softened by a box blur of `radius` pixels both ways. */
-function softAlpha(rgba, w, h, radius) {
-  const a = new Float32Array(w * h);
-  for (let i = 0; i < w * h; i++) a[i] = rgba[i * 4 + 3] / 255;
-  const t = new Float32Array(w * h);
+/**
+ * The patches of light on a nail a coat keeps as its glints: of the connected patches where `glow` is over 0.3 on the
+ * inner nail, the three largest (`keepN`), if at least 0.1 % of the nail (with six or more, glitter, the two largest
+ * if at least 1.5 %; or `least`) and at most `most` of it. Returns { mask: 0–1 values with a soft edge, or null when none is kept, patches: how many there were }.
+ */
+function glintPatches(glow, inner, w, h, area, most = 1, least = 0, keepN = 0) {
+  const N = w * h;
+  const label = buf('patch-label', N, Int32Array).fill(0);
+  const sizes = [0];
+  const stack = [];
+  for (let s = 0; s < N; s++) {
+    if (label[s] || glow[s] <= 0.3 || inner[s] <= 0.75) continue;
+    const id = sizes.length;
+    let size = 0;
+    label[s] = id;
+    stack.push(s);
+    while (stack.length) {
+      const i = stack.pop();
+      size += 1;
+      const x = i % w;
+      const y = (i - x) / w;
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          const nx = x + dx;
+          const ny = y + dy;
+          if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+          const j = ny * w + nx;
+          if (!label[j] && glow[j] > 0.3 && inner[j] > 0.75) {
+            label[j] = id;
+            stack.push(j);
+          }
+        }
+      }
+    }
+    sizes.push(size);
+  }
+  const blobs = sizes.length - 1;
+  if (!blobs) return { mask: null, patches: 0 };
+  const smallest = area * (least || (blobs >= 6 ? 0.015 : 0.001));
+  const order = sizes.map((size, id) => [size, id]).slice(1).sort((a, b) => b[0] - a[0]);
+  const keep = new Uint8Array(sizes.length);
+  let any = false;
+  for (const [size, id] of order.slice(0, keepN || (blobs >= 6 ? 2 : 3))) {
+    if (size >= smallest && size <= area * most) {
+      keep[id] = 1;
+      any = true;
+    }
+  }
+  if (!any) return { mask: null, patches: blobs };
+  const out = buf('patch-keep', N);
+  for (let i = 0; i < N; i++) out[i] = keep[label[i]];
+  return { mask: boxMean(out, w, h, Math.max(1, Math.round(Math.sqrt(area) / 40)), 'patch-mask'), patches: blobs };
+}
+
+/**
+ * Whether a nail is bare, from the photo in the nail's own box: its chromaticity near that of the finger's skin just
+ * below the cuticle, and its brightness not too uneven (polish, nail art and glitter are not). Returns the skin's and the nail bed's brightness and how
+ * coloured they are (with `sat`, each pixel's); { polish: true, oneHue } for a colour far from the skin's (clearly
+ * coloured polish; oneHue near 1 when it is one hue all over); null when it cannot tell (a nude polish, too little
+ * skin below the cuticle).
+ */
+function bareNail(Y, U, real, extra, bx, by, bw, bh, base, cx, r) {
+  const N = bw * bh;
+  const sat = satOf(U, N);
+  // The skin: the finger just below the cuticle (in the nail's frame, under it), which is skin whatever lies beside
+  // the finger; where too little of it is in view, all round the nail.
+  let below = 0;
+  for (let yy = 0; yy < bh; yy++) {
+    if (by + yy <= base + 1) continue;
+    for (let xx = 0; xx < bw; xx++) if (Math.abs(bx + xx - cx) < r * 0.9 && real[yy * bw + xx] < 0.02) below += 1;
+  }
+  const isSkin = (i) => {
+    if (real[i] >= 0.02 || (extra && extra[i] >= 0.02)) return false;
+    if (below < 30) return true;
+    const yy = Math.floor(i / bw);
+    return by + yy > base + 1 && Math.abs(bx + (i - yy * bw) - cx) < r * 0.9;
+  };
+  const acc = { skinY: 0, skinS: 0, skinR: 0, skinG: 0, skin: 0, nailY: 0, nailY2: 0, nailS: 0, nailR: 0, nailG: 0, nail: 0, hueX: 0, hueY: 0, hueW: 0, col: 0 };
+  for (let i = 0; i < N; i++) {
+    const o = i * 4;
+    const sum = U[o] + U[o + 1] + U[o + 2] || 1;
+    if (isSkin(i)) {
+      acc.skinY += Y[i];
+      acc.skinS += sat[i];
+      acc.skinR += U[o] / sum;
+      acc.skinG += U[o + 1] / sum;
+      acc.skin += 1;
+    } else if (real[i] > 0.95) {
+      acc.nailY += Y[i];
+      acc.nailY2 += Y[i] * Y[i];
+      acc.nailS += sat[i];
+      acc.nailR += U[o] / sum;
+      acc.nailG += U[o + 1] / sum;
+      acc.nail += 1;
+    }
+  }
+  if (acc.skin < 20 || acc.nail < 30) return null;
+  const nailY = acc.nailY / acc.nail;
+  const cv = Math.sqrt(Math.max(acc.nailY2 / acc.nail - nailY * nailY, 0)) / Math.max(nailY, 1e-4);
+  const dr = Math.abs(acc.nailR / acc.nail - acc.skinR / acc.skin);
+  const dg = Math.abs(acc.nailG / acc.nail - acc.skinG / acc.skin);
+  // clearly coloured polish: a colour far from the skin's (a nude polish or a bare nail is not); plain when it is one
+  // hue all over, nail art when its hues differ
+  if (dr > 0.06 || dg > 0.05) {
+    // One hue all over, whatever its shading: plain; nail art has many. Its hue where it is a colour and not lit up (a
+    // glint, a reflection of the skin, deep shadow are greyer or take other colours whatever the polish): the
+    // direction of its chromaticity from grey, as unit vectors weighed by how coloured each pixel is, nearly all one way.
+    for (let i = 0; i < N; i++) {
+      if (real[i] <= 0.95 || sat[i] <= 0.12 || Y[i] <= 0.004 || Y[i] > nailY * 1.3) continue;
+      const o = i * 4;
+      const sum = U[o] + U[o + 1] + U[o + 2] || 1;
+      const dx = U[o] / sum - 1 / 3;
+      const dy = U[o + 1] / sum - 1 / 3;
+      const len = Math.hypot(dx, dy) || 1;
+      acc.hueX += (dx / len) * sat[i];
+      acc.hueY += (dy / len) * sat[i];
+      acc.hueW += sat[i];
+      acc.col += 1;
+    }
+    const oneHue = Math.hypot(acc.hueX, acc.hueY) / Math.max(acc.hueW, 1e-6);
+    return { polish: true, oneHue: acc.col > acc.nail * 0.4 ? oneHue : 0 };
+  }
+  // a bare nail (or a nude polish, which is treated alike): on the test photos and the user's frames a bare nail
+  // stays within 0.05 and 0.035 of its finger's skin; its white free edge and half-moon make it uneven
+  if (dr > 0.05 || dg > 0.035 || cv > 0.75) return null;
+  return { skinY: acc.skinY / acc.skin, skinS: acc.skinS / acc.skin, nailY, bedS: acc.nailS / acc.nail, sat };
+}
+
+/**
+ * The white free edge past NailNet's outline. NailNet often stops where the pink of a bare nail meets its white free
+ * edge, a sharp line in the photo, and the coat then leaves the free edge bare (on the phone set, 21 of 74 painted nails
+ * showed a rim of it, 23 December 2026). From the outline's top (the free edge, in the layer's frame), each column is
+ * followed outwards while the photo there stays whiter than the skin round the nail and than the nail bed (brighter,
+ * less coloured), for at most a third of the nail's length; a run that goes that far in a fifth of the columns is a
+ * white background rather than a free edge, and then nothing is added. Only on a bare nail (bareNail, whose numbers it
+ * takes): polish, nail art and long false nails are outlined whole. Returns the added part (0–1) or null.
+ */
+function freeEdge(Y, real, bw, bh, L, W, { skinY, skinS, nailY, bedS, sat }) {
+  const most = Math.max(2, Math.round(L / 3));
+  const runs = buf('tip-runs', bw, Int32Array).fill(-1);
+  const tops = buf('tip-tops', bw, Int32Array).fill(-1);
+  const brighter = Math.max(skinY * 1.06, nailY);
+  const paler = Math.min(skinS, bedS) * 0.85;
+  for (let xx = 0; xx < bw; xx++) {
+    let top = -1;
+    for (let yy = 0; yy < bh; yy++) {
+      if (real[yy * bw + xx] >= 0.5) {
+        top = yy;
+        break;
+      }
+    }
+    if (top < 1) continue;
+    let run = 0;
+    let ended = false;
+    for (let yy = top - 1; yy >= 0 && run < most; yy--) {
+      const i = yy * bw + xx;
+      if (Y[i] < brighter || sat[i] > paler) {
+        ended = true;
+        break;
+      }
+      run += 1;
+    }
+    tops[xx] = top;
+    // a run still white where the box ends has no free edge in view: as far as a white background
+    runs[xx] = ended ? run : most;
+  }
+  const cols = [];
+  for (let xx = 0; xx < bw; xx++) if (runs[xx] >= 0) cols.push(xx);
+  if (cols.length < 4) return null;
+  const far = cols.filter((xx) => runs[xx] >= most).length;
+  if (far > cols.length * 0.2) return null; // a white background, not a free edge
+  // The free edge's outer line is a smooth curve: where each column's run ends (its top minus the run, steadied by a
+  // median over a tenth of the nail's width each way), fitted with a quadratic across the columns.
+  const half = Math.max(1, Math.round(W * 0.1));
+  const window = [];
+  const A = new Float64Array(9);
+  const rhs = new Float64Array(3);
+  const mid = (cols[0] + cols[cols.length - 1]) / 2;
+  const span = Math.max(1, (cols[cols.length - 1] - cols[0]) / 2);
+  for (const xx of cols) {
+    window.length = 0;
+    for (let d = -half; d <= half; d++) if (runs[xx + d] >= 0) window.push(tops[xx + d] - runs[xx + d]);
+    window.sort((a, b) => a - b);
+    const end = window[window.length >> 1];
+    const z = (xx - mid) / span;
+    const phi = [1, z, z * z];
+    for (let p = 0; p < 3; p++) {
+      rhs[p] += phi[p] * end;
+      for (let q = 0; q < 3; q++) A[p * 3 + q] += phi[p] * phi[q];
+    }
+  }
+  for (let p = 0; p < 3; p++) A[p * 3 + p] += 1e-6;
+  const c = solve(A, rhs, 3);
+  if (!c) return null;
+  const added = buf('tip-added', bw * bh).fill(0);
+  let any = 0;
+  for (const xx of cols) {
+    const z = (xx - mid) / span;
+    const end = Math.round(Math.min(Math.max(c[0] + c[1] * z + c[2] * z * z, tops[xx] - most), tops[xx]));
+    for (let yy = Math.max(0, end); yy < tops[xx]; yy++) {
+      added[yy * bw + xx] = 1;
+      any += 1;
+    }
+  }
+  if (any < 4) return null;
+  return boxMean(added, bw, bh, Math.max(1, Math.round(W / 40)), 'tip');
+}
+
+/**
+ * The light falling on a nail, apart from what the nail itself is: a smooth surface over its brightness Y (1, u, v,
+ * v², uv, with u from the cuticle (0) to the free edge (1) and v across, −1 to 1: a slope along the nail and the curve
+ * across it), fitted on the inner nail with the glints, the white free edge and the half-moon at the cuticle weighed
+ * little, then fitted twice more without what still stands out (cracks, old polish, glitter; Tukey's weights on the
+ * relative difference). A large nail is sampled at every other pixel each way. Returns { c, at(u, v) }; c is null (a
+ * flat light) on too little nail.
+ */
+function fitLight(Y, inside, bx, by, bw, bh, base, L, cx, r) {
+  const N = bw * bh;
+  const hist = buf('fit-hist', 512, Uint32Array).fill(0);
+  let count = 0;
+  for (let i = 0; i < N; i++) {
+    if (inside[i] > 0.95) {
+      hist[Math.min(511, Math.floor(Math.sqrt(Y[i]) * 512))] += 1;
+      count += 1;
+    }
+  }
+  let median = 0.2;
+  for (let b = 0, seen = 0; b < 512 && count; b++) {
+    seen += hist[b];
+    if (seen >= count / 2) {
+      median = Math.max(((b + 0.5) / 512) ** 2, 0.004);
+      break;
+    }
+  }
+  const flat = { c: null, at: () => median };
+  if (count < 40) return flat;
+  const step = N > 6000 ? 2 : 1;
+  let c = null;
+  const A = new Float64Array(25);
+  const b = new Float64Array(5);
+  const phi = new Float64Array(5);
+  for (let pass = 0; pass < 3; pass++) {
+    A.fill(0);
+    b.fill(0);
+    let total = 0;
+    for (let yy = 0; yy < bh; yy += step) {
+      const uu = (base - (by + yy)) / L;
+      const prior = uu > 0.7 ? 0.04 : uu < 0.12 ? 0.5 : 1;
+      for (let xx = 0; xx < bw; xx += step) {
+        const i = yy * bw + xx;
+        if (inside[i] <= 0.95 || Y[i] > 1.6 * median) continue;
+        const vv = (bx + xx - cx) / r;
+        let wi = prior;
+        if (c) {
+          const fitted = c[0] + c[1] * uu + c[2] * vv + c[3] * vv * vv + c[4] * uu * vv;
+          const d = (Y[i] - fitted) / Math.max(fitted, 1e-4) / 0.3;
+          if (d >= 1 || d <= -1) continue;
+          const t = 1 - d * d;
+          wi *= t * t;
+        }
+        phi[0] = 1;
+        phi[1] = uu;
+        phi[2] = vv;
+        phi[3] = vv * vv;
+        phi[4] = uu * vv;
+        for (let p = 0; p < 5; p++) {
+          const wp = wi * phi[p];
+          b[p] += wp * Y[i];
+          for (let q = p; q < 5; q++) A[p * 5 + q] += wp * phi[q];
+        }
+        total += wi;
+      }
+    }
+    if (total < 20 / (step * step)) break;
+    for (let p = 0; p < 5; p++) {
+      for (let q = 0; q < p; q++) A[p * 5 + q] = A[q * 5 + p];
+      A[p * 5 + p] += total * 1e-4; // a little ridge: a narrow nail cannot pin every term
+    }
+    const next = solve(A, b, 5);
+    if (!next) break;
+    c = next;
+  }
+  if (!c) return flat;
+  const lo = median * 0.25;
+  const hi = median * 2.5;
+  return {
+    c,
+    lo,
+    hi,
+    at: (uu, vv) => Math.min(Math.max(c[0] + c[1] * uu + c[2] * vv + c[3] * vv * vv + c[4] * uu * vv, lo), hi),
+  };
+}
+
+/** An n × n linear system (row-major), by elimination with partial pivoting; null when it is singular. */
+function solve(A0, b0, n) {
+  const A = Float64Array.from(A0);
+  const b = Float64Array.from(b0);
+  for (let col = 0; col < n; col++) {
+    let p = col;
+    for (let row = col + 1; row < n; row++) if (Math.abs(A[row * n + col]) > Math.abs(A[p * n + col])) p = row;
+    if (Math.abs(A[p * n + col]) < 1e-12) return null;
+    if (p !== col) {
+      for (let j = 0; j < n; j++) [A[p * n + j], A[col * n + j]] = [A[col * n + j], A[p * n + j]];
+      [b[p], b[col]] = [b[col], b[p]];
+    }
+    for (let row = col + 1; row < n; row++) {
+      const m = A[row * n + col] / A[col * n + col];
+      for (let j = col; j < n; j++) A[row * n + j] -= m * A[col * n + j];
+      b[row] -= m * b[col];
+    }
+  }
+  const x = new Float64Array(n);
+  for (let row = n - 1; row >= 0; row--) {
+    let acc = b[row];
+    for (let j = row + 1; j < n; j++) acc -= A[row * n + j] * x[j];
+    x[row] = acc / A[row * n + row];
+  }
+  return x.every(Number.isFinite) ? x : null;
+}
+
+/** The mean over a (2r + 1) square around each pixel of a w × h array, the border repeated, into scratch `name`. */
+function boxMean(src, w, h, radius, name) {
+  const t = buf('box-pass', w * h);
+  const out = buf(name, w * h);
   const span = radius * 2 + 1;
   for (let y = 0; y < h; y++) {
+    const row = y * w;
     let acc = 0;
-    for (let x = -radius; x <= radius; x++) acc += a[y * w + Math.min(Math.max(x, 0), w - 1)];
+    for (let x = -radius; x <= radius; x++) acc += src[row + Math.min(Math.max(x, 0), w - 1)];
     for (let x = 0; x < w; x++) {
-      t[y * w + x] = acc / span;
-      acc += a[y * w + Math.min(x + radius + 1, w - 1)] - a[y * w + Math.max(x - radius, 0)];
+      t[row + x] = acc / span;
+      acc += src[row + Math.min(x + radius + 1, w - 1)] - src[row + Math.max(x - radius, 0)];
     }
   }
   for (let x = 0; x < w; x++) {
     let acc = 0;
     for (let y = -radius; y <= radius; y++) acc += t[Math.min(Math.max(y, 0), h - 1) * w + x];
     for (let y = 0; y < h; y++) {
-      a[y * w + x] = acc / span;
+      out[y * w + x] = acc / span;
       acc += t[Math.min(y + radius + 1, h - 1) * w + x] - t[Math.max(y - radius, 0) * w + x];
     }
   }
-  return a;
+  return out;
+}
+
+/** A mask's alpha (RGBA bytes of a w × h box) as 0–1 values, softened by a box blur of `radius`, into scratch `name`. */
+function softAlpha(rgba, w, h, radius, name) {
+  const a = buf('alpha', w * h);
+  for (let i = 0; i < w * h; i++) a[i] = rgba[i * 4 + 3] / 255;
+  return boxMean(a, w, h, radius, name);
 }
 
 // ── The stage: camera or photo underneath, the nails on a canvas on top ──────────────────────────────────────────
@@ -1480,7 +1989,7 @@ export function liveNails(stage, { onStatus = () => {}, points = false, model: u
     for (const nail of drawn) {
       if (skip.has(nail)) continue;
       const own = outlines.get(nail);
-      if (own && paintMasked(ctx, nail, look, light, own.shape, own.roi, mode === 'camera' ? video : picture, tint)) {
+      if (own && paintMasked(ctx, nail, look, light, own.shape, own.roi, mode === 'camera' ? video : picture, tint, LAYER_MOST[mode] ?? LAYER, mode === 'camera')) {
         outlined += 1;
         painted += 1;
         const mask = masks.get(nail.key);

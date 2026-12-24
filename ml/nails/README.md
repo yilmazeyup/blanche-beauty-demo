@@ -206,6 +206,94 @@ also keeps every freed GPU texture for reuse, one set per shape: after the finde
 (the crop model's every batch size before had come to 2.6 GB); above 256 MB a freed texture is now deleted
 (WEBGL_DELETE_TEXTURE_THRESHOLD), at the same speed. Not measured on a phone.
 
+## The coat (23 and 24 December 2026)
+
+The user asked for more data and a more realistic coat ("evet tırnağı bulup boyayalım ama daha gerçekçi hale de
+getirelim"). Where the nail is found stays as it was; how the colour is laid on it (`paintMasked` in
+`js/live-nails.js`) was redone and judged blind against the coat it replaced.
+
+What the old coat did wrong on the held-out photos: it took half of the nail's own brightness pixel by pixel, so the old
+nail's pattern showed through an opaque coat (cracks and streaks of old polish, glitter, nail art, a bare nail's white
+free edge drawn as a glint); it left a French manicure's white tips bare; every nail was painted at 192 pixels and
+stretched.
+
+What it does now:
+- **The light, apart from the nail.** A smooth surface fitted to the nail's brightness (a slope along it and the curve
+  across it, `fitLight`), with the glints, the white free edge and the half-moon weighed little and what still stands
+  out (cracks, old polish, glitter) left out on two more passes; only that light shades the coat. Gloss coats are
+  opaque (two coats of gel); a milky shade lets a little of the nail through.
+- **Reflections, by what the nail wears** (`bareNail`, from the colour of the finger's skin just below the cuticle):
+  on one even colour of polish the photo's clear reflections are a gloss coat's own and go over as they are; on nail
+  art (many hues) or glitter, none; on a bare nail or a nude polish, its brightest twentieth as a few small crisp spots
+  (`glintPatches`), where the light catches it. Where a nail shows no light at all, a faint streak of the room's light,
+  from above, on the side towards it.
+- **The white free edge.** On a bare nail, where NailNet stopped at the line between the pink and the white free edge,
+  the white beyond is added (`freeEdge`): each column followed outwards while it stays whiter than the skin and the
+  nail bed, its outer line a smooth curve; nothing is added where the white runs on to the box's edge (a white table).
+- **The edge.** The outline rounded (Chaikin) and as soft, for the nail's size, as the photo's; the layer at the
+  frame's own scale (a photo up to 512 pixels, the camera up to 256); the camera's grain on the coat.
+
+**Where the coat sits** is still NailNet's outline (`paint_check.py`: the coat layer as Chrome paints it, against the
+hand-checked outlines; deep red, phone set / vpapenko's test photos). The softness of its edge was set so that cover
+and spill match the old coat; which nails are painted did not change (the same counts on all 180 test renders).
+
+| | Old coat | New coat |
+|---|---|---|
+| Inner nail under the coat | 0.945 / 0.967 | 0.945 / 0.969 |
+| Edge band under the coat (where not, a rim of the old nail shows) | 0.845 / 0.937 | 0.842 / 0.937 |
+| Coat on the skin, per nail area | 0.086 / 0.099 | 0.084 / 0.100 |
+| The old nail's pattern still in the coat (0 none, 1 all) | 0.69 / 0.33 | 0.42 / 0.26 |
+
+**How it looks** was judged blind: 39 pairs (the phone set, the user's two frames and vpapenko's photos, in deep red,
+a milky nude and wine), the unpainted photo beside the old and the new coat in a random order, shown to judges who
+knew neither which was which nor what had changed (fresh Claude agents, two a round, each set in its own order;
+`blind_pairs.py`). The first rework lost, too matte, sharper than the photo and with dark rims; each later round
+fixed what the judges named. Old coat against new, per judge (the rest "the same"):
+
+| Round | What changed | Old | New |
+|---|---|---|---|
+| 1 | the first rework | 23, 23 | 12, 10 |
+| 2 | softer edge, gel sheen, no dark rim | 13, 18 | 20, 17 |
+| 3 | no edge filter, rounded outline, reflections by what the nail wears | 17, 16 | 19, 18 |
+| 4 | plain polish keeps its reflections | 12, 13 | 18, 18 |
+| 5 | a soft sheen from the bare nail's own light (blotchy: dropped) | 21, 16 | 14, 14 |
+| 6 | crisp spots from the bare nail's brightest twentieth | 10, 8 | 24, 21 |
+| 6, alongside | round 4's coat with the white-table fix | 13, 13 | 21, 20 |
+| 7 | that, with the edge set to match the old coat's cover and spill: **on the site** | 9, 13 | 25, 21 |
+
+Neither coat gets right what NailNet and the finder get wrong: a coat on a knuckle or on the skin above a nail, a
+fingertip capped whole, the old tips of some French manicures, rhinestones of nail art. Milky nudes still look a
+little too even.
+
+**Speed** (headless Chrome on the Mac, the camera path on a 720p frame; runs vary by a frame or two): three nails 26.7
+frames a second against 29.1, five nails 25.2 against 28.9. The coat takes about 2 ms a nail on the Mac; on the camera
+what a nail wears (bareNail) is worked out every fourth paint of the same nail.
+
+## More photos of hands: round 7, finders c3 and c4, checks 5 and 6 (23 and 24 December 2026), not used
+
+Open Images' train subset holds 4,447 more photos with a hand box of at least 3 % (`collect_openimages.py hands
+--subsets train`); `leave_out.py` took out 221 with a verified label for a child, a baby, a toddler, a youth or a toy
+and 26 by the phone set's authors, before anything labelled them. `label.py` and `judge.py` (on Lambda) outlined 1,655
+nails on 884 of them (`oi-train-auto`). Three reviewers looked at every photo and left out 538 (a face or a person as
+the subject, possible children, bodies, weapons, smoking, animals, drawings, collages); two looked at every one of the
+745 outlines left: 471 fit, 98 were no nail (fingertip pads seen from the palm side, knuckles, objects: they train as
+"no nail here"), 176 fitted badly. The 5,218 outlines both judges had called "not a nail" were not reviewed: of 200
+checked by eye, 22 were nails, too many to train as "no nail", so they are left out (`wrong-unreviewed.txt`).
+
+With them, measured as above (export.py's sets on the new cache, and the site's chain on the held-out sets):
+- **NailNet round 7** (from 5w, 1,749 training nails against 1,097): validation IoU 0.891 against 5w's 0.885, but test
+  0.869 against 0.873, the page's own test crops 0.811 against 0.821, the whole page 0.767 against 0.774, and nails
+  drawn on more "no nail" crops. Not better everywhere: 5w stays.
+- **Finder c3** (from c1, the new photos as fully drawn frames): phone set 69 % of the nails against c1's 73 %, the
+  user's frames 5 of 8 against 6. Label.py misses some nails of a photo, which then trained as "no nail".
+- **Check 5** (on c1's candidates): phone set 71 % against 73 %. **Check 6** (the new photos as partly drawn frames,
+  `--partial`): 73 % as before, the user's frames 6 of 8 as before, no false nail on the 572 photos without a hand, but
+  IoU 0.639 against 0.648. Neither is better everywhere: check 4 stays.
+- **Finder c4** (from c1, the new photos as partly drawn frames): still training when this was written (24 December
+  2026); its result follows below once measured.
+
+The reviewed photos stay in `data/oi-train-auto` for a later round.
+
 ## Round 6 (22 December 2026), not used
 
 Round 6 is round 5w fine-tuned on the new reviewed data (1,097 nails, 1,485 "not a nail" crops, 30 % of the training
@@ -227,6 +315,7 @@ site stays round 5w.
 | `stock/`, `stock-auto/`, `stock-closeup/` | The site's own nail photos from Unsplash and Pexels (sources in `apps/app/assets/photos/CREDITS.md`) and their outlines, in rounds 1 to 5w. Left out since 22 December 2026 (`prepare.py --skip stock-auto stock-closeup`): Pexels' terms forbid machine learning, and which of the seven came from Pexels is no longer on record. | Unsplash, Pexels |
 | `oi-hands/` | 2,023 photos of hands from Google's [Open Images](https://storage.googleapis.com/openimages/web/index.html) (validation and test subsets): a hand box covering at least 3 % of the photo, no box or label for a boy, a girl or a foot, no face larger than the hand; fetched by `collect_openimages.py hands`, with `credits.json` per photo. 59 photos with a verified label for a child, a toddler, a baby, a youth or a toy, the 38 photos of the phone test set and 27 more by their authors are left out (`leave-out.json`). | CC BY 2.0 |
 | `oi-hands-auto/` | Their nails, outlined by `label.py`, judged by `judge.py`, merged by `merge_labels.py --nails-only`: 444 photos with a nail, 120 of them left out after review by eye (a face or person as the subject, possible children, bodies, weapons, rude gestures, feet, statues, collages), and every outline checked on `review.py --outlines` sheets (`apply_review.py`). | CC BY 2.0 |
+| `oi-train/`, `oi-train-auto/` | 4,446 more photos of hands from Open Images' train subset (`collect_openimages.py hands --subsets train`, credits.json; the photos themselves are fetched again from Open Images' bucket when needed), 246 left out before labelling (`leave_out.py`: child labels, the phone set's authors). Their nails by `label.py` and `judge.py`: 884 photos; after review 346 photos, 471 nails and 98 checked "no nail" outlines (see "More photos of hands"). | CC BY 2.0 |
 | `hands-commons/`, `hands-video/`, `hands-video-auto/` | 110 videos from [Wikimedia Commons](https://commons.wikimedia.org) (`collect_hands.py commons`, the categories of hands, hand washing, origami, cooking …), 1,876 frames (`frames.py`); 27 videos where hands are the subject (465 frames) were labelled, 46 frames hold a nail, 42 after review. The typing video is the phone test set's. | CC0, public domain, CC BY |
 | `oi-negatives/` | 2,321 Open Images photos with no box and no verified label for a hand, an arm or a person (faces, make-up and skin care products, rooms, anything; `collect_openimages.py negatives`, test subset). Left out (`exclude.txt`): 76 in which MediaPipe finds a hand, 36 with a verified label for a child, a baby, a toddler, a youth, a toy or play, and 21 face photos taken out after a check by eye (a person who may be a child, a painting of a girl, blood). Only the nail finder trains on them. | CC BY 2.0 |
 | `oi-lights/` | 875 Open Images photos of lights, lamps, candles, fireworks and night scenes with no person, no hand and no child label (`collect_openimages.py negatives --kinds lights`, test subset); 2 in which MediaPipe finds a hand are left out. Out-of-focus lights were the finder's worst mistake. | CC BY 2.0 |
@@ -297,6 +386,17 @@ python evaluate.py --model runs/round5w/best.pt --finder runs/finder-c1/last.pt 
     --user testsets/user-points.json testsets/user-src
 python export.py runs/finder-c1 --finder --weights last.pt      # vendor/nails/finder.json, .bin, and the finder's part of CREDITS.md
 python export.py runs/check-4 --check                           # vendor/nails/check.json, .bin
+```
+
+More photos of hands and the coat's tests (23 and 24 December 2026):
+
+```bash
+python collect_openimages.py hands --subsets train --out data/oi-train --skip-credits data/oi-hands/credits.json data/oi-negatives/credits.json data/oi-lights/credits.json
+python leave_out.py data/oi-train --subset train            # child labels, the phone set's authors: moved out before labelling
+python review.py data/oi-train-auto --outlines --skip-wrong  # outline sheets of the nails only
+node paint_render.mjs work/coat-new /website/js/live-nails.js "#A81E3C" gloss round /_site/livetest/phone/*.jpg   # the site on localhost:8188
+python paint_check.py work/coat-new --set phone              # cover, edge band, spill, the old nail's pattern, glints, grain
+python blind_pairs.py work/coat-old work/coat-new work/pairs work/pairs-key.json 7 phone:a7902401b49e899d:glam …
 ```
 
 - `label.py` (instead of `autolabel.py` and `closeups.py` together): places from MediaPipe (tried again with a border and
@@ -374,7 +474,7 @@ Three sets the models never train on (`ml/nails/testsets/`, git-ignored; the pho
 The phone set's photos, their authors and the typing video are left out of every training set
 (`data/oi-hands/leave-out.json`, `testsets/phone-held-out.json`).
 
-## On Lambda (22 December 2026)
+## On Lambda (22 to 24 December 2026)
 
 Labelling (SAM 2.1 large, SigLIP) and training ran on a Lambda Cloud GPU, two instances one after the other
 (gpu_1x_h100_pcie, $3.79 an hour); the rest runs on the Mac as before. From here an upload runs at about 0.6 MB/s: the
@@ -397,6 +497,13 @@ Instances are named `blanche-nails-…` and terminated as soon as their job ends
 |---|---|---|---|---|---|---|
 | blanche-nails-label-1 | gpu_1x_h100_pcie, us-west-3 | $3.79/h | 22 Dec 15:34 | 22 Dec 18:46 | 3.19 | $12.10 |
 | blanche-nails-train-2 | gpu_1x_h100_pcie, us-west-3 | $3.79/h | 22 Dec 18:54 | 22 Dec 21:18 | 2.39 | $9.07 |
-| **Total** | | | | | **5.58** | **$21.17** |
+| blanche-nails-label-3 | gpu_1x_a100, us-south-2 | $1.99/h | 23 Dec 13:29 | 23 Dec 14:11 | 0.69 | $1.37 |
+| blanche-nails-train-4 | gpu_1x_gh200, us-east-3 | $2.59/h | 23 Dec 15:02 | 23 Dec 15:47 | 0.75 | $1.95 |
+| blanche-nails-train-5 (idle: the upload stalled when the Mac lost its network overnight; nothing ran) | gpu_1x_gh200, us-east-3 | $2.59/h | 23 Dec 15:52 | 24 Dec 06:06 | 14.22 | $36.84 |
+| **Total so far** | | | | | **21.24** | **$61.33** |
+
+Since train-5, every instance runs with a watchdog on the Mac that terminates it through the API after a set time,
+whatever else happens (an instance bills until it is terminated), and an upload is checked byte for byte before a job
+starts.
 
 Everything else on Lambda's account (it is shared) is left alone.

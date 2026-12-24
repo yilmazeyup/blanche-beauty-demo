@@ -304,9 +304,13 @@ def main():
     net = NailCheck()
     if args.init:
         state = torch.load(args.init, map_location='cpu')['state']
-        enc = {k: v for k, v in state.items() if k.split('.')[0] in ('stem', 'e1', 'e2', 'e3', 'e4', 'e5')}
-        missing = net.load_state_dict(enc, strict=False).missing_keys
-        print('encoder from', args.init, '; new:', missing, flush=True)
+        try:  # an earlier check: go on from all of it
+            net.load_state_dict(state)
+            print('all weights from', args.init, flush=True)
+        except RuntimeError:  # a finder or a crop model: its encoder, a new head
+            enc = {k: v for k, v in state.items() if k.split('.')[0] in ('stem', 'e1', 'e2', 'e3', 'e4', 'e5')}
+            missing = net.load_state_dict(enc, strict=False).missing_keys
+            print('encoder from', args.init, '; new:', missing, flush=True)
     net = net.to(device)
     opt = torch.optim.AdamW(net.parameters(), lr=args.lr, weight_decay=1e-4)
     sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=args.lr, total_steps=args.steps, pct_start=0.1)

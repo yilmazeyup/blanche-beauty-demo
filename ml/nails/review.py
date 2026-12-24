@@ -69,6 +69,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('folder')
     ap.add_argument('--outlines', action='store_true', help='one tile per outline, for the photos still in')
+    ap.add_argument('--skip-wrong', action='store_true', help="with --outlines: leave out the outlines wrong.txt already calls 'not a nail'")
     args = ap.parse_args()
     folder = Path(args.folder)
     coco = json.loads((folder / '_annotations.coco.json').read_text())
@@ -93,6 +94,8 @@ def main():
             tiles.append(photo_tile(bgr, polys.get(img['id'], []), file.stem, colour))
             continue
         for n, poly in enumerate(polys.get(img['id'], []), 1):
+            if args.skip_wrong and listed(wrong, file, n):
+                continue
             colour = RED if listed(exclude, file, n) else ORANGE if listed(wrong, file, n) else WHITE
             tiles.append(outline_tile(bgr, poly, f'{file.stem}:{n}', colour))
     if args.outlines:
