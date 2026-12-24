@@ -289,8 +289,19 @@ With them, measured as above (export.py's sets on the new cache, and the site's 
 - **Check 5** (on c1's candidates): phone set 71 % against 73 %. **Check 6** (the new photos as partly drawn frames,
   `--partial`): 73 % as before, the user's frames 6 of 8 as before, no false nail on the 572 photos without a hand, but
   IoU 0.639 against 0.648. Neither is better everywhere: check 4 stays.
-- **Finder c4** (from c1, the new photos as partly drawn frames): still training when this was written (24 December
-  2026); its result follows below once measured.
+- **Finder c4** (from c1, the new photos as partly drawn frames): stopped at step 200 of 6,000 and not measured; the
+  only GPU free that morning (an RTX 6000) would have needed hours. For the next round, as it was run:
+
+```bash
+F="--frames data/oi-hands-auto data/hands-video-auto data/vpapenko \
+   --partial data/oi-train-auto data/openverse-auto data/openverse2-auto data/openverse-closeup data/openverse-closeup-2 data/blanche-closeup \
+   --negatives data/oi-negatives data/oi-lights"
+H="--hard data/oi-negatives-fp data/oi-negatives-fp2 data/oi-negatives-fp3 data/oi-lights-fp"
+python train_check.py $F $H --chain data/oi-negatives-ck1 data/oi-lights-ck1 data/oi-negatives-ck2 data/oi-lights-ck2 \
+    --finder runs/finder-c1/last.pt --init runs/check-4/best.pt --name check-6 --steps 4000 --batch 256
+python train_finder.py $F $H --pos-weight 1.5 --share-negative 0.45 --share-hard 0.5 --bokeh 0.25 \
+    --init runs/finder-c1/last.pt --steps 6000 --lr 4e-4 --name finder-c4
+```
 
 The reviewed photos stay in `data/oi-train-auto` for a later round.
 
@@ -500,7 +511,8 @@ Instances are named `blanche-nails-…` and terminated as soon as their job ends
 | blanche-nails-label-3 | gpu_1x_a100, us-south-2 | $1.99/h | 23 Dec 13:29 | 23 Dec 14:11 | 0.69 | $1.37 |
 | blanche-nails-train-4 | gpu_1x_gh200, us-east-3 | $2.59/h | 23 Dec 15:02 | 23 Dec 15:47 | 0.75 | $1.95 |
 | blanche-nails-train-5 (idle: the upload stalled when the Mac lost its network overnight; nothing ran) | gpu_1x_gh200, us-east-3 | $2.59/h | 23 Dec 15:52 | 24 Dec 06:06 | 14.22 | $36.84 |
-| **Total so far** | | | | | **21.24** | **$61.33** |
+| blanche-nails-train-6 | gpu_1x_rtx6000, us-south-2 | $0.69/h | 24 Dec 06:07 | 24 Dec 07:06 | 0.97 | $0.67 |
+| **Total** | | | | | **22.21** | **$62.00** |
 
 Since train-5, every instance runs with a watchdog on the Mac that terminates it through the API after a set time,
 whatever else happens (an instance bills until it is terminated), and an upload is checked byte for byte before a job
