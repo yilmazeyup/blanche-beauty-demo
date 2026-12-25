@@ -530,6 +530,9 @@ export function CreatePanel({
     const x = treatments.find((y) => y.id === id);
     if (x) onChange({ ...selection, end: Math.min(END, selection.start + x.minutes) });
   };
+  /** An appointment keeps its length when its start changes: the treatment's own minutes, or what the studio made of it. A block keeps its end. */
+  const length = chosen && selection.end === Math.min(END, selection.start + chosen.minutes) ? chosen.minutes : selection.end - selection.start;
+  const moveStart = (start: number) => onChange({ ...selection, start, end: tab === 'appt' ? Math.min(END, start + length) : Math.max(selection.end, start + STEP) });
 
   const submit = async (force = false) => {
     setBusy(true);
@@ -597,7 +600,7 @@ export function CreatePanel({
           void submit();
         }}
       >
-        <TimeSelect label={t('cal.from')} value={selection.start} onChange={(m) => onChange({ ...selection, start: m, end: Math.max(selection.end, m + STEP) })} max={END - STEP} />
+        <TimeSelect label={t('cal.from')} value={selection.start} onChange={moveStart} max={END - STEP} />
         <TimeSelect label={t('cal.to')} value={selection.end} onChange={(m) => onChange({ ...selection, end: m })} min={Math.min(selection.end, selection.start + STEP)} />
         <label className="req-wide">
           <span>{t('req.who')}</span>
