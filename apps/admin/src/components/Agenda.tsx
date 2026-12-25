@@ -630,6 +630,7 @@ export function Agenda({ now }: { now: Date }) {
                     const w = mode === 'hours' ? windowOf(date, s.id) : staff?.window ? { on: true, from: toMin(staff.window.from), to: toMin(staff.window.to) } : { on: false, from: 0, to: 0 };
                     const openFrom = hoursToday ? toMin(hoursToday.open) : END;
                     const openTo = hoursToday ? toMin(hoursToday.close) : END;
+                    const drawing = ghost && ghost.date === date && ghost.col === s.id ? ghost : null;
                     return (
                       <div key={s.id} className={`cal-lane ${colClass(s.id)}`} data-lane="" data-date={date} data-col={s.id}>
                         {/* The paper: closed time, time she does not work, and her working hours left open. */}
@@ -653,7 +654,8 @@ export function Agenda({ now }: { now: Date }) {
                         )}
                         {mode === 'hours' && w.on ? (
                           <div className={`cal-window ${draft[key] ? 'is-changed' : ''}`} style={span(w.from, w.to)}>
-                            <span className="cal-window-time">{range(toClock(w.from), toClock(w.to))}</span>
+                            {/* While an edge is dragged only the new time is read; the old one would lie under it. */}
+                            {drawing ? null : <span className="cal-window-time">{range(toClock(w.from), toClock(w.to))}</span>}
                             <i className="cal-handle is-top" data-handle="top" aria-hidden="true" />
                             <i className="cal-handle is-bottom" data-handle="bottom" aria-hidden="true" />
                           </div>
@@ -684,10 +686,10 @@ export function Agenda({ now }: { now: Date }) {
                           );
                         })}
 
-                        {ghost && ghost.date === date && ghost.col === s.id ? (
-                          <div className={`cal-ghost kind-${ghost.kind}`} style={span(ghost.start, ghost.end)}>
-                            <b>{range(toClock(ghost.start), toClock(ghost.end))}</b>
-                            {ghost.kind === 'move' && ghost.col !== gesture.current?.origin.col ? <span>{nameOf(ghost.col)}</span> : null}
+                        {drawing ? (
+                          <div className={`cal-ghost kind-${drawing.kind}`} style={span(drawing.start, drawing.end)}>
+                            <b>{range(toClock(drawing.start), toClock(drawing.end))}</b>
+                            {drawing.kind === 'move' && drawing.col !== gesture.current?.origin.col ? <span>{nameOf(drawing.col)}</span> : null}
                           </div>
                         ) : null}
                         {selection && selection.date === date && selection.col === s.id ? <div className="cal-ghost kind-create is-held" style={span(selection.start, selection.end)} /> : null}
