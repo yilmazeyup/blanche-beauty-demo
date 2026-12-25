@@ -544,6 +544,7 @@ export const fr: Messages = {
   'club.cafe': 'Carte à tampons Blanche Café',
   'club.coffeeReadyLong': 'Son prochain café est à −{pct} % (prêts : {n}).',
   'club.stampsToGo': 'Encore {n} tampons jusqu’à un café à −{pct} %.',
+  'club.stampsToGoOne': 'Encore 1 tampon jusqu’à un café à −{pct} %.',
   'club.stamp': 'Tamponner',
   'club.redeem': 'Offrir un café à −{pct} %',
   'club.stamped': 'Tampon ajouté pour {name}.',

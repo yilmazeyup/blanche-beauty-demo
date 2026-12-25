@@ -87,6 +87,15 @@ export const CAFE_TEXT = {
     'Noch {n} Stempel, dann ist dein nächster Kaffee {pct} % günstiger.',
     'Ancora {n} timbri, poi il prossimo caffè è scontato del {pct}%.',
   ),
+  /** The same with one stamp to go. */
+  cardToGoOne: t(
+    'Nog 1 stempel, dan is je volgende koffie {pct}% goedkoper.',
+    'One more stamp, then your next coffee is {pct}% off.',
+    'تبقّى ختم واحد، ثم تحصلين على قهوتك التالية بخصم {pct}%.',
+    'Encore 1 tampon, et ton prochain café est à −{pct} %.',
+    'Noch 1 Stempel, dann ist dein nächster Kaffee {pct} % günstiger.',
+    'Ancora 1 timbro, poi il prossimo caffè è scontato del {pct}%.',
+  ),
   /** {pct}: the discount on the coffee that is ready. */
   cardReady: t(
     'Je volgende koffie is {pct}% goedkoper: zeg het even aan de bar.',

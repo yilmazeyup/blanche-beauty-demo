@@ -797,7 +797,8 @@ function EventBox({
   const nowMin = now.getHours() * 60 + now.getMinutes();
   const past = ev.date < todayKey || (ev.date === todayKey && ev.end <= nowMin);
   const running = ev.date === todayKey && ev.start <= nowMin && nowMin < ev.end;
-  const size = minutes <= 20 ? 'is-tiny' : minutes <= 45 ? 'is-short' : '';
+  // What fits: only the name, time and name on one line, three lines (the marks beside the time), or all four.
+  const size = minutes <= 20 ? 'is-tiny' : minutes <= 45 ? 'is-short' : minutes < 75 ? 'is-mid' : '';
   const time = range(toClock(ev.start), toClock(ev.end));
   if (ev.type === 'appt') {
     const r = ev.r;

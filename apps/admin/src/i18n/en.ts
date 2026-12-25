@@ -544,6 +544,7 @@ export const en: Messages = {
   'club.cafe': 'Blanche Café stamp card',
   'club.coffeeReadyLong': 'Her next coffee is {pct}% off (ready: {n}).',
   'club.stampsToGo': '{n} more stamps to a coffee at {pct}% off.',
+  'club.stampsToGoOne': 'One more stamp to a coffee at {pct}% off.',
   'club.stamp': 'Stamp',
   'club.redeem': 'Give a coffee at {pct}% off',
   'club.stamped': 'Stamp added for {name}.',

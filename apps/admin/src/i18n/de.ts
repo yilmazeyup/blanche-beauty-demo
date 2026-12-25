@@ -544,6 +544,7 @@ export const de: Messages = {
   'club.cafe': 'Stempelkarte Blanche Café',
   'club.coffeeReadyLong': 'Ihr nächster Kaffee ist {pct} % günstiger (bereit: {n}).',
   'club.stampsToGo': 'Noch {n} Stempel bis zu einem Kaffee mit {pct} % Rabatt.',
+  'club.stampsToGoOne': 'Noch 1 Stempel bis zu einem Kaffee mit {pct} % Rabatt.',
   'club.stamp': 'Stempeln',
   'club.redeem': 'Kaffee mit {pct} % Rabatt geben',
   'club.stamped': 'Stempel für {name} gesetzt.',

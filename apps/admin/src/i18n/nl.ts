@@ -544,6 +544,7 @@ export const nl = {
   'club.cafe': 'Stempelkaart Blanche Café',
   'club.coffeeReadyLong': 'Haar volgende koffie is {pct}% goedkoper (klaar: {n}).',
   'club.stampsToGo': 'Nog {n} stempels tot een koffie met {pct}% korting.',
+  'club.stampsToGoOne': 'Nog 1 stempel tot een koffie met {pct}% korting.',
   'club.stamp': 'Stempel',
   'club.redeem': 'Koffie met {pct}% korting geven',
   'club.stamped': 'Stempel gezet voor {name}.',

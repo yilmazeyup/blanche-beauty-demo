@@ -544,6 +544,7 @@ export const it: Messages = {
   'club.cafe': 'Carta timbri Blanche Café',
   'club.coffeeReadyLong': 'Il suo prossimo caffè è scontato del {pct}% (pronti: {n}).',
   'club.stampsToGo': 'Ancora {n} timbri per un caffè scontato del {pct}%.',
+  'club.stampsToGoOne': 'Ancora 1 timbro per un caffè scontato del {pct}%.',
   'club.stamp': 'Timbra',
   'club.redeem': 'Dai un caffè scontato del {pct}%',
   'club.stamped': 'Timbro aggiunto per {name}.',

@@ -2900,6 +2900,7 @@ em.accent {
 .cal-ev {
   position: absolute;
   z-index: 2;
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -2957,8 +2958,10 @@ em.accent {
 .cal-ev.is-moving {
   opacity: 0.22;
 }
+/* The time and the name always keep their full height; what does not fit gives way below them. */
 .cal-ev b {
   display: block;
+  flex-shrink: 0;
   max-width: 100%;
   overflow: hidden;
   font-weight: 600;
@@ -2967,6 +2970,7 @@ em.accent {
   text-overflow: ellipsis;
 }
 .cal-ev-time {
+  flex-shrink: 0;
   color: var(--ink);
   font: 600 10.5px/1.2 var(--body);
   font-variant-numeric: tabular-nums;
@@ -2995,18 +2999,63 @@ em.accent {
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }
+/* Under 75 minutes there is no fourth line: the marks sit beside the time. What does not fit there wraps out of sight,
+   first the word, then the icons. */
+.cal-ev.is-mid {
+  gap: 0;
+  padding-block: 3px 0;
+}
+.cal-ev.is-mid .cal-ev-marks {
+  position: absolute;
+  top: 3px;
+  inset-inline-end: 6px;
+  flex-flow: row-reverse wrap;
+  max-width: calc(100% - 48px);
+  height: 12px;
+  margin-top: 0;
+  overflow: hidden;
+}
+.cal-ev.is-mid .cal-ev-marks::before {
+  content: '';
+  width: 0;
+  height: 12px;
+  margin-inline-start: -5px;
+}
+.cal-ev.is-mid .cal-ev-marks em {
+  order: 1;
+}
+.cal-ev.is-mid.visit-paid .cal-ev-marks,
+.cal-ev.is-mid.visit-arrived .cal-ev-marks {
+  inset-inline-end: 17px;
+  max-width: calc(100% - 59px);
+}
 .cal-ev.is-short {
   flex-direction: row;
   align-items: baseline;
   gap: 6px;
   padding-block: 2px;
 }
+.cal-ev.is-short b {
+  flex-shrink: 1;
+}
+/* In a narrow column (the week on a small laptop) the time leaves no room for the name beside it. */
+@container (max-width: 70px) {
+  .cal-ev.is-short .cal-ev-time {
+    display: none;
+  }
+}
 .cal-ev.is-short .cal-ev-what,
-.cal-ev.is-short .cal-ev-marks {
+.cal-ev.is-short .cal-ev-marks,
+.cal-ev.is-tiny .cal-ev-what,
+.cal-ev.is-tiny .cal-ev-marks {
   display: none;
 }
 .cal-ev.is-tiny {
+  justify-content: center;
   padding-block: 0;
+}
+.cal-ev.is-tiny b {
+  line-height: 14px;
 }
 .cal-ev.is-tiny .cal-ev-time {
   display: none;

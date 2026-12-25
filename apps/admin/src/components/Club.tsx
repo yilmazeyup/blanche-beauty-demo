@@ -201,6 +201,8 @@ function MemberCard({ id }: { id: string }) {
   const first = (f.name || '').split(/\s+/)[0] || f.email;
   const passTypes = settings.data?.settings.passes ?? [];
   const treatmentName = (tid: string) => textOf(catalog?.treatments.find((x) => x.id === tid)?.name, locale, tid);
+  /** Stamps still to go before the coffee with the discount. */
+  const toGo = f.cafe.toGo ?? Math.max(0, f.cafe.card - 1 - f.cafe.stamps);
   return (
     <div className="club-card">
       <header className="club-card-head">
@@ -253,7 +255,7 @@ function MemberCard({ id }: { id: string }) {
           <i className={`is-gift ${f.cafe.ready ? 'is-on' : ''}`} />
         </div>
         <p className="muted">
-          {f.cafe.ready ? t('club.coffeeReadyLong', { pct: f.cafe.pct, n: f.cafe.ready }) : t('club.stampsToGo', { n: f.cafe.toGo ?? Math.max(0, f.cafe.card - 1 - f.cafe.stamps), pct: f.cafe.pct })}
+          {f.cafe.ready ? t('club.coffeeReadyLong', { pct: f.cafe.pct, n: f.cafe.ready }) : t(toGo === 1 ? 'club.stampsToGoOne' : 'club.stampsToGo', { n: toGo, pct: f.cafe.pct })}
         </p>
         <div className="req-actions">
           <button className={`btn btn-sm ${f.cafe.ready ? 'btn-soft' : 'btn-primary'}`} disabled={busy} onClick={() => void run(() => stamp({ member: id }), t('club.stamped', { name: first }))}>

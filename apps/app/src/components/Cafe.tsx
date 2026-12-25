@@ -155,7 +155,7 @@ export function StampCard({ card, link }: { card: ClubCard; link?: boolean }) {
           <Txt variant="bodyStrong" color={theme.c.onInk}>
             {card.cafe.ready
               ? text(CAFE_TEXT.cardReady).replace('{pct}', String(card.cafe.pct))
-              : text(CAFE_TEXT.cardToGo).replace('{n}', String(toGo)).replace('{pct}', String(card.cafe.pct))}
+              : text(toGo === 1 ? CAFE_TEXT.cardToGoOne : CAFE_TEXT.cardToGo).replace('{n}', String(toGo)).replace('{pct}', String(card.cafe.pct))}
           </Txt>
           <Txt variant="small" color={theme.c.onInkSoft}>
             {`${text(CAFE_TEXT.cardRule).replace('{need}', String(need)).replace('{pct}', String(card.cafe.pct))} ${text(CAFE_TEXT.cardHow)}`}

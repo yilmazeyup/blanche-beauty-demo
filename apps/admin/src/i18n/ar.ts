@@ -544,6 +544,7 @@ export const ar: Messages = {
   'club.cafe': 'بطاقة أختام Blanche Café',
   'club.coffeeReadyLong': 'قهوتها التالية بخصم {pct}% (الجاهز: {n}).',
   'club.stampsToGo': 'باقي {n} أختام حتى قهوة بخصم {pct}%.',
+  'club.stampsToGoOne': 'باقي ختم واحد حتى قهوة بخصم {pct}%.',
   'club.stamp': 'ختم',
   'club.redeem': 'تقديم قهوة بخصم {pct}%',
   'club.stamped': 'أُضيف ختم لـ {name}.',

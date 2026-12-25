@@ -56,11 +56,13 @@ export function Drawer({ title, chip, onClose, children }: { title: ReactNode; c
 }
 
 function TimeSelect({ value, onChange, label, min = START, max = END }: { value: number; onChange: (m: number) => void; label: string; min?: number; max?: number }) {
+  // 70 minutes from 13:15 is 14:25, between two quarters. Without that time in the list the select would show its first one.
+  const times = (TIMES.includes(value) ? TIMES : [...TIMES, value].sort((a, b) => a - b)).filter((m) => m >= min && m <= max);
   return (
     <label>
       <span>{label}</span>
       <select value={value} onChange={(e) => onChange(Number(e.target.value))}>
-        {TIMES.filter((m) => m >= min && m <= max).map((m) => (
+        {times.map((m) => (
           <option key={m} value={m}>
             {toClock(m)}
           </option>
@@ -596,7 +598,7 @@ export function CreatePanel({
         }}
       >
         <TimeSelect label={t('cal.from')} value={selection.start} onChange={(m) => onChange({ ...selection, start: m, end: Math.max(selection.end, m + STEP) })} max={END - STEP} />
-        <TimeSelect label={t('cal.to')} value={selection.end} onChange={(m) => onChange({ ...selection, end: m })} min={selection.start + STEP} />
+        <TimeSelect label={t('cal.to')} value={selection.end} onChange={(m) => onChange({ ...selection, end: m })} min={Math.min(selection.end, selection.start + STEP)} />
         <label className="req-wide">
           <span>{t('req.who')}</span>
           <select value={selection.col} onChange={(e) => onChange({ ...selection, col: e.target.value })}>
