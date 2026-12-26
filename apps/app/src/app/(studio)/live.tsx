@@ -97,6 +97,7 @@ export default function LiveScreen() {
   const hear = (said: SiteMessage) => {
     if (said.is === 'ready') {
       setStatus('loading');
+      setTaking(false);
       setRound((n) => n + 1);
     }
     if (said.is === 'status') {

@@ -37,12 +37,25 @@ type Props = Omit<TextProps, 'children'> & {
 const points = (value: DimensionValue | undefined) => (typeof value === 'number' ? value : 0);
 
 /**
+ * Android ignores writingDirection and takes a text's direction from its first letter: an Arabic sentence that starts with
+ * a Latin name ("BIAB …") would run from left to right there, with its full stop on the wrong side. A mark nobody sees
+ * (U+200F) in front puts that right. Prices and phone numbers, without an Arabic letter, stay as they are.
+ */
+function fromRight(children: ReactNode): ReactNode {
+  const text = typeof children === 'string' ? children : Array.isArray(children) && children.every((c) => typeof c === 'string' || typeof c === 'number') ? children.join('') : null;
+  if (text === null || !/[\u0600-\u06FF]/.test(text)) return children;
+  const first = /[A-Za-z\u00C0-\u024F\u0600-\u06FF]/.exec(text);
+  return first && first[0] < '\u0600' ? `\u200F${text}` : children;
+}
+
+/**
  * Text in Blanche's type. Strings may mark one accent word with *asterisks*, set in the serif's italic (bold Amiri in
  * Arabic, which has no italic). Arabic never gets letter-spacing or capitals, which would break joining.
  */
-export function Txt({ variant = 'body', color, align, accentColor, style, children, ...rest }: Props) {
+export function Txt({ variant = 'body', color, align, accentColor, style, children: given, ...rest }: Props) {
   const theme = useTheme();
   const spec = SPECS[variant];
+  const children = theme.rtl && Platform.OS === 'android' ? fromRight(given) : given;
   const base: TextStyle = {
     fontFamily: theme.f[spec.font],
     fontSize: theme.arabic && spec.arabicSize ? spec.arabicSize : spec.size,

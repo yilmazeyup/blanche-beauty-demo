@@ -269,7 +269,7 @@ export const nl = {
   'live.share': 'Bewaren of delen',
   'live.save': 'Bewaren',
   'live.saved': 'Bewaard',
-  'live.savedWhere': "Bewaard bij je foto's, in het album Blanche.",
+  'live.savedWhere': 'Bewaard bij je foto’s, in het album Blanche.',
   'live.again': 'Verder kijken',
   'site.offline': 'Dit laadt nu niet. Kijk of je internet hebt en probeer het opnieuw.',
   'site.retry': 'Opnieuw',
