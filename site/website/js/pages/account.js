@@ -2,10 +2,14 @@
 // you wait for on the waiting list, your gift card orders and your details, with a nudge for a fresh set once your BIAB
 // has grown out. Signed in through Huidly with an e-mail code. Since the go-live (20 Dec 2026), as far as Huidly has
 // them: the codes of your gift cards with what is left on them, your Blanche Club (level, points, friend code, the
-// café's stamp card and card number), your passes, and the Club item on each appointment.
+// café's stamp card and card number), your passes, and the Club item on each appointment. Since 26 Dec 2026 your
+// subscription, at the top of the list: what is there to use, the next payment, what still has to be paid, every payment
+// so far, stopping (one tap and a yes, as easy as taking it) and going on after all; and, for what was bought online,
+// paying it here and the button to withdraw within 14 days ("Overeenkomst herroepen" and a second one to confirm, as
+// art. 6:230o BW asks since June 2026).
 import { account } from '../account.js';
 import { api } from '../api.js';
-import { itemLine, myClub, spaced } from '../club.js';
+import { itemLine, longDate as fullDate, myClub, perOf, spaced, toCheckout } from '../club.js';
 import { $, APP_OPEN, L, LOCALE, REFILL_MAILS, S, appLink, byId, cancelRule, colon, esc, img, link, locationOf, money, onUpdate, state } from '../core.js';
 import { arrow } from '../shell.js';
 import { errorText, signIn } from '../signin.js';
@@ -15,7 +19,13 @@ const STATUS = { requested: 'stRequested', confirmed: 'stConfirmed', cancelled: 
 const ORDER = { new: 'orNew', ready: 'orReady', shipped: 'orShipped', done: 'orDone', cancelled: 'stCancelled' };
 let mine = { appointments: null, orders: null, waitlist: null, club: null, giftCards: null, error: null };
 const EMPTY = { appointments: null, orders: null, waitlist: null, club: null, giftCards: null, error: null };
-const longDate = (iso) => new Intl.DateTimeFormat(LOCALE[state.lang], { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(`${String(iso).slice(0, 10)}T12:00`));
+const longDate = (iso) => fullDate(iso);
+/** What she is about to do and still has to confirm ('stop:<id>', 'withdraw-sub:<id>' …), and what to tell her after. */
+const ui = { ask: '', said: '' };
+/** What she can pay online here, as Huidly says (club.js offerNow comes with her card). */
+const canPay = () => Boolean(mine.club?.offer?.online);
+/** A collection that failed can also be paid here while nothing new can be. */
+const canRepay = () => Boolean(mine.club?.offer?.repay);
 
 const today = () => new Date().toISOString().slice(0, 10);
 /** Appointment times are the studio's clock in Nijmegen, as in the app, wherever the visitor is. */
@@ -102,7 +112,8 @@ function waiting() {
 /** The Club item on an appointment (a pass, a deal, a reward or a friend's code), as Huidly keeps it. */
 function clubOn(a) {
   const c = (mine.club?.choices ?? []).find((x) => x.appointment === a.id && x.state !== 'void');
-  return c ? `<p class="fine club-on">Blanche Club${colon()} ${esc(itemLine(c))}</p>` : '';
+  if (!c) return '';
+  return `<p class="fine club-on">${c.kind === 'sub' ? esc(S('subUse', { n: itemLine(c) })) : `Blanche Club${colon()} ${esc(itemLine(c))}`}</p>`;
 }
 
 /** Her gift cards (the cards of her own orders, once paid): the code to give in the studio, what is left, until when. */
@@ -121,7 +132,73 @@ function giftCards() {
     .join('')}</ul><p class="fine">${S('gcHow')}</p>`;
 }
 
-/** Her passes: ordered (paid in the studio, may still be cancelled here), active with what is left, used, expired. */
+const button = (what, id, key, cls = 'link') => `<button type="button" class="${cls}" data-do="${what}" data-id="${esc(id)}">${S(key)}</button>`;
+/**
+ * Withdrawing: the button, and after it what happens and the button that confirms. `how`: the money goes back online;
+ * `booked`: something is booked with it, which stays booked.
+ */
+function withdrawing(what, id, w, line, { how = true, booked = false } = {}) {
+  if (!w) return '';
+  const key = `withdraw-${what}:${id}`;
+  if (ui.ask !== key) return `<button type="button" class="link quiet" data-ask="${esc(key)}">${S('withdraw')}</button>`;
+  return `<div class="confirm-box" role="group" aria-label="${esc(S('withdraw'))}">
+    <p>${line} ${booked ? `${S('withdrawBooked')} ` : ''}${S(how ? 'withdrawHow' : 'withdrawHowStudio', { d: esc(longDate(w.until)) })}</p>
+    <div class="actions">${button(`withdraw-${what}`, id, 'withdrawYes', 'btn btn-ink btn-sm')}<button type="button" class="link" data-ask="">${S('notNow')}</button></div></div>`;
+}
+
+const SUB_STATUS = { ordered: 'requested', active: 'confirmed', stopped: 'requested', ended: 'cancelled', cancelled: 'cancelled' };
+const namesOf = (ids) => ids.map((id) => L(byId[id]?.name) || id).join(' + ');
+
+/** Her subscriptions: the ones that run (or wait for the first payment) with all there is to do; past ones in a line. */
+function subs() {
+  const list = (mine.club?.subs ?? []).filter((s) => s.status !== 'cancelled' || s.withdrawn);
+  if (!list.length) return '';
+  const live = list.filter((s) => ['ordered', 'active', 'stopped'].includes(s.status));
+  return `<h2 class="title small" id="abonnement">${S(live.length > 1 ? 'yourSubsN' : 'yourSubs')}</h2><ul class="list">${list.map(subItem).join('')}</ul>`;
+}
+
+function subItem(s) {
+  const online = s.pay === 'online';
+  const payable = online && (s.status === 'ordered' ? canPay() : Boolean(s.toPay) && canRepay());
+  const runs = s.status === 'active' || s.status === 'stopped';
+  const lines = [];
+  if (s.status === 'ordered') lines.push(S(online ? 'subFirstOnline' : 'subFirstStudio', { p: money(s.price) }));
+  if (s.toPay) lines.push(`<b>${S(payable ? 'subFailed' : 'subDueStudio', { p: money(s.toPay.amount) })}</b>`);
+  // What she can still take, by the day it is good until; and what is booked.
+  const free = new Map();
+  for (const o of s.open) if (!o.unpaid && !o.appointment) free.set(o.until, [...(free.get(o.until) ?? []), o.treatment]);
+  for (const [until, ids] of free) lines.push(S('subReady', { d: esc(longDate(until)), t: `<b>${esc(namesOf(ids))}</b>` }));
+  const booked = s.open.filter((o) => o.appointment).map((o) => o.treatment);
+  if (booked.length) lines.push(S('subBooked', { t: esc(namesOf(booked)) }));
+  if (s.status === 'stopped') lines.push(S('subRunsOut', { d: esc(longDate(s.endsOn)) }));
+  // Without the studio's payment account nothing is collected any more: she pays it there.
+  else if (s.next) lines.push(S(online && mine.club?.offer?.repay !== false ? 'subNextOnline' : 'subNextStudio', { p: money(s.next.amount), d: esc(longDate(s.next.on)) }));
+
+  const first = [...free.values()][0]?.[0];
+  const asking = ui.ask === `stop:${s.id}`;
+  const acts = [
+    payable ? button('pay-sub', s.id, 'payNow', 'btn btn-cherry btn-sm') : '',
+    first ? `<a class="btn ${s.toPay ? 'btn-line' : 'btn-ink'} btn-sm" href="${link(`afspraak/?behandeling=${encodeURIComponent(first)}`)}">${S('subBookWith')}</a>` : '',
+    s.status === 'ordered' ? button('cancel-sub', s.id, 'cancel') : '',
+    s.status === 'active' && !asking ? `<button type="button" class="link" data-ask="stop:${esc(s.id)}">${S('subStop')}</button>` : '',
+    s.status === 'stopped' ? button('resume-sub', s.id, 'subResume') : '',
+  ].join('');
+  const paid = s.periods.filter((p) => s.status !== 'ordered' || p.status !== 'due');
+  return `<li class="item sub-item">
+    <div>
+      <span class="status st-${SUB_STATUS[s.status]}">${S(`subSt_${s.withdrawn ? 'withdrawn' : s.status}`)}</span>
+      <h3>${esc(L(s.name))}</h3>
+      <p>${money(s.price)} ${esc(perOf(s.every))} · ${esc(s.number)}</p>
+      ${lines.map((x) => `<p class="fine">${x}</p>`).join('')}
+      ${acts ? `<div class="actions">${acts}</div>` : ''}
+      ${asking ? `<div class="confirm-box" role="group" aria-label="${esc(S('subStop'))}"><p>${s.toPay && s.stopsOn < today() ? S('subStopNow', { p: money(s.toPay.amount) }) : S('subStopAsk', { d: esc(longDate(s.stopsOn)) })}</p><div class="actions">${button('stop-sub', s.id, 'subStopYes', 'btn btn-ink btn-sm')}<button type="button" class="link" data-ask="">${S('notNow')}</button></div></div>` : ''}
+      ${paid.length ? `<details class="sub-paid"><summary>${S('subPayments')} (${paid.length})</summary><ul>${paid.map((p) => `<li><span>${esc(longDate(p.from))} – ${esc(longDate(p.until))}</span><span>${money(p.amount)} · ${S(`perSt_${p.status}`)}</span></li>`).join('')}</ul></details>` : ''}
+      ${runs ? withdrawing('sub', s.id, s.withdraw, S('withdrawSub', { p: money(s.withdraw?.back ?? 0) }), { how: online, booked: booked.length > 0 }) : ''}
+    </div>
+  </li>`;
+}
+
+/** Her passes: ordered (paid online or in the studio, may still be cancelled here), active with what is left, used, expired. */
 function passes() {
   const list = mine.club?.passes ?? [];
   if (!list.length) return '';
@@ -129,7 +206,7 @@ function passes() {
     .map((p) => {
       const facts =
         p.status === 'ordered'
-          ? S('passOrderedOn', { d: esc(longDate(p.orderedAt)) })
+          ? S(canPay() ? 'passToPay' : 'passOrderedOn', { d: esc(longDate(p.orderedAt)) })
           : p.status === 'active'
             ? `${S('passLeft', { n: Math.max(0, p.left - p.reserved), m: p.visits })}${p.validUntil ? ` · ${S('gcUntil', { d: esc(longDate(p.validUntil)) })}` : ''}`
             : '';
@@ -137,7 +214,9 @@ function passes() {
         <div><span class="status st-${p.status === 'active' || p.status === 'ordered' ? 'confirmed' : 'cancelled'}">${S(`passSt_${p.status}`)}</span>
           <h3>${esc(L(p.name))}</h3>
           <p>${esc(p.number ?? '')}${p.price ? ` · ${money(p.price)}` : ''}</p>
-          ${facts ? `<p class="fine">${facts}</p>` : ''}</div>
+          ${facts ? `<p class="fine">${facts}</p>` : ''}
+          ${p.status === 'ordered' && canPay() ? `<div class="actions">${button('pay-pass', p.id, 'payNow', 'btn btn-cherry btn-sm')}</div>` : ''}
+          ${withdrawing('pass', p.id, p.withdraw, S('withdrawPass', { p: money(p.withdraw?.back ?? 0) }), { booked: p.reserved > 0 })}</div>
         ${p.status === 'ordered' ? `<button type="button" class="link" data-cancel-pass="${esc(p.id)}">${S('cancel')}</button>` : ''}
       </li>`;
     })
@@ -167,17 +246,34 @@ function clubCard() {
     </section>`;
 }
 
+/** How it stands with the money of a gift card order, once paying online is possible or was used. */
+function paidLine(o) {
+  const online = o.payment?.method === 'online';
+  const off = o.status === 'cancelled';
+  const said = {
+    paid: online ? S(off ? 'payBackSoon' : 'payDoneOnline', { p: money(o.total ?? 0) }) : '',
+    refunded: online ? S('payBackDone') : '',
+    open: !off && o.status !== 'done' && (online || canPay()) ? S('payNotYet') : '',
+  }[o.payment?.status];
+  return said ? `<p class="fine">${said}</p>` : '';
+}
+
 function orders() {
   if (!mine.orders?.length) return `<p class="note">${S('noOrders')}</p><a class="link" href="${link('cadeaubon/')}">${S('giftCta')} ${arrow}</a>`;
   return `<ul class="list">${mine.orders
-    .map(
-      (o) => `<li class="item">
+    .map((o) => {
+      const open = o.payment?.status === 'open' && o.status !== 'cancelled' && o.status !== 'done';
+      const paid = o.payment?.status === 'paid';
+      return `<li class="item">
         <div><span class="status st-${o.status === 'cancelled' ? 'cancelled' : 'confirmed'}">${S(ORDER[o.status] ?? 'orNew')}</span>
           <h3>${esc(o.number ?? '')}</h3>
-          <p>${(o.giftCards ?? []).map((g) => `${g.qty} × ${esc(L(g.name) || g.id)}`).join(', ')} · ${money(o.total ?? 0)}</p></div>
-        ${o.status === 'new' ? `<button type="button" class="link" data-cancel-order="${esc(o.id)}">${S('cancel')}</button>` : ''}
-      </li>`,
-    )
+          <p>${(o.giftCards ?? []).map((g) => `${g.qty} × ${esc(L(g.name) || g.id)}`).join(', ')} · ${money(o.total ?? 0)}</p>
+          ${paidLine(o)}
+          ${open && canPay() ? `<div class="actions">${button('pay-order', o.id, 'payNow', 'btn btn-cherry btn-sm')}</div>` : ''}
+          ${withdrawing('order', o.id, o.payment?.back ? { until: o.payment.back } : null, S('withdrawOrder', { p: money(o.total ?? 0) }))}</div>
+        ${o.status === 'new' && !paid ? `<button type="button" class="link" data-cancel-order="${esc(o.id)}">${S('cancel')}</button>` : ''}
+      </li>`;
+    })
     .join('')}</ul>`;
 }
 
@@ -211,6 +307,8 @@ function draw() {
     ${refill()}
     <section class="band account-band">
       <div class="account-col">
+        ${ui.said ? `<p class="note" id="a-said" role="status">${ui.said}</p>` : ''}
+        ${subs()}
         <h2 class="title small">${S('yourAppointments')}</h2>
         ${appointments()}
         ${waiting()}
@@ -238,7 +336,7 @@ function draw() {
     </section>`;
 }
 
-async function load() {
+async function load({ to = location.hash.slice(1) } = {}) {
   draw();
   if (!account.current()) return;
   try {
@@ -255,13 +353,58 @@ async function load() {
     mine = { ...EMPTY, appointments: [], orders: [], waitlist: [], error: errorText(e) };
   }
   draw();
-  const hash = location.hash.slice(1);
-  if (hash) document.getElementById(hash)?.scrollIntoView();
+  if (to) document.getElementById(to)?.scrollIntoView();
+}
+
+/** What the buttons of a subscription, a pass or an order do. The ones that pay go to Mollie's page. */
+const DO = {
+  'pay-sub': (id) => api.paySub(id),
+  'pay-pass': (id) => api.payPass(id),
+  'pay-order': (id) => api.payOrder(id),
+  'cancel-sub': (id) => (confirm(S('passCancelSure')) ? api.cancelSub(id) : null),
+  'stop-sub': (id) => api.stopSub(id),
+  'resume-sub': (id) => api.resumeSub(id),
+  'withdraw-sub': (id) => api.withdrawSub(id),
+  'withdraw-pass': (id) => api.withdrawPass(id),
+  'withdraw-order': (id) => api.withdrawOrder(id),
+};
+
+async function act(btn) {
+  const { do: what, id } = btn.dataset;
+  // What goes back of an order is all of it (Huidly's answer names the amount for the others).
+  const total = mine.orders?.find((o) => o.id === id)?.total ?? 0;
+  btn.disabled = true;
+  try {
+    const res = await DO[what](id);
+    if (res === null) {
+      btn.disabled = false;
+      return;
+    }
+    if (res?.checkoutUrl) {
+      toCheckout(res.checkoutUrl);
+      return;
+    }
+    ui.ask = '';
+    ui.said = what.startsWith('withdraw-') ? S('withdrawDone', { p: money(res?.back ?? total) }) : '';
+    await load({ to: ui.said ? 'a-said' : '' });
+  } catch (err) {
+    alert(errorText(err));
+    btn.disabled = false;
+  }
 }
 
 export function start() {
   const main = $('#main');
   main.addEventListener('click', async (e) => {
+    const doing = e.target.closest('[data-do]');
+    if (doing && !doing.disabled) act(doing);
+    const asked = e.target.closest('[data-ask]');
+    if (asked) {
+      ui.ask = asked.dataset.ask;
+      ui.said = '';
+      draw();
+      $('.confirm-box')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
     const c = e.target.closest('[data-cancel]');
     if (c && confirm(S('cancelSure'))) {
       c.disabled = true;
@@ -303,7 +446,7 @@ export function start() {
       }
     }
     if (e.target.closest('[data-signout]')) await account.signOut();
-    if (e.target.closest('[data-delete]') && confirm(S('deleteSure'))) await account.remove().catch((err) => alert(errorText(err)));
+    if (e.target.closest('[data-delete]') && confirm([S('deleteSure'), (mine.club?.subs ?? []).some((s) => s.status === 'active' || s.status === 'stopped') ? S('deleteSubs') : ''].filter(Boolean).join(' '))) await account.remove().catch((err) => alert(errorText(err)));
   });
   main.addEventListener('submit', async (e) => {
     if (e.target.id !== 'a-details') return;
@@ -324,5 +467,7 @@ export function start() {
     draw();
   });
   onUpdate(draw);
-  account.refresh().then(load);
+  account.refresh().then(() => load());
+  // Back from Mollie's page with the browser's own button: as it stands now.
+  addEventListener('pageshow', (e) => e.persisted && load({ to: '' }));
 }

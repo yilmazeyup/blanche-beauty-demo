@@ -3,10 +3,10 @@ import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { createElement, useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, ScrollView, View, type ScrollViewInstance } from 'react-native';
 
-import { api, asApiError, DAY_PARTS, dayOf, isoDay, PART_KEY, partAt, type ApiError, type ClubItem, type ClubPick, type DayPart } from '@/api';
+import { api, asApiError, DAY_PARTS, dayOf, isoDay, PART_KEY, partAt, type ApiError, type ClubItem, type ClubPick, type DayPart, type HuidlyText } from '@/api';
 import { Button, IconButton } from '@/components/Button';
 import { Chips, NailShapeMark } from '@/components/Chips';
-import { Field, Notice } from '@/components/Field';
+import { Field, Notice, useErrorText } from '@/components/Field';
 import { Icon } from '@/components/Icon';
 import { FadeIn, Tap } from '@/components/Motion';
 import { Photo } from '@/components/Photo';
@@ -58,6 +58,7 @@ import { partHours, specialistsAt } from '@/state/huidly';
 import { loadMine, putAppointment } from '@/state/mine';
 import { DAYS_AHEAD, useAvailability } from '@/state/remote';
 import { putWait } from '@/state/waitlist';
+import { covers, leftOf, useSubWords } from '@/subs';
 import { useTheme } from '@/theme';
 
 // `specialist` comes from a name on the treatment page, `stylist` with a look (who made it); either chooses who does it
@@ -72,11 +73,12 @@ type Params = {
   art?: string;
   look?: string;
   shade?: string;
-  /** From the Club (Huidly): a deal, a reward (`beloning`), one of her passes (`pas`) or a friend's code (`code`). */
+  /** From the Club (Huidly): a deal, a reward (`beloning`), one of her passes (`pas`), a friend's code (`code`) or her subscription. */
   deal?: string;
   beloning?: string;
   pas?: string;
   code?: string;
+  abonnement?: string;
   location?: string;
   locatie?: string;
   specialist?: string;
@@ -242,15 +244,49 @@ function Booking({ start, params }: { start: Service; params: Params }) {
 
   const full = day ? fullOn(day) : false;
 
-  // One Club item for the visit (Huidly's Club, once it runs): a reward, a deal, a pass or a friend's code; checked with
-  // Huidly for this treatment and day before booking, and put on the appointment right after it is made.
+  // One Club item for the visit (Huidly's Club, once it runs): her subscription, a reward, a deal, a pass or a friend's
+  // code; checked with Huidly for this treatment and day before booking, and put on the appointment right after it is made.
   const [clubPick, setClubPick] = useState<ClubPick | null>(() =>
     params.beloning ? { reward: params.beloning } : params.deal ? { deal: params.deal } : params.pas ? { pass: params.pas } : params.code ? { code: params.code } : null,
   );
+  // Her subscription that holds this treatment goes on by itself (unless she came for something else, or chooses it): for
+  // each day Huidly says whether its treatment is still free then and what it pays. A clear no takes it off for that day,
+  // with the reason, and the visit is booked without it.
+  const subAuto = useRef(!clubPick);
+  const [subSaid, setSubSaid] = useState<Record<string, { item?: ClubItem; error?: ApiError }>>({});
+  const subKey = (id: string) => `${id}|${treatment}|${day ?? ''}`;
+  const refused = (id: string) => {
+    const e = subSaid[subKey(id)]?.error;
+    return e && (e.code.startsWith('sub-') || e.code === 'not-for-treatment') ? e : null;
+  };
+  const holds = (club.card?.subs ?? []).filter((s) => covers(s, treatment));
+  const subs = holds.filter((s) => !refused(s.id)).sort((a, b) => Number(b.id === params.abonnement) - Number(a.id === params.abonnement));
+  const subsKey = holds.map((s) => subKey(s.id)).join();
+  useEffect(() => {
+    if (!me || !day) return;
+    for (const s of holds) {
+      const key = subKey(s.id);
+      if (subSaid[key]?.item || refused(s.id)) continue;
+      api.clubCheck({ treatment, date: day, sub: s.id }).then(
+        (r) => setSubSaid((all) => ({ ...all, [key]: { item: r?.item } })),
+        (e: unknown) => setSubSaid((all) => ({ ...all, [key]: { error: asApiError(e) } })),
+      );
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [subsKey, me?.id]);
+  const subPick = clubPick?.sub ?? null;
+  const subFirst = subs[0]?.id ?? null;
+  const subGone = subPick !== null && !subs.some((s) => s.id === subPick);
+  useEffect(() => {
+    if (subGone) {
+      subAuto.current = true;
+      setClubPick(subFirst ? { sub: subFirst } : null);
+    } else if (!clubPick && subAuto.current && subFirst) setClubPick({ sub: subFirst });
+  }, [subGone, subFirst, clubPick]);
   const pickKey = clubPick ? `${Object.keys(clubPick)[0]}:${Object.values(clubPick)[0]}|${treatment}|${day ?? ''}` : '';
   const [checked, setChecked] = useState<{ key: string; item?: ClubItem; error?: ApiError } | null>(null);
   useEffect(() => {
-    if (!clubPick || !me || !club.live || !day) return;
+    if (!clubPick || clubPick.sub || !me || !club.live || !day) return;
     let live = true;
     const key = pickKey;
     const timer = setTimeout(() => {
@@ -265,10 +301,17 @@ function Booking({ start, params }: { start: Service; params: Params }) {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pickKey, me?.id, club.live]);
-  const clubItem = clubPick && checked?.key === pickKey ? (checked.item ?? null) : null;
-  const clubError = clubPick && checked?.key === pickKey ? (checked.error ?? null) : null;
-  /** A chosen item must have passed Huidly's check for this treatment and day (signed out it waits for the sign-in). */
-  const clubReady = !clubPick || !club.live || !me || !!clubItem;
+  const subAnswer = subPick ? subSaid[subKey(subPick)] : undefined;
+  const clubItem = subPick ? (subAnswer?.item ?? null) : clubPick && checked?.key === pickKey ? (checked.item ?? null) : null;
+  const clubError = !subPick && clubPick && checked?.key === pickKey ? (checked.error ?? null) : null;
+  /**
+   * A chosen item must have passed Huidly's check for this treatment and day (signed out it waits for the sign-in). When
+   * Huidly could not say it of her subscription just now, it goes along all the same: the booking checks it again.
+   */
+  const clubReady = !clubPick || !club.live || !me || !!clubItem || !!subAnswer?.error;
+  /** What her subscription pays of this visit, and what is left to pay in the studio. */
+  const subOff = subPick && clubItem ? (clubItem.off ?? 0) : null;
+  const due = subOff === null ? price : leftOf(service, subOff);
 
   const ready = Boolean(me && day && part && (!instant || time) && !full && !busy && clubReady);
 
@@ -314,15 +357,15 @@ function Booking({ start, params }: { start: Service; params: Params }) {
         ...(coffee ? { coffee } : {}),
         ...(note ? { note } : {}),
         // Her Club item, checked just before: Huidly checks it again and keeps it on the appointment it makes.
-        ...(clubPick && clubItem ? { club: clubPick } : {}),
+        ...(clubPick && (clubItem || subAnswer?.error) ? { club: clubPick } : {}),
       });
       // Then her photos (the web build), one by one: the booking stands even when one does not get through.
       if (r?.appointment && ask('photos')) {
         for (const p of photos) await api.appointmentPhoto(r.appointment.id, p.blob).catch(() => null);
       }
       if (r?.appointment) putAppointment(me.id, r.appointment);
-      // Her points, held for the reward, show at once in the Club.
-      if (clubPick && clubItem) void loadClubCard(me.id, true);
+      // Her points, held for the reward, show at once in the Club, and so does the treatment taken from her subscription.
+      if (clubPick) void loadClubCard(me.id, true);
       void loadMine(me.id, true);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       const a = r?.appointment;
@@ -335,6 +378,7 @@ function Booking({ start, params }: { start: Service; params: Params }) {
           date: day,
           part,
           price: String(price),
+          ...(subOff === null ? {} : { abonnement: String(subOff) }),
           ...(specialist ? { specialist } : {}),
           ...(a?.status === 'confirmed' && a.start ? { status: 'confirmed', start: a.start, minutes: String(a.minutes ?? service.minutes), instant: '1' } : {}),
         },
@@ -342,6 +386,8 @@ function Booking({ start, params }: { start: Service; params: Params }) {
     } catch (e) {
       const err = asApiError(e);
       setError(err);
+      // Her subscription no longer goes on this visit: it is taken off for this day, and she can book without it.
+      if (subPick && err.code.startsWith('sub-')) setSubSaid((all) => ({ ...all, [subKey(subPick)]: { error: err } }));
       // Someone else took the time, or the studio's way of booking changed: fresh times, and she picks again.
       if (err.code === 'slot-taken') setTime(null);
       if (err.code === 'slot-taken' || err.code === 'time-needed' || err.code === 'date-invalid') availability.reload();
@@ -360,7 +406,7 @@ function Booking({ start, params }: { start: Service; params: Params }) {
               {[who?.name, t('common.minutes', { n: minutes }), place.city].filter(Boolean).join(' · ')}
             </Txt>
           </View>
-          <Txt variant="price">{priceFrom ? t('common.from', { price: euro(price) }) : euro(price)}</Txt>
+          <Txt variant="price">{priceFrom ? t('common.from', { price: euro(due) }) : euro(due)}</Txt>
         </View>
       ) : null}
       {error ? <Notice error={error} /> : null}
@@ -772,10 +818,14 @@ function Booking({ start, params }: { start: Service; params: Params }) {
 
       {club.live && club.program ? (
         <ClubChoice
+          service={service}
           treatment={treatment}
           day={day}
+          subs={subs.map((s) => ({ id: s.id, name: s.name, off: subSaid[subKey(s.id)]?.item?.off ?? null }))}
+          why={holds.map((s) => refused(s.id)).find((e) => e !== null) ?? null}
           pick={clubPick}
           onPick={(next) => {
+            subAuto.current = false;
             setClubPick(next);
             setChecked(null);
             setError(null);
@@ -824,20 +874,27 @@ function Booking({ start, params }: { start: Service; params: Params }) {
 }
 
 /**
- * Blanche Club at booking (Huidly's Club): one item for this visit, or nothing. Rewards that fit the treatment (with her
- * points, held until the visit is paid), the deals that run on the chosen day, her own active passes for it, and, for a
- * new client, a friend's code. What is chosen is checked with Huidly first; the studio applies it when she pays.
+ * Blanche Club at booking (Huidly's Club): one item for this visit, or nothing. Her subscription while it holds the
+ * treatment (chosen already; `why` says when it cannot go on the chosen day), her own active passes for it, the deals that
+ * run on that day, rewards that fit (with her points, held until the visit is paid) and, for a new client, a friend's
+ * code. What is chosen is checked with Huidly first; the studio applies it when she pays.
  */
 function ClubChoice({
+  service,
   treatment,
   day,
+  subs,
+  why,
   pick,
   onPick,
   item,
   error,
 }: {
+  service: Service;
   treatment: string;
   day: string | null;
+  subs: { id: string; name: HuidlyText; off: number | null }[];
+  why: ApiError | null;
   pick: ClubPick | null;
   onPick: (pick: ClubPick | null) => void;
   item: ClubItem | null;
@@ -845,6 +902,8 @@ function ClubChoice({
 }) {
   const theme = useTheme();
   const { t, euro, num, huidlyText } = useI18n();
+  const errorText = useErrorText();
+  const words = useSubWords();
   const { me } = useAccount();
   const club = useClub();
   const [code, setCode] = useState(pick?.code ?? '');
@@ -860,6 +919,7 @@ function ClubChoice({
   const key = pick ? `${Object.keys(pick)[0]}:${Object.values(pick)[0]}` : '';
   const options: { value: string; label: string; disabled?: boolean }[] = [
     { value: '', label: t('book.clubNone') },
+    ...subs.map((s) => ({ value: `sub:${s.id}`, label: `${t('sub.use', { n: huidlyText(s.name) })}${s.off ? ` · − ${euro(s.off)}` : ''}` })),
     ...passes.map((p) => ({ value: `pass:${p.id}`, label: t('book.clubPass', { name: huidlyText(p.name), n: p.left - p.reserved }) })),
     ...deals.map((d) => ({ value: `deal:${d.id}`, label: huidlyText(d.title) })),
     ...rewards.map((r) => {
@@ -868,8 +928,13 @@ function ClubChoice({
     }),
   ];
   const usable = options.filter((o) => !o.disabled);
+  const reason = why ? (
+    <Txt variant="small" color={theme.c.inkSoft}>
+      {errorText(why)}
+    </Txt>
+  ) : null;
   // Signed out: one line that the Club is there. Signed in with nothing she can use for this visit: no section at all.
-  if (me && usable.length < 2 && !canCode && !pick) return null;
+  if (me && usable.length < 2 && !canCode && !pick) return reason;
   const choose = (value: string) => {
     if (!value) return onPick(null);
     const [kind, id] = [value.slice(0, value.indexOf(':')), value.slice(value.indexOf(':') + 1)];
@@ -880,11 +945,12 @@ function ClubChoice({
       <View style={{ gap: 4 }}>
         <Txt variant="title">{t('book.club')}</Txt>
         <Txt variant="small" color={theme.c.muted}>
-          {me ? t('book.clubSub') : t('book.clubSignIn')}
+          {me ? t(pick?.sub ? 'book.clubSubOn' : 'book.clubSub') : t('book.clubSignIn')}
         </Txt>
       </View>
       {me ? (
         <>
+          {reason}
           <Pills
             label={t('book.club')}
             value={pick?.code ? 'code' : key}
@@ -919,15 +985,19 @@ function ClubChoice({
               <Icon name="check" size={18} color={theme.c.ok} strokeWidth={2} />
               <View style={{ flex: 1, gap: 2 }}>
                 <Txt variant="smallStrong">
-                  {item.kind === 'pass'
-                    ? t('book.clubOnPass', { name: huidlyText(item.name ?? undefined) })
-                    : item.kind === 'reward'
-                      ? t('book.clubPoints', { name: huidlyText(item.name ?? undefined), n: num(item.points ?? 0) })
-                      : t('book.clubOff', { name: huidlyText(item.name ?? undefined), amount: euro(item.off ?? 0) })}
+                  {item.kind === 'sub'
+                    ? words.pays(service, item.off ?? 0)
+                    : item.kind === 'pass'
+                      ? t('book.clubOnPass', { name: huidlyText(item.name ?? undefined) })
+                      : item.kind === 'reward'
+                        ? t('book.clubPoints', { name: huidlyText(item.name ?? undefined), n: num(item.points ?? 0) })
+                        : t('book.clubOff', { name: huidlyText(item.name ?? undefined), amount: euro(item.off ?? 0) })}
                 </Txt>
-                <Txt variant="caption" color={theme.c.inkSoft}>
-                  {t('book.clubAfter')}
-                </Txt>
+                {item.kind === 'sub' ? null : (
+                  <Txt variant="caption" color={theme.c.inkSoft}>
+                    {t('book.clubAfter')}
+                  </Txt>
+                )}
               </View>
             </View>
           ) : null}

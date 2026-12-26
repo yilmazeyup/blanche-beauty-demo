@@ -387,7 +387,8 @@ textarea {
 .tabs {
   display: flex;
   flex-wrap: wrap;
-  column-gap: clamp(16px, 2vw, 30px);
+  /* Twelve tabs stay on one line from 1440 px. */
+  column-gap: clamp(14px, 1.35vw, 30px);
   row-gap: 2px;
   padding: 20px 0 0;
 }
@@ -403,7 +404,7 @@ textarea {
   background: none;
   color: var(--chocolate);
   font: 500 12px/1 var(--body);
-  letter-spacing: 0.16em;
+  letter-spacing: 0.13em;
   text-transform: uppercase;
   cursor: pointer;
   white-space: nowrap;
@@ -4281,8 +4282,13 @@ em.accent {
   display: grid;
   gap: 12px;
   margin-bottom: 36px;
+  scroll-margin-top: 90px;
   padding-top: 16px;
   border-top: 1px solid var(--hair);
+}
+
+.club-section > .muted {
+  margin: 0;
 }
 
 .club-section-head {
@@ -4615,4 +4621,121 @@ em.accent {
   background: var(--field);
   font: inherit;
   font-size: 12.5px;
+}
+
+/* Subscriptions: what is still to pay stands out; the plans' own table. */
+.club-sub .chip,
+.club-list b > .chip {
+  margin-inline-start: 6px;
+  padding: 2px 6px;
+  vertical-align: 1px;
+}
+
+.club-list .sub-topay {
+  color: var(--bordeaux);
+  font-weight: 600;
+}
+
+.set-row.sub-row {
+  grid-template-columns: minmax(0, 1.6fr) 90px 130px 70px;
+}
+
+.sub-row select {
+  width: 100%;
+}
+
+.sub-row input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--espresso);
+}
+
+.sub-due {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--hair);
+}
+
+.club-checkout .sub-due p {
+  flex-wrap: nowrap;
+  align-items: start;
+}
+
+.sub-due p > svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+/* Online payment: the steps in Mollie, the key, and what works. */
+.pay-steps {
+  display: grid;
+  gap: 10px;
+  max-width: 76ch;
+  margin: 0;
+  padding-inline-start: 1.4em;
+}
+
+.pay-steps li::marker {
+  font-weight: 600;
+}
+
+.pay-key {
+  max-width: 560px;
+}
+
+.pay-key .muted {
+  margin: 0;
+}
+
+.pay-can {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13.5px;
+}
+
+.pay-can li {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  gap: 8px;
+  align-items: start;
+  color: var(--cacao);
+}
+
+.pay-can li.is-yes > svg {
+  color: var(--olive);
+}
+
+.pay-can b {
+  display: block;
+  color: var(--espresso);
+}
+
+.chip-bad {
+  background: transparent;
+  color: var(--error);
+  box-shadow: inset 0 0 0 1px var(--error);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+@media (max-width: 760px) {
+  .set-row.sub-row {
+    grid-template-columns: minmax(0, 1fr) 74px 104px 34px;
+    gap: 8px;
+  }
+  .set-row.sub-row > :nth-child(4) {
+    grid-column: auto;
+  }
+  .set-row.sub-row.is-head {
+    font-size: 10px;
+    letter-spacing: 0.06em;
+  }
 }

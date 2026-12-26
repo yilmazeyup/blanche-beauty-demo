@@ -5,6 +5,8 @@ import { api, API_IS_LOCAL, asApiError, token, type ApiError, type Me } from '@/
 import { useI18n } from '@/i18n';
 import { openPage } from '@/links';
 import { firstName, useAccount } from '@/state/account';
+import { useClubCardQuiet } from '@/state/club';
+import { isLive } from '@/subs';
 import { useTheme } from '@/theme';
 
 import { Button } from './Button';
@@ -256,7 +258,8 @@ export function AccountActions() {
   const theme = useTheme();
   const { t } = useI18n();
   const toast = useToast();
-  const { signOut, deleteAccount } = useAccount();
+  const { me, signOut, deleteAccount } = useAccount();
+  const card = useClubCardQuiet(me?.id ?? null);
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
@@ -273,6 +276,7 @@ export function AccountActions() {
       {asking ? (
         <View style={{ padding: 16, borderRadius: theme.r, backgroundColor: theme.c.sand, gap: 12 }}>
           <Txt variant="bodyStrong">{t('account.deleteAsk')}</Txt>
+          {card?.subs?.some(isLive) ? <Txt variant="small">{t('account.deleteSubs')}</Txt> : null}
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             <Button
               label={t('account.deleteYes')}

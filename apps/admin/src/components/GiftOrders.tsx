@@ -81,6 +81,8 @@ function GiftOrder({ o }: { o: LiveOrder }) {
       ? (hy.catalog?.locations.find((l) => l.id === o.delivery.location)?.city ?? o.delivery.location ?? '')
       : (o.delivery.address?.city ?? '');
   const paid = o.payment?.status === 'paid';
+  // Paid online: it is Mollie that says whether it is paid, not the desk.
+  const online = o.payment?.method === 'online';
 
   const change = async (body: OrderChange, done: string) => {
     setBusy(true);
@@ -111,6 +113,7 @@ function GiftOrder({ o }: { o: LiveOrder }) {
       <div className="gift-main">
         <b>
           <span dir="ltr">{o.number}</span> · {o.client.name || o.client.email || '·'}
+          {o.payment?.test ? <span className="chip chip-off">{t('subs.test')}</span> : null}
         </b>
         <span>{giftLine(o, i18n, money)}</span>
         {o.giftCards.some((g) => g.message) ? (
@@ -132,7 +135,7 @@ function GiftOrder({ o }: { o: LiveOrder }) {
         ) : null}
         <small>
           {dateShort(at)} {clock(at)} · {city ? t(o.delivery.method === 'pickup' ? 'gift.pickup' : 'gift.post', { city }) : t(o.delivery.method === 'pickup' ? 'gift.pickupPlain' : 'gift.postPlain')}
-          {o.payment ? <> · {paid ? t('gift.paid') : t(o.payment.method === 'payment-request' ? 'gift.payRequest' : 'gift.payStudio')}</> : null}
+          {o.payment ? <> · {o.payment.status === 'refunded' ? t('gift.refunded') : paid ? t(online ? (o.status === 'cancelled' ? 'gift.owedOnline' : 'gift.paidOnline') : 'gift.paid') : t(o.payment.method === 'payment-request' ? 'gift.payRequest' : 'gift.payStudio')}</> : null}
           {o.track ? (
             <>
               {' · '}
@@ -161,7 +164,7 @@ function GiftOrder({ o }: { o: LiveOrder }) {
             className="req-form gift-ask"
             onSubmit={(e) => {
               e.preventDefault();
-              if (asking === 'cancelled' && !window.confirm(t('gift.cancelAsk', { number: o.number }))) return;
+              if (asking === 'cancelled' && !window.confirm(t(online && paid ? 'gift.cancelOnlineAsk' : 'gift.cancelAsk', { number: o.number, amount: money && o.total !== undefined ? eurExact(o.total) : '' }))) return;
               void change({ status: asking, ...(message.trim() ? { message: message.trim() } : {}) }, t('gift.movedMail', { number: o.number, status: t(statusKey(o, asking)) }));
             }}
           >
@@ -182,7 +185,7 @@ function GiftOrder({ o }: { o: LiveOrder }) {
         ) : null}
         {o.status !== 'cancelled' && (money || o.delivery.method === 'post') ? (
           <div className="gift-tools">
-            {money && o.payment ? (
+            {money && o.payment && !online ? (
               paid ? (
                 <button className="btn btn-soft btn-xs" disabled={busy} onClick={() => void change({ paid: false }, t('gift.unpaidToast', { number: o.number }))}>
                   <Icon name="undo" size={13} /> {t('gift.markUnpaid')}

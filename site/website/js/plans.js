@@ -1,15 +1,19 @@
 // Blanche's subscriptions on the prices page (Hawin's "Blanche info", Drive, 6 Dec 2026): a treatment at a lower price
-// for subscribers, alone or as a combination, per visit. The same plans as the app's Club tab
-// (packages/shared/src/club.ts, PLANS): keep both alike. Signing up happens in the studio, so a plan's link asks the
-// studio about it on WhatsApp. The crossed-out price is what the same treatments cost on the menu now (Huidly's
-// catalogue), so it is always a real price: for lash lift + brow lamination that is € 130 (€ 70 + € 60), where Hawin's
-// sheet says € 140 (the prices with tinting, € 75 + € 65); a plan's own price and its minutes are hers (the singles'
-// minutes follow the menu). Below them the Club's passes and the studio's deals, as Huidly has them (club/program,
-// 20 Dec 2026; none of it while Huidly has no Club): a pass is ordered here ("Bestellen met betaalverplichting") and paid
-// in the studio, then used when booking; a deal leads to the booking with it. Their crossed-out prices are the menu's.
+// for subscribers, alone or as a combination. Two ways, as Huidly says (club.js offerNow, 26 Dec 2026):
+// - the studio has switched them on: its own plans from Huidly (price, every month or two, what they hold), taken right
+//   here: what she pays and when, how she stops, signing in, one box for the terms and the collection, and then to
+//   Mollie's page; while the studio cannot collect yet, she signs up here and pays in the studio;
+// - not (yet): PLANS below, per visit, with a link that asks the studio about it on WhatsApp. The same plans as the app's
+//   (packages/shared/src/club.ts, PLANS): keep both alike.
+// The crossed-out price is what the same treatments cost on the menu now (Huidly's catalogue), so it is always a real
+// price: for lash lift + brow lamination that is € 130 (€ 70 + € 60), where Hawin's sheet says € 140 (the prices with
+// tinting, € 75 + € 65); a plan's own price and its minutes are hers (the singles' minutes follow the menu).
+// Below them the Club's passes and the studio's deals, as Huidly has them (club/program, 20 Dec 2026; none of it while
+// Huidly has no Club): a pass is ordered here and paid online or in the studio, then used when booking; a deal leads to
+// the booking with it. Their crossed-out prices are the menu's.
 import { account } from './account.js';
 import { api } from './api.js';
-import { dealPrice, menuPriceOf, program } from './club.js';
+import { capital, dealPrice, everyOf, inMonths, longDate, menuPriceOf, monthsOf, myClub, offerNow, payChoice, perOf, program, toCheckout } from './club.js';
 import { $, APP_OPEN, L as Lx, LOCALE, S, appLink, byId, data, esc, link, money, state } from './core.js';
 import { arrow } from './shell.js';
 import { errorText, signIn } from './signin.js';
@@ -225,26 +229,90 @@ export function plansSection() {
         <div>
           <p class="eyebrow">${esc(c.eyebrow)}</p>
           <h2 class="title">${accent(c.title)}</h2>
-          <p class="lede">${esc(c.lede)}</p>
+          <p class="lede" id="plans-lede">${esc(c.lede)}</p>
         </div>
         ${APP_OPEN ? `<a class="btn btn-line" href="${appLink('club')}">${esc(c.inApp)} ${arrow}</a>` : ''}
       </div>
-      <h3 class="menu-sub" data-reveal>${esc(c.plans)}</h3>
-      <div class="plans" data-reveal>${PLANS.filter((p) => p.kind === 'single').map(plan).join('')}</div>
-      <h3 class="menu-sub" data-reveal>${esc(c.combis)}</h3>
-      <div class="plans" data-reveal>${PLANS.filter((p) => p.kind === 'combi').map(plan).join('')}</div>
+      <div id="plans-list">
+        <h3 class="menu-sub" data-reveal>${esc(c.plans)}</h3>
+        <div class="plans" data-reveal>${PLANS.filter((p) => p.kind === 'single').map(plan).join('')}</div>
+        <h3 class="menu-sub" data-reveal>${esc(c.combis)}</h3>
+        <div class="plans" data-reveal>${PLANS.filter((p) => p.kind === 'combi').map(plan).join('')}</div>
+      </div>
       <div id="passen"></div>
       <div id="aanbiedingen"></div>
       <p class="vat" data-reveal>${S('vatIncl')}</p>
     </section>`;
 }
 
+// ── A subscription, taken here ─────────────────────────────────────────────
+
+/** What she can buy online and how, and her own Club (her subscriptions), as Huidly last said. */
+const shop = { offer: null, mine: null };
+/** The plan she is taking, her box for the terms, and the subscription once she signed up (paid in the studio). */
+const sub = { plan: null, agree: false, placed: null, busy: false };
+/** Draws all of it on the page as it is now (the page draws itself again in another language). */
+let redraw = () => {};
+
+/** "BIAB nude", "BIAB nude + Korean lash lift": what a plan gives each time, in the menu's own words. */
+const givesOf = (p) => p.treatments.map((id) => Lx(byId[id]?.name) || id).join(' + ');
+
+function livePlan(p) {
+  return `
+    <article class="plan">
+      <h3>${esc(Lx(p.name))}</h3>
+      ${p.text ? `<p>${esc(Lx(p.text))}</p>` : ''}
+      <ul class="ticks"><li>${esc(capital(everyOf(p.every)))}: ${esc(givesOf(p))}</li></ul>
+      <p class="plan-price"><b>${money(p.price)}</b> <span>${esc(perOf(p.every))}</span>${p.was ? `<small>${esc(C().usually).replace('{p}', `<s>${money(p.was)}</s>`)}</small>` : ''}</p>
+      <button type="button" class="link" data-sub-take="${esc(p.id)}" aria-controls="sub-order">${S('subTake')} ${arrow}</button>
+    </article>`;
+}
+
+/** She has this plan already: it runs, or she stopped it and it still runs. */
+const hasPlan = (id) => (shop.mine?.subs ?? []).find((s) => s.plan === id && (s.status === 'active' || s.status === 'stopped')) ?? null;
+
+/** Taking a plan: what she gets, what she pays and when, how she stops, who she is, the terms, the button. */
+function subBox(p, how) {
+  if (!p) return '';
+  const head = `<p class="eyebrow">${S('subTitle')}</p><h3>${esc(Lx(p.name))} · ${money(p.price)} ${esc(perOf(p.every))}</h3>`;
+  const toMine = `<a class="btn btn-ink btn-sm" href="${link('account/')}#abonnement">${S('myBlanche')}</a>`;
+  if (sub.placed) return `<div class="pass-order" id="sub-order" role="status">${head}<p>${S('subApplied', { n: esc(sub.placed.number) })}</p>${toMine}</div>`;
+  if (hasPlan(p.id)) return `<div class="pass-order" id="sub-order">${head}<p>${S('subHave')}</p>${toMine}</div>`;
+  const me = account.current();
+  const online = how.pay === 'online';
+  const price = money(p.price);
+  const e = esc(everyOf(p.every));
+  const min = p.min > 1 ? p.min * p.every : 0;
+  const terms = `<a class="link" href="${link('voorwaarden/#abonnementen')}" target="_blank" rel="noopener">${S('termsWord')}</a>`;
+  return `
+    <div class="pass-order" id="sub-order">
+      ${head}
+      <ul class="ticks">
+        <li>${esc(capital(everyOf(p.every)))}: ${esc(givesOf(p))}.${p.text ? ` ${esc(Lx(p.text))}` : ''}</li>
+        <li>${online ? S('subToday', { p: price, e, d: esc(longDate(inMonths(p.every))) }) : S('subTodayStudio', { p: price, e })}</li>
+        <li>${how.carry > 0 ? S('subCarry', { m: esc(monthsOf(how.carry * p.every)) }) : S('subCarryNone')}</li>
+        <li>${min ? S('subStopMin', { m: esc(monthsOf(min)) }) : S('subStopAny')}</li>
+      </ul>
+      <div id="sub-you">${me ? you(me, 'data-sub-signout') : ''}</div>
+      ${
+        me
+          ? `<label class="check-line"><input type="checkbox" data-sub-agree${sub.agree ? ' checked' : ''} /><span>${online ? S('subAgree', { e, p: price, t: terms }) : S('subAgreeStudio', { t: terms })}</span></label>
+      <p class="form-error" id="sub-error" role="alert" hidden></p>
+      <button class="btn btn-cherry" type="button" data-sub-submit${sub.busy ? ' disabled' : ''}>${online ? S('payNowFor', { p: price }) : S('subApply')}</button>
+      ${online ? `<p class="fine">${S('payVia')}</p>` : ''}`
+          : ''
+      }
+      ${shop.offer?.trial ? `<p class="fine pay-trial">${S('payTrial')}</p>` : ''}
+    </div>`;
+}
+
+/** Who is ordering, with a way out. */
+const you = (me, signOut) => `<div class="you"><p><b>${esc(me.name ?? '')}</b><br />${esc(me.email ?? '')}</p><button type="button" class="link" ${signOut}>${S('notYou')}</button></div>`;
+
 // ── The Club's passes and the studio's deals ───────────────────────────────
 
-/** The pass she is ordering, and the order once placed. */
-const order = { type: null, placed: null, busy: false };
-/** Draws the passes and deals of the page as it is now (the page draws itself again in another language). */
-let redraw = () => {};
+/** The pass she is ordering, how she pays it, and the order once placed. */
+const order = { type: null, placed: null, busy: false, pay: 'online' };
 const day = (iso) => new Intl.DateTimeFormat(LOCALE[state.lang], { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(`${iso}T12:00`));
 
 function passCard(p) {
@@ -268,17 +336,22 @@ function orderBox(p) {
       <a class="btn btn-ink btn-sm" href="${link('account/')}#passen">${S('myBlanche')}</a></div>`;
   }
   const me = account.current();
+  const online = payingOnline();
   return `
     <div class="pass-order" id="pass-order">
       <p class="eyebrow">${S('passOrderTitle')}</p>
       <h3>${esc(Lx(p.name))} · ${money(p.price)}</h3>
-      <div id="pass-you">${me ? `<div class="you"><p><b>${esc(me.name ?? '')}</b><br />${esc(me.email ?? '')}</p><button type="button" class="link" data-pass-signout>${S('notYou')}</button></div>` : ''}</div>
+      <div id="pass-you">${me ? you(me, 'data-pass-signout') : ''}</div>
+      ${me && shop.offer?.online ? payChoice('pass-pay', order.pay, S('payAtStudio')) : ''}
       <p class="form-error" id="pass-error" role="alert" hidden></p>
-      <button class="btn btn-cherry" type="button" data-pass-submit${me && !order.busy ? '' : ' disabled'}>${S('orderWithDuty')}</button>
-      <p class="fine">${S('passOrderNote', { n: p.validMonths ?? 24 })}</p>
+      <button class="btn btn-cherry" type="button" data-pass-submit${me && !order.busy ? '' : ' disabled'}>${online ? S('payNowFor', { p: money(p.price) }) : S('orderWithDuty')}</button>
+      <p class="fine">${S(online ? 'passNoteOnline' : 'passOrderNote', { n: p.validMonths ?? 24 })}</p>
       <p class="fine"><a class="link" href="${link('voorwaarden/#passen')}">${S('terms')}</a></p>
+      ${me && shop.offer?.online && shop.offer.trial ? `<p class="fine pay-trial">${S('payTrial')}</p>` : ''}
     </div>`;
 }
+/** Whether the pass is paid online: she chose to, and the studio can take it. */
+const payingOnline = () => Boolean(shop.offer?.online) && order.pay === 'online';
 
 function deal(d) {
   const was = menuPriceOf(d.treatments);
@@ -293,20 +366,43 @@ function deal(d) {
     </article>`;
 }
 
+/** What Huidly says of her and of buying online, asked again after she signs in or out. */
+async function ask() {
+  shop.mine = account.current() ? await myClub() : null;
+  shop.offer = await offerNow(shop.mine);
+}
+
+/** Her box for the terms as she set it; an error message until she does something else. */
+const say = (box, err) => {
+  box.textContent = errorText(err);
+  box.hidden = false;
+};
+
 /**
- * After the prices page has drawn itself: the passes and deals once Huidly's Club answers (nothing while it does not),
- * and the order of a pass. Called again after every redraw (another language, the live menu).
+ * After the prices page has drawn itself: the plans she can take here (while the studio has them on), the passes and
+ * deals once Huidly's Club answers (nothing while it does not), and what she is ordering. Called again after every
+ * redraw (another language, the live menu).
  */
 export async function mountPlans(main) {
-  const p = await program();
+  const [p] = await Promise.all([program(), ask()]);
+  const list = $('#plans-list', main);
   const passes = $('#passen', main);
   const deals = $('#aanbiedingen', main);
-  if (!p || !passes || !deals) return;
+  if (!p || !list || !passes || !deals) return;
   const draw = () => {
     if (!passes.isConnected) return;
+    const how = shop.offer?.subs;
+    if (how?.plans?.length) {
+      const [singles, combis] = [how.plans.filter((x) => x.treatments.length === 1), how.plans.filter((x) => x.treatments.length > 1)];
+      const taking = how.plans.find((x) => x.id === sub.plan) ?? null;
+      const group = (title, plans) => (plans.length ? `<h3 class="menu-sub">${title}</h3><div class="plans">${plans.map(livePlan).join('')}</div>${plans.includes(taking) ? subBox(taking, how) : ''}` : '');
+      list.innerHTML = group(S('subsSub'), singles) + group(S('subsCombis'), combis);
+      $('#plans-lede', main).textContent = `${S('subsLede')}${how.min > 1 ? '' : ` ${S('subsLedeFree')}`}`;
+      if (taking && !sub.placed && !account.current()) signIn($('#sub-you', main), { intro: S('subSignIn') });
+    }
     const chosen = (p.passes ?? []).find((x) => x.id === order.type) ?? null;
     passes.innerHTML = p.passes?.length
-      ? `<h3 class="menu-sub">${S('passesSub')}</h3><div class="plans">${p.passes.map(passCard).join('')}</div>${orderBox(chosen)}`
+      ? `<h3 class="menu-sub">${S(shop.offer?.online ? 'passesSubOnline' : 'passesSub')}</h3><div class="plans">${p.passes.map(passCard).join('')}</div>${orderBox(chosen)}`
       : '';
     deals.innerHTML = p.deals?.length ? `<h3 class="menu-sub">${S('dealsSub')}</h3><div class="plans">${p.deals.map(deal).join('')}</div>` : '';
     if (chosen && !order.placed && !account.current()) signIn($('#pass-you', main), { intro: S('passSignIn') });
@@ -315,7 +411,48 @@ export async function mountPlans(main) {
   draw();
   if (main.dataset.plansListening) return;
   main.dataset.plansListening = '1';
+  main.addEventListener('change', (e) => {
+    if (e.target.matches('[data-sub-agree]')) {
+      sub.agree = e.target.checked;
+      $('#sub-error', main).hidden = true;
+    }
+    if (e.target.name === 'pass-pay') {
+      order.pay = e.target.value;
+      redraw();
+      $(`[name="pass-pay"][value="${order.pay}"]`, main)?.focus();
+    }
+  });
   main.addEventListener('click', async (e) => {
+    const take = e.target.closest('[data-sub-take]');
+    if (take) {
+      if (sub.plan !== take.dataset.subTake) sub.agree = false;
+      sub.plan = take.dataset.subTake;
+      sub.placed = null;
+      redraw();
+      $('#sub-order', main)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+    if (e.target.closest('[data-sub-signout]')) await account.signOut();
+    const start = e.target.closest('[data-sub-submit]');
+    if (start && !start.disabled) {
+      const box = $('#sub-error', main);
+      if (!sub.agree) return say(box, { code: 'agree-missing' });
+      sub.busy = true;
+      start.disabled = true;
+      box.hidden = true;
+      try {
+        const res = await api.takeSub(sub.plan, shop.offer.subs.pay);
+        if (res?.checkoutUrl) return toCheckout(res.checkoutUrl);
+        await ask();
+        // The app stores' reviewer is through at once; anybody else signed up and pays in the studio.
+        sub.placed = res?.sub?.status === 'ordered' ? res.sub : null;
+        sub.busy = false;
+        redraw();
+      } catch (err) {
+        sub.busy = false;
+        start.disabled = false;
+        say(box, err);
+      }
+    }
     const pick = e.target.closest('[data-pass-order]');
     if (pick) {
       order.type = pick.dataset.passOrder;
@@ -329,18 +466,28 @@ export async function mountPlans(main) {
       order.busy = true;
       submit.disabled = true;
       try {
-        const res = await api.orderPass(order.type);
+        const res = await api.orderPass(order.type, payingOnline() ? 'online' : 'studio');
+        if (res?.checkoutUrl) return toCheckout(res.checkoutUrl);
         order.placed = res?.pass ?? null;
+        order.busy = false;
         redraw();
       } catch (err) {
-        const box = $('#pass-error', main);
-        box.textContent = errorText(err);
-        box.hidden = false;
-        submit.disabled = false;
-      } finally {
         order.busy = false;
+        submit.disabled = false;
+        say($('#pass-error', main), err);
       }
     }
   });
-  account.onChange(() => redraw());
+  account.onChange(async () => {
+    redraw();
+    await ask();
+    redraw();
+  });
+  // Back from Mollie's page with the browser's own button: the buttons work again.
+  addEventListener('pageshow', (e) => {
+    if (!e.persisted) return;
+    sub.busy = false;
+    order.busy = false;
+    redraw();
+  });
 }

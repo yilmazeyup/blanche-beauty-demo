@@ -20,11 +20,13 @@ import { firstName } from '@/state/account';
 import { useClub } from '@/state/club';
 import { whoGives } from '@/state/huidly';
 import { useMine } from '@/state/remote';
+import { useSubWords } from '@/subs';
 import { useTheme } from '@/theme';
 
 /**
  * `service`, `location`, `date`, `part`, `price` and the chosen `specialist` come along from the booking screen, right
- * after sending; a time booked at once also brings `status: 'confirmed'`, its `start` and `minutes`, and `instant`.
+ * after sending; a time booked at once also brings `status: 'confirmed'`, its `start` and `minutes`, and `instant`; one
+ * on her subscription what that pays (`abonnement`).
  */
 type Params = {
   id: string;
@@ -38,6 +40,7 @@ type Params = {
   start?: string;
   minutes?: string;
   instant?: string;
+  abonnement?: string;
 };
 
 /**
@@ -194,19 +197,27 @@ function DateTile({ day, time }: { day: Date; time: string | null }) {
   );
 }
 
-const priceOf = (service: Service | undefined, params: Params) => {
+/** What she pays in the studio: from the menu's price, or what her subscription leaves of it when the visit is on that. */
+function useToPay(a: RemoteAppointment, service: Service | undefined, params: Params): string | null {
+  const { t, euro } = useI18n();
+  const words = useSubWords();
+  const { card } = useClub();
+  const choice = card?.choices.find((c) => c.appointment === a.id);
+  const off = choice ? (choice.kind === 'sub' ? choice.off : undefined) : params.abonnement ? Number(params.abonnement) : undefined;
+  if (service && off) return words.pays(service, off);
   const asked = Number(params.price);
-  return Number.isFinite(asked) && asked > 0 ? asked : (service?.price ?? 0);
-};
+  const price = Number.isFinite(asked) && asked > 0 ? asked : (service?.price ?? 0);
+  return price ? t('confirm.payFrom', { amount: euro(price) }) : null;
+}
 
 /** Sent, and waiting for the studio: what was asked for, and that the exact time comes by e-mail. */
 function Requested({ appointment: a, service, params }: { appointment: RemoteAppointment; service: Service | undefined; params: Params }) {
   const theme = useTheme();
-  const { t, text, huidlyText, euro, dayLong } = useI18n();
+  const { t, text, huidlyText, dayLong } = useI18n();
   const who = useWho(a, service);
   // An old request may name a place the studio no longer has: then no place rather than the wrong one.
   const place = placeOf(a.location);
-  const price = priceOf(service, params);
+  const toPay = useToPay(a, service, params);
   return (
     <Screen gap={24} enter={false}>
       <FadeIn delay={80}>
@@ -235,9 +246,7 @@ function Requested({ appointment: a, service, params }: { appointment: RemoteApp
                 <Txt variant="small" color={theme.c.muted}>
                   {t('confirm.waitingBody')}
                 </Txt>
-                {price ? (
-                  <Txt variant="smallStrong">{t('confirm.payFrom', { amount: euro(price) })}</Txt>
-                ) : null}
+                {toPay ? <Txt variant="smallStrong">{toPay}</Txt> : null}
               </View>
             </>
           }
@@ -292,11 +301,11 @@ function Requested({ appointment: a, service, params }: { appointment: RemoteApp
 /** Confirmed: the ticket with the day and the exact time, who does it, and until when she can cancel it herself. */
 function Confirmed({ appointment: a, service, params, name }: { appointment: RemoteAppointment; service: Service | undefined; params: Params; name: string }) {
   const theme = useTheme();
-  const { t, text, huidlyText, euro, dayLong } = useI18n();
+  const { t, text, huidlyText, dayLong } = useI18n();
   const who = useWho(a, service);
   const place = placeOf(a.location);
   const day = a.start ? studioDay(a.start) : dayOf(a.date);
-  const price = priceOf(service, params);
+  const toPay = useToPay(a, service, params);
   return (
     <Screen gap={24} enter={false}>
       <FadeIn delay={80}>
@@ -324,9 +333,7 @@ function Confirmed({ appointment: a, service, params, name }: { appointment: Rem
                 <Txt variant="small" color={theme.c.muted}>
                   {STUDIO.cancelAllowed ? t('confirm.checkinBody', { hours: STUDIO.cancelHours }) : t('confirm.checkinStudio')}
                 </Txt>
-                {price ? (
-                  <Txt variant="smallStrong">{t('confirm.payFrom', { amount: euro(price) })}</Txt>
-                ) : null}
+                {toPay ? <Txt variant="smallStrong">{toPay}</Txt> : null}
               </View>
             </>
           }

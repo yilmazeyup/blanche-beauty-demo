@@ -2,11 +2,12 @@ import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
 import { Share, View } from 'react-native';
 
-import { api, asApiError, type ApiError, type ClubCard as Card, type ClubHistory, type PassType } from '@/api';
+import { api, asApiError, type ApiError, type ClubCard as Card, type ClubHistory, type PassType, type PayHow } from '@/api';
 import { Button } from '@/components/Button';
 import { StampCard } from '@/components/Cafe';
+import { PayChoice } from '@/components/Choice';
 import { ClubCard } from '@/components/ClubCard';
-import { PassRow } from '@/components/PassRow';
+import { PassRow, shownPasses } from '@/components/PassRow';
 import { DealTile } from '@/components/DealTile';
 import { Notice } from '@/components/Field';
 import { Icon, type IconName } from '@/components/Icon';
@@ -20,8 +21,9 @@ import { Txt } from '@/components/Txt';
 import { isServiceId, serviceById, SITE } from '@/data';
 import { useI18n } from '@/i18n';
 import { useLayout } from '@/layout';
+import { goToCheckout } from '@/pay';
 import { useAccount } from '@/state/account';
-import { patchClubCard, useClub, type ClubState } from '@/state/club';
+import { loadClubProgram, patchClubCard, useClub, type ClubState } from '@/state/club';
 import { useTheme } from '@/theme';
 
 /**
@@ -37,6 +39,16 @@ export default function ClubScreen() {
   const { wide } = useLayout();
   const club = useClub();
   const { me } = useAccount();
+  // Straight to this screen, as when she comes back from Mollie's page with the browser's own button: wait for the rules.
+  if (!club.known) {
+    return (
+      <Screen tabs>
+        <Txt variant="body" color={theme.c.muted}>
+          {t('common.loading')}
+        </Txt>
+      </Screen>
+    );
+  }
   if (!club.live || !club.program) return <Redirect href="/" />;
   const program = club.program;
   const card = club.card;
@@ -284,10 +296,10 @@ function Passes({ club }: { club: ClubState }) {
   const theme = useTheme();
   const { t } = useI18n();
   const { wide } = useLayout();
-  const mine = club.card?.passes.filter((p) => p.status !== 'cancelled') ?? [];
+  const mine = shownPasses(club.card?.passes);
   if (!club.passTypes.length && !mine.length) return null;
   return (
-    <Section title={t('club.packs')} sub={t('club.packsSub')}>
+    <Section title={t('club.packs')} sub={t(club.offer?.online ? 'club.packsSubOnline' : 'club.packsSub')}>
       {mine.length ? (
         <View style={{ gap: 10 }}>
           {mine.map((pass) => (
@@ -318,18 +330,23 @@ function PassCard({ type, club }: { type: PassType; club: ClubState }) {
   const toast = useToast();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
+  const [how, setHow] = useState<PayHow>('online');
+  const pay = club.offer?.online ? how : 'studio';
   const first = type.treatments.find(isServiceId);
   const order = async () => {
     if (!me) return;
     setBusy(true);
     setError(null);
     try {
-      const r = await api.orderPass(type.id);
+      const r = await api.orderPass(type.id, pay);
       if (r?.pass) patchClubCard(me.id, (c) => ({ ...c, passes: [r.pass, ...c.passes.filter((p) => p.id !== r.pass.id)] }));
-      toast(t('club.passOrdered', { name: huidlyText(type.name) }));
+      if (!goToCheckout(r)) toast(t('club.passOrdered', { name: huidlyText(type.name) }));
       void club.reload();
     } catch (e) {
-      setError(asApiError(e));
+      const err = asApiError(e);
+      setError(err);
+      // Paying online was just switched off: the card shows how it goes now.
+      if (err.code === 'payment-off') void Promise.all([loadClubProgram(true), club.reload()]);
     } finally {
       setBusy(false);
     }
@@ -366,8 +383,18 @@ function PassCard({ type, club }: { type: PassType; club: ClubState }) {
         {t('club.passValid', { months: type.validMonths })}
       </Txt>
       {error ? <Notice error={error} /> : null}
-      {me ? <Button label={t('club.orderPass')} kind="ink" size="md" icon="bag" disabled={busy} onPress={() => void order()} /> : null}
-      {me ? <TermsLink /> : null}
+      {me && club.offer?.online ? <PayChoice value={how} onChange={setHow} studio={t('pay.studio')} trial={club.offer.trial} /> : null}
+      {me ? (
+        <Button
+          label={pay === 'online' ? t('pay.nowFor', { p: euro(type.price) }) : t('club.orderPass')}
+          kind={pay === 'online' ? 'primary' : 'ink'}
+          size="md"
+          icon={pay === 'online' ? undefined : 'bag'}
+          disabled={busy}
+          onPress={() => void order()}
+        />
+      ) : null}
+      {me ? <TermsLink text={pay === 'online' ? t('club.passNow') : undefined} anchor={pay === 'online' ? 'passes' : 'withdraw'} /> : null}
       {first ? (
         <Tap
           onPress={() => router.push({ pathname: '/behandeling/[id]', params: { id: first } })}

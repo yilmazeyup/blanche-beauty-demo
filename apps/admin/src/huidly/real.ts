@@ -119,7 +119,7 @@ export function paidWeek(today: Date, now: Date, appts: Appt[], revenue: Revenue
   const monday = addDays(startOfDay(today), -((today.getDay() + 6) % 7));
   const days: DaySales[] = [];
   let unpaid = 0;
-  const methods = { count: 0, amount: 0, cash: 0, pin: 0, giftcard: 0, other: 0 };
+  const methods = { count: 0, amount: 0, cash: 0, pin: 0, giftcard: 0, other: 0, online: 0 };
   let received = 0;
   for (let i = 0; i < 7; i++) {
     const date = addDays(monday, i);
@@ -136,10 +136,11 @@ export function paidWeek(today: Date, now: Date, appts: Appt[], revenue: Revenue
     const money = revenueOn(revenue, date);
     if (money) {
       for (const k of ['count', 'amount', 'cash', 'pin', 'giftcard', 'other'] as const) methods[k] += money.visits[k] ?? 0;
+      methods.online += (money.orders.online ?? 0) + (money.passes?.online ?? 0) + (money.subs?.online ?? 0);
       received += money.received ?? 0;
     }
-    // The gift cards and the Club passes paid that day, in one segment (the legend says so).
-    days.push({ date, crafts, shop: (money?.orders.amount ?? 0) + (money?.passes?.amount ?? 0), booked });
+    // The gift cards, Club passes and subscriptions paid that day, in one segment (the legend says so).
+    days.push({ date, crafts, shop: (money?.orders.amount ?? 0) + (money?.passes?.amount ?? 0) + (money?.subs?.amount ?? 0), booked });
   }
   return { days, paid: true, methods: revenue ? methods : null, received: revenue ? Math.round(received * 100) / 100 : null, unpaid };
 }

@@ -173,8 +173,8 @@ export function Sales({ week, now }: { week: WeekBars; now: Date }) {
   const max = Math.max(...totals, 1);
   const done = week.days.reduce((s, d) => s + CRAFTS.reduce((x, c) => x + d.crafts[c], 0) + d.shop, 0);
   const booked = week.days.reduce((s, d) => s + d.booked, 0);
-  // The crafts in espresso, cacao and bordeaux, the gift cards (and, paid, the Club passes) in latte; what is still to
-  // come is drawn in fine lines.
+  // The crafts in espresso, cacao and bordeaux, the gift cards (and, paid, the Club passes and subscriptions) in latte;
+  // what is still to come is drawn in fine lines.
   const colour: Record<CategoryId | 'shop', string> = { nails: PALETTE.espresso, lashes: PALETTE.cacao, brows: PALETTE.bordeaux, shop: PALETTE.latte };
   return (
     <section id="sales" className="panel">
@@ -219,7 +219,7 @@ export function Sales({ week, now }: { week: WeekBars; now: Date }) {
       </div>
       {week.methods ? (
         <p className="sales-methods">
-          {(['cash', 'pin', 'giftcard', 'other'] as const)
+          {(['cash', 'pin', 'giftcard', 'other', 'online'] as const)
             .filter((m) => (week.methods?.[m] ?? 0) > 0)
             .map((m) => `${t(`visit.m.${m}`)} ${eurExact(week.methods?.[m] ?? 0)}`)
             .join(' · ') || t('sales.nothingPaid')}

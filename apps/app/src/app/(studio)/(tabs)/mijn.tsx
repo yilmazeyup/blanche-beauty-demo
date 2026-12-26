@@ -2,25 +2,28 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
-import { api, asApiError, dayOf, PART_KEY, STATUS_KEY, studioDay, studioTime, type ApiError, type GiftCode, type Me, type RemoteAppointment, type RemoteOrder, type WaitEntry } from '@/api';
+import { api, asApiError, dayOf, PART_KEY, STATUS_KEY, studioDay, studioTime, type ApiError, type ClubSub, type GiftCode, type Me, type RemoteAppointment, type RemoteOrder, type WaitEntry } from '@/api';
 import { Button, IconButton } from '@/components/Button';
 import { Field, Notice } from '@/components/Field';
 import { Icon, type IconName } from '@/components/Icon';
 import { ClubChoiceLine } from '@/components/ClubChoiceLine';
 import { LookCard } from '@/components/LookCard';
-import { PassRow } from '@/components/PassRow';
+import { PassRow, shownPasses } from '@/components/PassRow';
 import { Tap } from '@/components/Motion';
 import { Photo } from '@/components/Photo';
 import { Rail, Screen, Section } from '@/components/Screen';
 import { AccountActions, Initial, SignIn } from '@/components/SignIn';
+import { isCurrent, isPast, SubRow } from '@/components/SubRow';
 import { Tag } from '@/components/Tag';
 import { Ticket } from '@/components/Ticket';
 import { useToast } from '@/components/Toast';
 import { Txt } from '@/components/Txt';
+import { Said, told, Withdraw } from '@/components/Withdraw';
 import { locationBlanche, LOOKS, STUDIO, type StudioLocationId } from '@/data';
 import { useI18n } from '@/i18n';
 import { useLayout } from '@/layout';
 import { call, mail, openWhatsApp } from '@/links';
+import { goToCheckout } from '@/pay';
 import { cancellable, earlier, serviceOf, upcoming } from '@/requests';
 import { useAccount } from '@/state/account';
 import { useNow } from '@/state/clock';
@@ -35,9 +38,9 @@ import { useTheme } from '@/theme';
 type Mine = ReturnType<typeof useMine>;
 
 /**
- * Everything that is the member's own. Signed in: her requests and appointments and her gift card orders from Huidly,
- * with their status and a way to cancel, her details, and signing out. Signed out: a card to sign in. The moodboard
- * (kept on this phone) and the studio's details are there either way.
+ * Everything that is the member's own. Signed in: her subscription while she has one, her requests and appointments and
+ * her gift card orders from Huidly, with their status and a way to pay or cancel, her details, and signing out. Signed
+ * out: a card to sign in. The moodboard (kept on this phone) and the studio's details are there either way.
  */
 export default function MineScreen() {
   const theme = useTheme();
@@ -71,12 +74,14 @@ export default function MineScreen() {
       {me ? (
         <View style={wide ? { flexDirection: 'row', gap: 28, alignItems: 'flex-start' } : { gap: 32 }}>
           <View style={{ flex: wide ? 1 : undefined, gap: 32 }}>
+            <MySubs which={isCurrent} />
             <Upcoming mine={mine} />
             <Waiting />
             <History mine={mine} />
             <GiftCodes codes={mine.giftCodes} />
             <Orders mine={mine} />
             <MyPasses />
+            <MySubs which={isPast} />
           </View>
           <View style={{ flex: wide ? 1 : undefined, gap: 32 }}>
             <Moodboard />
@@ -244,7 +249,7 @@ function LateNotice() {
 /** Her gift cards' codes (once an order is paid): what is left on each and until when, to name when she pays. */
 function GiftCodes({ codes }: { codes: GiftCode[] | null }) {
   const theme = useTheme();
-  const { t, euro, dayShort } = useI18n();
+  const { t, euro, dayFull } = useI18n();
   const shown = (codes ?? []).filter((g) => g.status !== 'void');
   if (!shown.length) return null;
   return (
@@ -262,10 +267,25 @@ function GiftCodes({ codes }: { codes: GiftCode[] | null }) {
               {[t('me.giftBalance', { amount: euro(g.balance), value: euro(g.value) }), g.to ? t('gift.forName', { n: g.to }) : null].filter(Boolean).join(' · ')}
             </Txt>
             <Txt variant="caption" color={theme.c.muted}>
-              {g.status === 'active' ? t('me.giftUntil', { date: dayShort(dayOf(g.expires.slice(0, 10))) }) : t(`gift.status.${g.status}`)}
+              {g.status === 'active' ? t('me.giftUntil', { date: dayFull(dayOf(g.expires.slice(0, 10))) }) : t(`gift.status.${g.status}`)}
             </Txt>
           </View>
         </View>
+      ))}
+    </Section>
+  );
+}
+
+/** Her subscriptions: the ones that run at the top of the page, the ones that are over at the end of it. */
+function MySubs({ which }: { which: (sub: ClubSub) => boolean }) {
+  const { t } = useI18n();
+  const { card } = useClub();
+  const subs = card?.subs?.filter(which) ?? [];
+  if (!subs.length) return null;
+  return (
+    <Section title={t(subs.length > 1 ? 'me.subs' : 'me.sub')}>
+      {subs.map((s) => (
+        <SubRow key={s.id} sub={s} />
       ))}
     </Section>
   );
@@ -275,7 +295,7 @@ function GiftCodes({ codes }: { codes: GiftCode[] | null }) {
 function MyPasses() {
   const { t } = useI18n();
   const { card } = useClub();
-  const passes = card?.passes.filter((p) => p.status !== 'cancelled') ?? [];
+  const passes = shownPasses(card?.passes);
   if (!passes.length) return null;
   return (
     <Section title={t('me.passes')} action={t('tab.club')} onAction={() => router.navigate('/club')}>
@@ -456,7 +476,28 @@ function OrderRow({ order: o, mine }: { order: RemoteOrder; mine: Mine }) {
     return `${g.qty}× ${name}${g.to ? ` · ${t('gift.forName', { n: g.to })}` : ''}`;
   });
   const where = o.delivery?.method === 'post' ? t('gift.post') : t('gift.pickup');
-  const pay = o.payment?.status === 'paid' ? t('me.paid') : o.payment?.method === 'payment-request' ? t('me.payRequest') : t('me.payInStudio');
+  // How it stands with the money: paid online says so (and what comes back of an order that was cancelled after).
+  const { offer } = useClub();
+  const off = o.status === 'cancelled';
+  const online = o.payment?.method === 'online';
+  const paid = o.payment?.status === 'paid';
+  const owing = !off && o.status !== 'done' && !!o.payment && o.payment.status !== 'paid' && o.payment.status !== 'refunded';
+  const pay =
+    online && o.payment?.status === 'refunded'
+      ? t('pay.backDone')
+      : online && paid
+        ? off
+          ? t('pay.backSoon', { p: euro(o.total ?? 0) })
+          : t('pay.doneOnline')
+        : off
+          ? null
+          : paid
+            ? t('me.paid')
+            : online
+              ? t('pay.notYet')
+              : o.payment?.method === 'payment-request'
+                ? t('me.payRequest')
+                : t('me.payInStudio');
   const key = o.status in { new: 1, ready: 1, shipped: 1, done: 1, cancelled: 1 } ? orderStatusKey(o) : 'order.status.new';
 
   const cancel = async () => {
@@ -475,6 +516,20 @@ function OrderRow({ order: o, mine }: { order: RemoteOrder; mine: Mine }) {
       setBusy(false);
     }
   };
+
+  const payOnline = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      goToCheckout(await api.payOrder(o.id));
+    } catch (e) {
+      setError(asApiError(e));
+      void mine.reload();
+    } finally {
+      setBusy(false);
+    }
+  };
+  const payNow = owing && offer?.online ? <Button label={t('pay.now')} size="sm" disabled={busy} onPress={() => void payOnline()} /> : null;
 
   return (
     <View style={{ gap: 12, padding: 16, borderRadius: theme.r, backgroundColor: theme.c.sand }}>
@@ -506,7 +561,7 @@ function OrderRow({ order: o, mine }: { order: RemoteOrder; mine: Mine }) {
               {line}
             </Txt>
           ))}
-          {o.status !== 'cancelled' ? (
+          {pay ? (
             <Txt variant="caption" color={theme.c.muted}>
               {pay}
             </Txt>
@@ -523,8 +578,9 @@ function OrderRow({ order: o, mine }: { order: RemoteOrder; mine: Mine }) {
           ) : null}
         </View>
       </View>
+      {told.has(o.id) ? <Said text={told.get(o.id)!} /> : null}
       {error ? <Notice error={error} /> : null}
-      {o.status === 'new' ? (
+      {o.status === 'new' && !paid ? (
         asking ? (
           <View style={{ gap: 12, padding: 14, borderRadius: theme.r, borderWidth: 1, borderColor: theme.c.lineStrong }}>
             <Txt variant="bodyStrong">{t('me.cancelOrderAsk')}</Txt>
@@ -534,10 +590,25 @@ function OrderRow({ order: o, mine }: { order: RemoteOrder; mine: Mine }) {
             </View>
           </View>
         ) : (
-          <View style={{ flexDirection: 'row' }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {payNow}
             <Button label={t('me.cancel')} kind="outline" size="sm" onPress={() => setAsking(true)} />
           </View>
         )
+      ) : payNow ? (
+        <View style={{ flexDirection: 'row' }}>{payNow}</View>
+      ) : null}
+      {paid && o.payment?.back ? (
+        <Withdraw
+          line={t('withdraw.order', { p: euro(o.total ?? 0) })}
+          until={o.payment.back}
+          onConfirm={async () => {
+            const r = await api.withdrawOrder(o.id);
+            told.set(o.id, t('withdraw.done', { p: euro(o.total ?? 0) }));
+            if (mine.me && r?.order) putOrder(mine.me.id, r.order);
+            void mine.reload();
+          }}
+        />
       ) : null}
     </View>
   );

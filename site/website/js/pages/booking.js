@@ -9,11 +9,12 @@
 // beyond the treatment goes with the booking as fields (designs, shape, length, a drink ready when she comes in) and in
 // the note, in Dutch, the studio's language. Photos of her nails go up right after the booking (Huidly keeps them for
 // the studio only, until 30 days after the appointment).
-// The Blanche Club (Huidly, 20 Dec 2026): a signed-in member may put one item on the visit: a pass of hers that is paid,
-// a deal of the studio (?deal=), a reward she has the points for, or, before her first paid visit, a friend's code
-// (?code=). It is checked first (club/check), goes with the booking (`club`, kept by Huidly with the appointment), and
-// is confirmed on it right after (club/choose, the same item again: harmless, and it names it for the page); the
-// studio settles it at payment.
+// The Blanche Club (Huidly, 20 Dec 2026): a signed-in member may put one item on the visit: her subscription (26 Dec
+// 2026: it comes first and is on by itself, and once she picks a day Huidly says whether its treatment is still free
+// then), a pass of hers that is paid, a deal of the studio (?deal=), a reward she has the points for, or, before her
+// first paid visit, a friend's code (?code=). It is checked first (club/check), goes with the booking (`club`, kept by
+// Huidly with the appointment), and is confirmed on it right after (club/choose, the same item again: harmless, and it
+// names it for the page); the studio settles it at payment.
 import { account } from '../account.js';
 import { api } from '../api.js';
 import { dealPrice, itemLine, myClub, program } from '../club.js';
@@ -68,7 +69,11 @@ const club = {
   code: String(params.get('code') ?? '').slice(0, 20),
   program: null,
   mine: null,
+  /** Her subscription goes on by itself until she chooses something else (or came for a deal or with a code). */
+  auto: !params.get('deal') && !params.get('code'),
 };
+/** What Huidly said of a subscription for a treatment on a day, by "id|treatment|day": { off } or { error }. */
+const subSaid = new Map();
 /** The waiting list: open under the times (or by itself on a full day), for that day or for chosen weekdays. */
 const wait = { open: false, kind: 'day', days: new Set(), parts: new Set(['morning', 'afternoon', 'evening']), done: false, busy: false };
 
@@ -656,6 +661,34 @@ async function loadClub() {
   club.mine = p ? mine : null;
   drawClub();
   drawSummary();
+  askSubs();
+}
+
+const subKey = (id) => `${id}|${choice.treatment}|${choice.date}`;
+/** Her subscriptions that hold this treatment and still run (or were stopped and have a treatment left). */
+const subsFor = () => (club.mine?.subs ?? []).filter((s) => (s.status === 'active' || s.status === 'stopped' || s.open?.length) && s.status !== 'ordered' && s.covers?.includes(choice.treatment));
+
+/** Asks Huidly whether her subscription's treatment is free on the chosen day, and what it pays; then draws again. */
+async function askSubs() {
+  const { treatment, date } = choice;
+  if (!date) return;
+  const asking = subsFor().filter((s) => !subSaid.has(subKey(s.id)));
+  if (!asking.length) return;
+  await Promise.all(
+    asking.map(async (s) => {
+      const key = subKey(s.id);
+      try {
+        const { item } = await api.clubCheck({ treatment, date, sub: s.id });
+        subSaid.set(key, { off: item?.off ?? 0 });
+      } catch (e) {
+        // Only a clear no takes it off the list; without an answer the booking itself asks again.
+        if (String(e.code ?? '').startsWith('sub-') || e.code === 'not-for-treatment') subSaid.set(key, { error: e });
+      }
+    }),
+  );
+  if (choice.treatment !== treatment || choice.date !== date) return;
+  drawClub();
+  drawSummary();
 }
 
 /** What she may put on this visit, for this treatment (and day, once chosen). */
@@ -666,6 +699,11 @@ function clubOptions() {
   const id = choice.treatment;
   const day = choice.date;
   const opts = [];
+  for (const s of subsFor()) {
+    const said = day ? subSaid.get(subKey(s.id)) : null;
+    if (said?.error) continue;
+    opts.push({ kind: 'sub', id: s.id, off: said?.off ?? null, label: `${S('subUse', { n: L(s.name) })}${said?.off ? ` · − ${money(said.off)}` : ''}` });
+  }
   for (const pass of m.passes ?? []) {
     const left = (pass.left ?? 0) - (pass.reserved ?? 0);
     if (pass.status === 'active' && pass.treatments?.includes(id) && left > 0 && !(day && pass.validUntil && day > pass.validUntil))
@@ -696,9 +734,18 @@ function drawClub() {
   if (club.mine && club.kind && !opts.some((o) => o.kind === club.kind && (o.kind === 'code' || o.id === club.id))) {
     club.kind = '';
     club.id = '';
+    club.auto = true;
   }
+  const sub = opts.find((o) => o.kind === 'sub');
+  if (club.auto && sub && !club.kind) {
+    club.kind = 'sub';
+    club.id = sub.id;
+  }
+  // Why her subscription is not on the list for this day (its treatment is booked already, a payment did not go through).
+  const no = choice.date ? subsFor().map((s) => subSaid.get(subKey(s.id))?.error).find(Boolean) : null;
+  const why = no ? `<p class="fine sub-why">${esc(errorText(no))}</p>` : '';
   if (!opts.length) {
-    box.innerHTML = '';
+    box.innerHTML = why;
     return;
   }
   const radio = (kind, id, label) =>
@@ -709,8 +756,18 @@ function drawClub() {
       <legend class="field-label">Blanche Club <small>${S('optional')}</small></legend>
       <div class="choices">${radio('', '', S('clubNone'))}${opts.map((o) => radio(o.kind, o.id, o.label)).join('')}</div>
       ${club.kind === 'code' ? `<label class="field"><span>${S('clubCodeLabel')}</span><input id="b-code" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="LISA-7KQ2" value="${esc(club.code)}" /></label>${off ? `<p class="fine">${S('clubCodeHint', { off: money(off) })}</p>` : ''}` : ''}
-      <p class="fine">${S('clubNote')}</p>
+      ${why}
+      ${club.kind === 'sub' && subPays() ? '' : `<p class="fine">${S('clubNote')}</p>`}
     </fieldset>`;
+}
+
+/** What her subscription pays of this visit and what is left to pay in the studio, once Huidly said so for the day. */
+function subPays() {
+  const off = club.kind === 'sub' ? clubOptions().find((o) => o.kind === 'sub' && o.id === club.id)?.off : null;
+  if (!off) return '';
+  const left = Math.round((t().priceFrom - off) * 100) / 100;
+  if (left <= 0 && !t().priceTo) return S('subPaysAll');
+  return S(t().priceTo ? 'subPaysFrom' : 'subPaysPart', { off: money(off), p: money(Math.max(0, left)) });
 }
 
 /** The item's line in the summary, from what she picked. */
@@ -724,6 +781,8 @@ const designNames = () => designs(level()).filter((d) => choice.art.has(d.id));
 /** Cancelling as the studio set it in Huidly (free until so many hours before, in Mijn Blanche), and paying in the studio. */
 const policy = () => {
   const rule = cancelRule();
+  // With her subscription the line above says what is left to pay in the studio, if anything.
+  if (subPays()) return rule.allowed ? S('policyFree', { h: rule.hours }) : S('policyCall');
   return rule.allowed ? S('policy', { h: rule.hours }) : S('policyNoCancel');
 };
 const drinkOf = (id) => drinks().find((d) => d.id === id) ?? null;
@@ -755,6 +814,7 @@ function drawSummary() {
         ${drink ? `<div class="wide"><dt>${S('coffee')}</dt><dd>${esc(L(drink.name))} · ${money(drink.price)}</dd></div>` : ''}
         ${clubLine() ? `<div class="wide"><dt>Club</dt><dd>${esc(clubLine())}</dd></div>` : ''}
       </dl>
+      ${subPays() ? `<p class="fine">${subPays()}</p>` : ''}
       <p class="form-error" id="b-error" role="alert" hidden></p>
       <button class="btn btn-cherry" type="button" data-submit ${ready ? '' : 'disabled'}>${S('requestBooking')}</button>
       <p class="fine">${ready ? S('confirmLater') : S('fillAll')}</p>
@@ -808,6 +868,7 @@ async function submit(btn) {
     });
     // Then the item on it (the booking stands if this fails; the page says so, unless Huidly kept it with the booking).
     let kept = null;
+    const paid = subPays();
     if (item) {
       try {
         const res = await api.clubChoose({ appointment: appointment.id, ...item });
@@ -827,7 +888,7 @@ async function submit(btn) {
         // Counted below: the page says the photos could not all go.
       }
     }
-    done(appointment, choice.photos.length ? (sent === choice.photos.length ? 'sent' : 'failed') : null, kept);
+    done(appointment, choice.photos.length ? (sent === choice.photos.length ? 'sent' : 'failed') : null, kept && paid ? `${L(club.mine?.subs?.find((s) => s.id === club.id)?.name) || kept}. ${paid}` : kept, Boolean(kept && paid));
   } catch (e) {
     err.textContent = errorText(e);
     err.hidden = false;
@@ -841,7 +902,8 @@ async function submit(btn) {
   }
 }
 
-function done(appointment, photos, kept = null) {
+/** `kept`: the Club item on it in words, false when it could not be put on it; `sub`: it is her subscription. */
+function done(appointment, photos, kept = null, sub = false) {
   const x = t();
   const start = appointment?.start ? new Date(appointment.start) : null;
   const when = start
@@ -858,7 +920,7 @@ function done(appointment, photos, kept = null) {
         <h1 class="display">${S('thanksBooking', { n: esc(account.current()?.name?.split(' ')[0] ?? '') })}</h1>
         <p class="lede">${S('bookingDoneText', { t: esc(L(x.name)), w: esc(when) })}</p>
         ${photos ? `<p class="fine">${S(photos === 'sent' ? 'photosSent' : 'photosFailed')}</p>` : ''}
-        ${kept ? `<p class="fine">${S('clubKept', { item: esc(kept) })}</p>` : kept === false ? `<p class="fine">${S('clubNotKept')}</p>` : ''}
+        ${sub ? `<p class="fine">${S('subUse', { n: esc(kept) })}</p>` : kept ? `<p class="fine">${S('clubKept', { item: esc(kept) })}</p>` : kept === false ? `<p class="fine">${S('clubNotKept')}</p>` : ''}
         <div class="actions"><a class="btn btn-ink" href="${link('account/')}">${S('myBlanche')}</a><a class="btn btn-line" href="${link('')}">${S('backHome')}</a></div>
       </div>
     </section>`;
@@ -884,6 +946,7 @@ function setTreatment(id) {
   drawStylist();
   drawClub();
   drawDays();
+  askSubs();
 }
 
 export function start() {
@@ -922,9 +985,11 @@ export function start() {
       resetWait();
       drawClub();
       drawDays();
+      askSubs();
     }
     if (name === 'club') {
       const [kind, ...rest] = value.split(':');
+      club.auto = false;
       club.kind = kind;
       club.id = rest.join(':');
       drawClub();

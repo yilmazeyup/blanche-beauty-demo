@@ -43,7 +43,8 @@ export type DaySales = { date: Date; crafts: Record<CategoryId, number>; shop: n
 export type WeekBars = {
   days: DaySales[];
   paid: boolean;
-  methods: { count: number; amount: number; cash: number; pin: number; giftcard: number; other: number } | null;
+  /** The visits by how they were paid, and what clients paid online (gift cards, passes, subscriptions). */
+  methods: { count: number; amount: number; cash: number; pin: number; giftcard: number; other: number; online: number } | null;
   received: number | null;
   unpaid: number;
 };

@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 're
 
 import { HuidlyError } from '../huidly/client';
 import { useHuidly } from '../huidly/data';
+import { euros } from '../huidly/money';
 import { useResource } from '../huidly/resource';
 import {
   automationsLoad,
@@ -29,7 +30,6 @@ import { studioFace } from '../huidly/time';
 import { Accent, useI18n, type MessageKey } from '../i18n';
 import { Icon } from './Icon';
 import { Head, useToast } from './ui';
-import { euros } from './Visit';
 
 // The studio's settings, for the admins (go-live, 20 Dec 2026): online booking, opening hours, the treatments' minutes
 // and prices, mail to clients, what Huidly sends by itself, and who of the team can sign in. Each part is the same

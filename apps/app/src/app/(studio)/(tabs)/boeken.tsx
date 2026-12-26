@@ -7,7 +7,7 @@ import { Icon } from '@/components/Icon';
 import { FadeIn } from '@/components/Motion';
 import { Photo } from '@/components/Photo';
 import { Pills } from '@/components/Pills';
-import { PlanCard } from '@/components/PlanCard';
+import { LivePlanCard, PlanCard } from '@/components/PlanCard';
 import { Screen, Section } from '@/components/Screen';
 import { ServiceRow } from '@/components/ServiceRow';
 import { Txt } from '@/components/Txt';
@@ -15,6 +15,9 @@ import { CATEGORIES, PLANS, PLANS_TEXT, servicesIn, type CategoryId } from '@/da
 import { useI18n } from '@/i18n';
 import { useLayout } from '@/layout';
 import { openWhatsApp } from '@/links';
+import { serviceOf } from '@/requests';
+import { useClub } from '@/state/club';
+import { hasPlan, isCombi } from '@/subs';
 import { useTheme } from '@/theme';
 
 type Filter = 'all' | CategoryId;
@@ -22,7 +25,7 @@ type Filter = 'all' | CategoryId;
 /**
  * The menu, as the website's: every treatment of the three crafts with its time and price, in rows between hairlines,
  * grouped by craft and filtered by craft. Each row opens the treatment; its bordeaux-lined button books it. Under the
- * menu, Blanche's subscriptions (a lower price per visit; signing up in the studio).
+ * menu, Blanche's subscriptions (a lower price; taken in the app once the studio has them on, else in the studio).
  */
 export default function MenuScreen() {
   const theme = useTheme();
@@ -114,27 +117,40 @@ export default function MenuScreen() {
   );
 }
 
-/** Blanche's subscriptions, single and combined; with a craft chosen, only those that hold it. */
+/**
+ * Blanche's subscriptions, single and combined; with a craft chosen, only those that hold it. While the studio sells
+ * them online (Huidly, `offer.subs`) they are its own plans, taken in the app; else the app's copy of Hawin's sheet, with
+ * a way to ask about one.
+ */
 function Plans({ filter }: { filter: Filter }) {
-  const { text } = useI18n();
+  const { t, text } = useI18n();
   const { wide } = useLayout();
-  const shown = PLANS.filter((plan) => filter === 'all' || plan.crafts.includes(filter));
-  if (!shown.length) return null;
+  const { offer, card } = useClub();
+  const how = offer?.subs?.plans.length ? offer.subs : null;
+  const groups = how
+    ? [false, true].map((combi) =>
+        how.plans
+          .filter((plan) => isCombi(plan) === combi && (filter === 'all' || plan.treatments.some((id) => serviceOf(id)?.category === filter)))
+          .map((plan) => <LivePlanCard key={plan.id} plan={plan} mine={hasPlan(card?.subs, plan.id)} />),
+      )
+    : (['single', 'combi'] as const).map((kind) =>
+        PLANS.filter((plan) => plan.kind === kind && (filter === 'all' || plan.crafts.includes(filter))).map((plan) => <PlanCard key={plan.id} plan={plan} />),
+      );
+  if (!groups.some((plans) => plans.length)) return null;
   return (
-    <Section title={text(PLANS_TEXT.title)} sub={text(PLANS_TEXT.sub)}>
+    <Section title={text(PLANS_TEXT.title)} sub={how ? [t('sub.lede'), how.min > 1 ? null : t('sub.ledeFree')].filter(Boolean).join(' ') : text(PLANS_TEXT.sub)}>
       <View style={{ gap: wide ? 14 : 12 }}>
-        {(['single', 'combi'] as const).map((kind) => {
-          const plans = shown.filter((plan) => plan.kind === kind);
-          return plans.length ? (
-            <View key={kind} style={wide ? { flexDirection: 'row', gap: 14, alignItems: 'stretch' } : { gap: 12 }}>
+        {groups.map((plans, i) =>
+          plans.length ? (
+            <View key={i} style={wide ? { flexDirection: 'row', gap: 14, alignItems: 'stretch' } : { gap: 12 }}>
               {plans.map((plan) => (
-                <View key={plan.id} style={{ flex: wide ? 1 : undefined }}>
-                  <PlanCard plan={plan} />
+                <View key={plan.key} style={{ flex: wide ? 1 : undefined }}>
+                  {plan}
                 </View>
               ))}
             </View>
-          ) : null;
-        })}
+          ) : null,
+        )}
       </View>
     </Section>
   );

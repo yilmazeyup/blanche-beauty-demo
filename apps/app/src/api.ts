@@ -7,7 +7,7 @@ import { Platform } from 'react-native';
 // repository; Blanche's website does the same calls (site/website/js/api.js), and every address lives here.
 
 export const LIVE_API = 'https://huidly.com/api/klant/blanche';
-export const LOCAL_API = 'http://localhost:7071/api/klant/blanche';
+const localApi = (port?: string) => `http://localhost:${port || 7071}/api/klant/blanche`;
 
 const web = Platform.OS === 'web' && typeof window !== 'undefined';
 
@@ -15,15 +15,20 @@ const web = Platform.OS === 'web' && typeof window !== 'undefined';
 const onThisComputer = () => web && ['localhost', '127.0.0.1', '[::1]', '::1'].includes(window.location?.hostname ?? '');
 
 /**
- * `?api=local` (kept for the visit, as on the website) points the app at a Huidly running on this computer, but only
- * where the app itself runs on this computer: on myblanche.nl and the demo address it always talks to the real Huidly.
+ * `?api=local` (kept for the visit, as on the website; `?api=local:7072` for another port) points the app at a Huidly
+ * running on this computer, but only where the app itself runs on this computer: on myblanche.nl and the demo address it
+ * always talks to the real Huidly. A development build of the phone app takes the port from EXPO_PUBLIC_LOCAL_HUIDLY
+ * ("7072"); a build for the stores never does.
  */
 function pickBase(): string {
+  const port = process.env.EXPO_PUBLIC_LOCAL_HUIDLY;
+  if (__DEV__ && !web && port) return localApi(port);
   if (!onThisComputer()) return LIVE_API;
   try {
     const asked = new URLSearchParams(window.location?.search ?? '').get('api');
     if (asked) sessionStorage.setItem('blanche-api', asked);
-    return sessionStorage.getItem('blanche-api') === 'local' ? LOCAL_API : LIVE_API;
+    const local = /^local(?::(\d{2,5}))?$/.exec(sessionStorage.getItem('blanche-api') ?? '');
+    return local ? localApi(local[1]) : LIVE_API;
   } catch {
     return LIVE_API;
   }
@@ -31,7 +36,7 @@ function pickBase(): string {
 
 export const API_BASE = pickBase();
 /** A local Huidly (HUIDLY_DEV=1) answers `auth/code` with the code itself, so testing needs no mail. */
-export const API_IS_LOCAL = API_BASE === LOCAL_API;
+export const API_IS_LOCAL = API_BASE !== LIVE_API;
 
 // Who is signed in. On the web the token and the client live in localStorage under the website's own names: the site
 // (/website/) and the app (/app/) share an address, so one sign-in counts for both.
@@ -295,7 +300,8 @@ export type RemoteOrder = {
   subtotal?: number;
   shipping?: number;
   total?: number;
-  payment?: { method: 'in-clinic' | 'payment-request'; status: 'open' | 'paid' };
+  /** `back`: paid online and not used yet, the last day ("YYYY-MM-DD") she can take the order back herself. */
+  payment?: { method: 'in-clinic' | 'payment-request' | 'online'; status: 'open' | 'paid' | 'refunded'; back?: string };
   track?: string | null;
   /** The codes of its gift cards, once the order is paid (Huidly since 20 Dec 2026). */
   giftCodes?: GiftCode[];
@@ -336,7 +342,72 @@ export type ClubProgram = {
   };
   deals: ClubDeal[];
   passes: PassType[];
+  /** Missing at a Huidly from before 26 Dec 2026. */
+  offer?: Offer;
 };
+
+// ─── Paying online and subscriptions (Huidly since 26 Dec 2026) ──────────────────────────────────────────────────────
+
+/** How she pays: online through Mollie, on the studio's own account, or in the studio. */
+export type PayHow = 'online' | 'studio';
+/** A subscription on offer: these treatments every `every` months for `price`; `was`: the menu's price for them. */
+export type SubPlan = {
+  id: string;
+  name: HuidlyText;
+  text: HuidlyText | null;
+  price: number;
+  every: number;
+  /** The fewest periods she takes (0 or 1: she can stop at any time). */
+  min: number;
+  was: number | null;
+  treatments: string[];
+  /** Everything it can be used for: the treatments, and the ones where she only pays the difference (nail art). */
+  covers: string[];
+};
+/**
+ * What can be bought online and how. `online`: passes, gift cards and periods are paid through Mollie; `repay`: a
+ * collection that failed can be paid online, also while nothing new can; `subs`: null while the studio has
+ * subscriptions off, else how they are paid, how many periods an unused treatment stays good (`carry`) and the plans.
+ * `trial`: only the team sees it, to try it with a test key.
+ */
+export type Offer = { online: boolean; repay: boolean; trial: boolean; subs: { pay: PayHow; carry: number; min: number; plans: SubPlan[] } | null };
+
+export type SubStatus = 'ordered' | 'active' | 'stopped' | 'ended' | 'cancelled';
+export type PeriodStatus = 'due' | 'pending' | 'paid' | 'failed' | 'back' | 'refunded' | 'dropped';
+/** One of her subscriptions, with what is there to use, what is to be paid and every payment so far. */
+export type ClubSub = {
+  id: string;
+  number: string;
+  plan: string;
+  name: HuidlyText;
+  treatments: string[];
+  covers: string[];
+  price: number;
+  every: number;
+  carry: number;
+  pay: PayHow;
+  status: SubStatus;
+  orderedAt: string | null;
+  start: string | null;
+  /** The last day it runs, once she stopped it. */
+  endsOn: string | null;
+  withdrawn: boolean;
+  /** Treatments she can still take, oldest first; `appointment` when it is booked. */
+  open: { period: number; treatment: string; treatments: string[]; until: string; appointment: string | null; unpaid: boolean }[];
+  /** A payment that did not go through, or (in the studio) the period that started. */
+  toPay: { n: number; from: string; until: string; amount: number; status: PeriodStatus } | null;
+  next: { on: string; amount: number } | null;
+  /** Its last day if she stops today. */
+  stopsOn: string | null;
+  /** Within 14 days: until when she can take it back, and what she then gets back. */
+  withdraw: { until: string; back: number } | null;
+  periods: { n: number; from: string; until: string; amount: number; status: PeriodStatus; method: string | null; paidAt: string | null }[];
+  test: boolean;
+};
+/** Where to go and pay: Mollie's page, and Huidly's id for the payment to ask how it went; without a page nothing is to be paid now. */
+export type PayPage = { checkoutUrl?: string | null; payment?: string };
+/** How a payment went, for the screen she comes back to (GET betaling/{id}, no sign-in). */
+export type Payment = { kind: 'sub' | 'period' | 'pass' | 'order'; status: 'open' | 'pending' | 'paid' | 'failed' | 'canceled' | 'expired' | 'refunded'; amount: number; test: boolean };
 export type PassStatus = 'ordered' | 'active' | 'used' | 'expired' | 'cancelled';
 export type ClubPass = {
   id: string;
@@ -355,9 +426,11 @@ export type ClubPass = {
   paidAt: string | null;
   validUntil: string | null;
   cancelledAt?: string | null;
+  /** Paid online: until when she can give it back, and what she then gets back. */
+  withdraw?: { until: string; back: number } | null;
 };
-export type ClubItemKind = 'reward' | 'deal' | 'code' | 'pass';
-/** One Club item on a visit: a reward, a deal, a friend's code or a pass. */
+export type ClubItemKind = 'reward' | 'deal' | 'code' | 'pass' | 'sub';
+/** One Club item on a visit: a reward, a deal, a friend's code, a pass or her subscription. */
 export type ClubItem = { kind: ClubItemKind; id: string; name: HuidlyText | null; points?: number; off?: number; price?: number; code?: string };
 export type ClubChoice = ClubItem & { appointment: string; date: string | null; start: string | null; treatment: string | null; state: 'open' | 'done' | 'void' };
 export type ClubHistory = { id: string; at: string; kind: 'visit' | 'reward' | 'friend' | 'adjust' | 'pass'; points: number; treatment?: string | null; name?: HuidlyText | string | null; reason?: string };
@@ -371,17 +444,28 @@ export type ClubCard = {
   passes: ClubPass[];
   cafe: { stamps: number; ready: number; card: number; pct: number; toGo?: number };
   moodboard: string[];
+  /** Newest first (Huidly since 26 Dec 2026), and what she can buy online: the team sees that before clients do. */
+  subs?: ClubSub[];
+  offer?: Offer;
 };
-/** What may go on a visit: one of these, as the id (a reward, deal or pass) or the friend's code. */
+/** What may go on a visit: one of these, as the id (a reward, deal, pass or subscription) or the friend's code. */
 export type ClubPick = Partial<Record<ClubItemKind, string>>;
 
 export type OrderRequest = {
   items: { product: string; qty: number }[];
   giftCards: { id: string; qty: number; to?: string; message?: string }[];
   delivery: { method: 'pickup'; location: string } | { method: 'post'; address: Address };
-  channel: 'app';
   note?: string;
 };
+
+/**
+ * How an order from the app is paid. After Mollie's page she comes back to the website's /betaald/ (Huidly knows its
+ * address), which brings her to the app's own screen for it (app/(studio)/betaald.tsx). Only with a Huidly on this
+ * computer the app names the page itself, which Huidly takes on a development machine alone: its own screen in a
+ * browser, or the website EXPO_PUBLIC_LOCAL_SITE ("http://localhost:8188/website") for a development build on a phone.
+ */
+const localBack = !API_IS_LOCAL ? null : web ? `${window.location.origin}${window.location.pathname.startsWith('/app/') ? '/app' : ''}/betaald` : process.env.EXPO_PUBLIC_LOCAL_SITE ? `${process.env.EXPO_PUBLIC_LOCAL_SITE}/betaald/` : null;
+const paying = (pay: PayHow) => ({ pay, channel: 'app' as const, ...(localBack ? { back: localBack } : {}) });
 
 export class ApiError extends Error {
   status: number;
@@ -512,7 +596,10 @@ export const api = {
   leaveWaitlist: (id: string) => call<{ entry: WaitEntry }>('POST', `waitlist/${encodeURIComponent(id)}/leave`, {}),
   // Orders: gift cards, picked up and paid at the studio, or posted after a payment request.
   orders: () => call<{ orders: RemoteOrder[] }>('GET', 'orders'),
-  placeOrder: (o: OrderRequest) => call<{ order: RemoteOrder }>('POST', 'orders', o),
+  // Paid online (`pay`): the answer has Mollie's page to go to; Huidly mails her once it is paid.
+  placeOrder: (o: OrderRequest, pay: PayHow = 'studio') => call<{ order: RemoteOrder } & PayPage>('POST', 'orders', { ...o, ...paying(pay) }),
+  payOrder: (id: string) => call<PayPage>('POST', `orders/${encodeURIComponent(id)}/pay`, paying('online')),
+  withdrawOrder: (id: string) => call<{ order: RemoteOrder }>('POST', `orders/${encodeURIComponent(id)}/withdraw`, {}),
   cancelOrder: (id: string) => call<{ order: RemoteOrder }>('POST', `orders/${encodeURIComponent(id)}/cancel`, {}),
   // Her gift cards' codes and balances (the cards of her own orders, once paid).
   giftCodes: () => call<{ giftCards: GiftCode[] }>('GET', 'me/gift-cards'),
@@ -522,8 +609,19 @@ export const api = {
   clubCheck: (visit: { treatment: string; date: string } & ClubPick) => call<{ item: ClubItem }>('POST', 'club/check', visit),
   clubChoose: (appointment: string, pick: ClubPick | null) =>
     call<{ choice: ClubChoice | null; points: ClubCard['points'] }>('POST', 'club/choose', pick ? { appointment, ...pick } : { appointment, none: true }),
-  orderPass: (type: string) => call<{ pass: ClubPass }>('POST', 'club/passes', { type, channel: 'app' }),
+  orderPass: (type: string, pay: PayHow = 'studio') => call<{ pass: ClubPass } & PayPage>('POST', 'club/passes', { type, ...paying(pay) }),
+  payPass: (id: string) => call<PayPage>('POST', `club/passes/${encodeURIComponent(id)}/pay`, paying('online')),
   cancelPass: (id: string) => call<{ pass: ClubPass }>('POST', `club/passes/${encodeURIComponent(id)}/cancel`, {}),
+  withdrawPass: (id: string) => call<{ pass: ClubPass; back: number }>('POST', `club/passes/${encodeURIComponent(id)}/withdraw`, {}),
+  // Subscriptions: taken here (she ticked the terms), collected from her account or paid in the studio; paid by hand
+  // when a collection failed; stopped, gone on with after all, or taken back within 14 days, all by herself.
+  takeSub: (plan: string, pay: PayHow) => call<{ sub: ClubSub } & PayPage>('POST', 'club/subs', { plan, agree: true, ...paying(pay) }),
+  paySub: (id: string) => call<PayPage>('POST', `club/subs/${encodeURIComponent(id)}/pay`, paying('online')),
+  cancelSub: (id: string) => call<{ sub: ClubSub }>('POST', `club/subs/${encodeURIComponent(id)}/cancel`, {}),
+  stopSub: (id: string) => call<{ sub: ClubSub }>('POST', `club/subs/${encodeURIComponent(id)}/stop`, {}),
+  resumeSub: (id: string) => call<{ sub: ClubSub }>('POST', `club/subs/${encodeURIComponent(id)}/resume`, {}),
+  withdrawSub: (id: string) => call<{ sub: ClubSub; back: number }>('POST', `club/subs/${encodeURIComponent(id)}/withdraw`, {}),
+  payment: (id: string) => call<{ payment: Payment }>('GET', `betaling/${encodeURIComponent(id)}`, undefined, true),
   clubMoodboard: (looks: string[]) => call<{ moodboard: string[] }>('POST', 'club/moodboard', { looks }),
 };
 
@@ -557,6 +655,20 @@ export const ERROR_KEY: Record<string, BlancheKey> = {
   'pass-not-active': 'err.passNotActive',
   'pass-empty': 'err.passEmpty',
   'pass-expired': 'err.passExpired',
+  'payment-offline': 'err.payOffline',
+  'payment-off': 'err.payOff',
+  'payment-changed': 'err.payChanged',
+  'nothing-to-pay': 'err.nothingToPay',
+  'giftcard-used': 'err.giftUsed',
+  'agree-missing': 'err.agree',
+  'subs-off': 'err.subsOff',
+  'plan-unknown': 'err.subsOff',
+  'sub-exists': 'err.subExists',
+  'sub-unknown': 'err.subNotActive',
+  'sub-not-active': 'err.subNotActive',
+  'sub-ended': 'err.subEnded',
+  'sub-used': 'err.subUsed',
+  'sub-unpaid': 'err.subUnpaid',
   offline: 'err.offline',
 };
 

@@ -4,13 +4,14 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useStudioClock } from './clock';
 import { Agenda } from './components/Agenda';
 import { ClientDrawerHost, ClientsScreen } from './components/Clients';
-import { ClubScreen, onMemberOpened } from './components/Club';
+import { ClubScreen } from './components/Club';
 import { EmbeddedNotice, LanguageMenu, SignInScreen, WhoButton } from './components/Connect';
 import { Feed } from './components/Feed';
 import { GiftCodes } from './components/GiftCodes';
 import { GiftOrders } from './components/GiftOrders';
 import { Icon } from './components/Icon';
 import { Refills, Sales } from './components/Panels';
+import { PaymentsScreen } from './components/Payments';
 import { Requests } from './components/Requests';
 import { SettingsScreen } from './components/Settings';
 import { StudioView } from './components/Studio';
@@ -21,9 +22,11 @@ import { happenedBy, type WeekBars } from './data/live';
 import { EMBEDDED, isAdmin, LOCAL, refreshTeam, seesMoney, useHuidlyTeam, type Team } from './huidly/client';
 import { hoursOn, useHuidly } from './huidly/data';
 import { revenuePath, type Revenue } from './huidly/money';
+import { PAYMENTS, type PaymentsAnswer } from './huidly/payments';
 import { bookedOnlineOn, giftsOn, paidWeek, plannedOn, realAppts, realDay, realWeek, revenueOn } from './huidly/real';
 import { useResource } from './huidly/resource';
 import { Accent, I18nProvider, useI18n } from './i18n';
+import { onMemberOpened } from './openMember';
 import { PALETTE } from './palette';
 
 function Kpi({ label, value, sub, tone, chart, delta }: { label: string; value: ReactNode; sub: string; tone: string; chart: ReactNode; delta?: number }) {
@@ -46,10 +49,12 @@ function Kpi({ label, value, sub, tone, chart, delta }: { label: string; value: 
   );
 }
 
-/** The panel's screens: the day (one page with its sections), the clients, the Club and the settings (admins). */
-type View = 'today' | 'clients' | 'club' | 'settings';
-const HASH: Record<Exclude<View, 'today'>, string> = { clients: '#klanten', club: '#club', settings: '#instellingen' };
-const viewOfHash = (): View => (Object.entries(HASH).find(([, h]) => h === window.location.hash)?.[0] as View | undefined) ?? 'today';
+/** The panel's screens: the day (one page with its sections), the clients, the Club, the online payments (an admin or the front desk) and the settings (admins). */
+type View = 'today' | 'clients' | 'club' | 'payments' | 'settings';
+const HASH: Record<Exclude<View, 'today'>, string> = { clients: '#klanten', club: '#club', payments: '#betalingen', settings: '#instellingen' };
+/** A part of a screen with an address of its own: Huidly's mails to the studio link to it (it scrolls into view by itself). */
+const PARTS: Record<string, View> = { '#abonnementen': 'club' };
+const viewOfHash = (): View => (Object.entries(HASH).find(([, h]) => h === window.location.hash)?.[0] as View | undefined) ?? PARTS[window.location.hash] ?? 'today';
 
 /** Same weekday in the four weeks before, compared only once three of those four days had something. */
 function usualOf(values: number[]) {
@@ -69,8 +74,8 @@ function Panel({ team }: { team: Team }) {
   const admin = isAdmin(team);
   const now = useStudioClock();
   const dayKey = dateKey(now);
-  // The settings are the admins': for anyone else that address opens the day.
-  const allowed = (v: View): View => (v === 'settings' && !admin ? 'today' : v);
+  // The settings are the admins', the payments also the front desk's: for anyone else that address opens the day.
+  const allowed = (v: View): View => ((v === 'settings' && !admin) || (v === 'payments' && !money) ? 'today' : v);
   const [view, setView] = useState<View>(() => allowed(viewOfHash()));
   useEffect(() => {
     const onHash = () => setView(allowed(viewOfHash()));
@@ -83,11 +88,11 @@ function Panel({ team }: { team: Team }) {
     };
     // `allowed` only changes with the role.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [admin]);
-  // A role taken away while the settings are open goes back to the day.
+  }, [admin, money]);
+  // A role taken away while the settings or the payments are open goes back to the day.
   useEffect(() => {
-    if (view === 'settings' && !admin) setView('today');
-  }, [view, admin]);
+    if ((view === 'settings' && !admin) || (view === 'payments' && !money)) setView('today');
+  }, [view, admin, money]);
   const go = (next: View, anchor?: string) => {
     setView(next);
     const hash = next === 'today' ? '' : HASH[next];
@@ -144,7 +149,10 @@ function Panel({ team }: { team: Team }) {
   );
 
   const anchors = ['studio', 'agenda', 'requests', 'waitlist', 'refills', ...(money ? (['sales'] as const) : []), 'shop'] as const;
-  const screens = ['clients', 'club', ...(admin ? (['settings'] as const) : [])] as const;
+  // Online payments: what has to be paid back is counted on the tab.
+  const online = useResource<PaymentsAnswer>(money ? PAYMENTS : null, 300000);
+  const owed = online.data?.owed.length ?? 0;
+  const screens = ['clients', 'club', ...(money ? (['payments'] as const) : []), ...(admin ? (['settings'] as const) : [])] as const;
 
   return (
     <div className="page">
@@ -179,12 +187,14 @@ function Panel({ team }: { team: Team }) {
         {screens.map((id) => (
           <button key={id} className={`tab tab-screen ${view === id ? 'is-on' : ''}`} aria-current={view === id ? 'page' : undefined} onClick={() => go(id)}>
             {t(`nav.${id}`)}
+            {id === 'payments' && owed ? <b className="tab-count">{owed}</b> : null}
           </button>
         ))}
       </nav>
 
       {view === 'clients' ? <ClientsScreen /> : null}
       {view === 'club' ? <ClubScreen /> : null}
+      {view === 'payments' && money ? <PaymentsScreen /> : null}
       {view === 'settings' && admin ? <SettingsScreen /> : null}
 
       {view === 'today' ? (

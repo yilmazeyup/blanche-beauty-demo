@@ -4,23 +4,25 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { HuidlyError, seesMoney, useHuidlyTeam } from '../huidly/client';
 import { checkoutPath, levelName, memberPath, setVisitItem, DEALS, CLUB_SETTINGS, type Checkout, type ClubSettingsAnswer, type Deal, type MemberFile } from '../huidly/club';
 import { markVisit, minutesFor, readNote, useHuidly, type LiveRequest, type PayMethod, type Payment, type VisitAction } from '../huidly/data';
-import { giftCardOf, type GiftCard } from '../huidly/money';
+import { euros, giftCardOf, type GiftCard } from '../huidly/money';
 import { useResource } from '../huidly/resource';
 import { dayDate, studioFace } from '../huidly/time';
 import { useI18n, type MessageKey } from '../i18n';
 import { Icon } from './Icon';
+import { SubDue } from './Subs';
 import { useToast } from './ui';
 
 // What happened with a confirmed appointment on the day, as Huidly keeps it since go-live (H1 contract, 20 Dec 2026):
 // she arrived, she did not come, or she paid (how much and how: cash, pin, a gift card, something else, or split). The
 // team marks arrived and not come; paying is for an admin or the front desk, who see amounts. A visit of a Club member
-// shows what is on it (a reward, a deal, a friend's code or a pass) and what she pays after it.
+// shows what is on it (a reward, a deal, a friend's code, a pass or her subscription) and what she pays after it; a
+// period of her subscription that is still open is paid here too.
 
 export type VisitState = 'paid' | 'arrived' | 'noShow' | 'none';
 
 export const visitState = (r: LiveRequest): VisitState => (r.visit?.paid ? 'paid' : r.visit?.noShow ? 'noShow' : r.visit?.arrived ? 'arrived' : 'none');
 
-const METHOD: Record<string, MessageKey> = { cash: 'visit.m.cash', pin: 'visit.m.pin', giftcard: 'visit.m.giftcard', other: 'visit.m.other', mixed: 'visit.m.mixed' };
+const METHOD: Record<string, MessageKey> = { cash: 'visit.m.cash', pin: 'visit.m.pin', giftcard: 'visit.m.giftcard', other: 'visit.m.other', mixed: 'visit.m.mixed', online: 'visit.m.online' };
 export const methodKey = (m: string): MessageKey => METHOD[m] ?? 'visit.m.other';
 
 const ERRORS: Record<string, MessageKey> = {
@@ -190,12 +192,6 @@ export function VisitPanel({ r }: { r: LiveRequest }) {
 
 type Row = { method: PayMethod; amount: string; code: string };
 
-/** Euros typed with a comma or a point, as a number; NaN when it is not one. */
-export const euros = (text: string) => {
-  const clean = text.trim().replace(/\s/g, '').replace(',', '.');
-  return clean === '' ? Number.NaN : Number(clean);
-};
-
 /**
  * Paying a visit: what to charge (the Club's price after a reward, deal or friend's code when she is a member; else the
  * menu's price with her extras) in one payment or split in up to four (a gift card with its code and balance).
@@ -330,7 +326,8 @@ export const codeStatusKey = (s: string): MessageKey => CODE_STATUS[s] ?? 'codes
 
 /**
  * A member's visit at the desk: who she is in the Club, what is on the visit (a reward for her points, a deal, a
- * friend's code for her first visit, or a pass) and her perks; an admin or the front desk can change what is on it.
+ * friend's code for her first visit, a pass or her subscription, with what is still to pay for it) and her perks; an
+ * admin or the front desk can change what is on it.
  */
 function ClubCheckout({ r, club, onChanged }: { r: LiveRequest; club: Checkout; onChanged: () => void }) {
   const { t, say, eurExact, num } = useI18n();
@@ -354,6 +351,7 @@ function ClubCheckout({ r, club, onChanged }: { r: LiveRequest; club: Checkout; 
       ) : (
         <p className="muted">{t('club.noItem')}</p>
       )}
+      {club.sub && club.sub.due > 0 ? <SubDue id={club.sub.id} period={club.sub.period} due={club.sub.due} from={club.sub.from} until={club.sub.until} onPaid={onChanged} /> : null}
       {club.perks.birthday || club.perks.art5 ? (
         <p className="club-perks">
           {club.perks.birthday ? <span className="chip chip-new">{t('club.perk.birthday')}</span> : null}
@@ -371,7 +369,7 @@ function ClubCheckout({ r, club, onChanged }: { r: LiveRequest; club: Checkout; 
   );
 }
 
-/** Choosing what is on a member's visit: none, a reward (points), a deal, a friend's code, or one of her passes. */
+/** Choosing what is on a member's visit: none, a reward (points), a deal, a friend's code, one of her passes or subscriptions. */
 function ItemPicker({ r, memberId, current, onDone, onBack }: { r: LiveRequest; memberId: string; current: Checkout['item']; onDone: () => void; onBack: () => void }) {
   const { t, say, num } = useI18n();
   const settings = useResource<ClubSettingsAnswer>(CLUB_SETTINGS);
@@ -384,6 +382,11 @@ function ItemPicker({ r, memberId, current, onDone, onBack }: { r: LiveRequest; 
   const day = r.date;
   const options = useMemo(() => {
     const out: { value: string; label: string }[] = [{ value: 'none', label: t('club.none') }];
+    // A subscription with a treatment left that this visit can take.
+    for (const s of member.data?.subs ?? []) {
+      if (!s.open.some((o) => o.treatments.includes(r.treatment) && o.until >= day && (!o.appointment || o.appointment === r.id))) continue;
+      out.push({ value: `sub:${s.id}`, label: `${t('club.kind.sub')}: ${typeof s.name === 'string' ? s.name : say(s.name, s.plan)}` });
+    }
     for (const w of settings.data?.settings.rewards ?? []) {
       if (w.treatments && !w.treatments.includes(r.treatment)) continue;
       out.push({ value: `reward:${w.id}`, label: `${typeof w.name === 'string' ? w.name : say(w.name, w.id)} · ${t('club.points', { n: num(w.points) })}` });
@@ -398,7 +401,7 @@ function ItemPicker({ r, memberId, current, onDone, onBack }: { r: LiveRequest; 
     }
     out.push({ value: 'code', label: t('club.kind.code') });
     return out;
-  }, [settings.data, deals.data, member.data, r.treatment, day, t, say, num]);
+  }, [settings.data, deals.data, member.data, r.treatment, r.id, day, t, say, num]);
 
   const save = async () => {
     setBusy(true);
@@ -408,7 +411,7 @@ function ItemPicker({ r, memberId, current, onDone, onBack }: { r: LiveRequest; 
       else if (choice === 'code') await setVisitItem(r.id, { code: code.trim() });
       else {
         const [kind, id] = choice.split(':');
-        await setVisitItem(r.id, kind === 'reward' ? { reward: id } : kind === 'deal' ? { deal: id } : { pass: id });
+        await setVisitItem(r.id, kind === 'reward' ? { reward: id } : kind === 'deal' ? { deal: id } : kind === 'sub' ? { sub: id } : { pass: id });
       }
       onDone();
     } catch (e) {
@@ -453,6 +456,11 @@ const CLUB_ERRORS: Record<string, MessageKey> = {
   'pass-not-active': 'club.err.pass',
   'pass-empty': 'club.err.pass',
   'pass-expired': 'club.err.pass',
+  'sub-unknown': 'club.err.sub',
+  'sub-not-active': 'club.err.sub',
+  'sub-ended': 'club.err.sub',
+  'sub-unpaid': 'club.err.subUnpaid',
+  'sub-used': 'club.err.subUsed',
   'too-late': 'club.err.late',
   'club-off': 'club.err.off',
   'nothing-ready': 'club.err.nothingReady',
@@ -461,6 +469,6 @@ const CLUB_ERRORS: Record<string, MessageKey> = {
 };
 export const clubErrorKey = (code: string): MessageKey => CLUB_ERRORS[code] ?? 'hy.err.generic';
 
-const KINDS: Record<string, MessageKey> = { reward: 'club.kind.reward', deal: 'club.kind.deal', code: 'club.kind.code', pass: 'club.kind.pass' };
+const KINDS: Record<string, MessageKey> = { reward: 'club.kind.reward', deal: 'club.kind.deal', code: 'club.kind.code', pass: 'club.kind.pass', sub: 'club.kind.sub' };
 /** What kind of Club item a visit carries, in words. */
 export const kindKey = (kind: string): MessageKey => KINDS[kind] ?? 'club.kind.reward';

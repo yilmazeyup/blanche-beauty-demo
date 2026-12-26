@@ -79,6 +79,13 @@ export function formatDayLong(date: Date, locale: Locale): string {
   return `${day} ${d} ${month}`;
 }
 
+/** "26 januari 2027", "26 January 2027", "26. Januar 2027": a day that may lie in another year. */
+export function formatDate(date: Date, locale: Locale): string {
+  const d = date.getDate();
+  const day = locale === 'de' ? `${d}.` : locale === 'fr' && d === 1 ? '1er' : String(d);
+  return `${day} ${CALENDARS[locale].monthsLong[date.getMonth()]} ${date.getFullYear()}`;
+}
+
 export function monthLong(date: Date, locale: Locale): string {
   return CALENDARS[locale].monthsLong[date.getMonth()];
 }
@@ -87,12 +94,12 @@ export function formatTime(date: Date): string {
   return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
 }
 
-/** "€ 129" in Dutch, "€129" in English, "129 €" elsewhere; cents only when needed. */
+/** "€ 129" in Dutch, "€129" in English, "129 €" elsewhere; cents only when needed. The space never breaks a line. */
 export function formatEuro(amount: number, locale: Locale): string {
   const whole = Number.isInteger(amount);
   const decimalSep = locale === 'en' ? '.' : ',';
   const value = whole ? String(amount) : amount.toFixed(2).replace('.', decimalSep);
-  if (locale === 'nl') return `€ ${value}`;
+  if (locale === 'nl') return `€ ${value}`;
   if (locale === 'en') return `€${value}`;
   return `${value} €`;
 }

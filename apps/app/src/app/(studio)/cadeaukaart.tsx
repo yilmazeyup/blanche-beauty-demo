@@ -3,11 +3,12 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
-import { api, asApiError, type ApiError, type GiftCardOffer, type GiftRange, type RemoteOrder } from '@/api';
+import { api, asApiError, type ApiError, type GiftCardOffer, type GiftRange, type PayHow, type RemoteOrder } from '@/api';
 import { Button, IconButton } from '@/components/Button';
+import { Choice, PayChoice } from '@/components/Choice';
 import { Field, Notice } from '@/components/Field';
 import { GiftCard } from '@/components/GiftCard';
-import { Icon, type IconName } from '@/components/Icon';
+import { Icon } from '@/components/Icon';
 import { FadeIn, Tap } from '@/components/Motion';
 import { Pills } from '@/components/Pills';
 import { Footer, Screen } from '@/components/Screen';
@@ -17,7 +18,9 @@ import { TermsLink } from '@/components/TermsLink';
 import { Txt } from '@/components/Txt';
 import { locationBlanche, type BlancheKey } from '@/data';
 import { useI18n } from '@/i18n';
+import { goToCheckout } from '@/pay';
 import { useAccount } from '@/state/account';
+import { loadClubProgram, useClub } from '@/state/club';
 import { huidly, useGiftOffer } from '@/state/huidly';
 import { loadMine, putOrder } from '@/state/mine';
 import { useTheme } from '@/theme';
@@ -46,7 +49,8 @@ function checkOwn(raw: string, range: GiftRange): { amount: number } | { problem
 /**
  * Cadeaubon: one of the studio's amounts or one of her own (whole euros, € 10 to € 150 as Huidly says), how many, for
  * whom and a message; picked up at the studio in Nijmegen (paid there) or sent by post for Huidly's delivery fee (the
- * studio sends a payment request first). The order goes to Huidly (POST /orders, an amount of her own as
+ * studio sends a payment request first); or, once the studio has that on (Huidly since 26 Dec 2026), paid online right
+ * away, and then she gets the code by e-mail at once. The order goes to Huidly (POST /orders, an amount of her own as
  * `cadeaubon-<euros>`), where the studio's own admin sees it. As on the website's gift card page; `?bedrag=35` opens with
  * that amount.
  */
@@ -78,6 +82,11 @@ export default function GiftCardScreen() {
   const [error, setError] = useState<ApiError | { code: string } | null>(null);
   const [done, setDone] = useState<{ order: RemoteOrder; card: GiftCardOffer } | null>(null);
   const studio = locationBlanche('nijmegen');
+  // Paying online once the studio has it on; until then every order is paid in the studio or by its payment request.
+  const club = useClub();
+  const [how, setHow] = useState<PayHow>('online');
+  const online = !!club.offer?.online;
+  const pay = online ? how : 'studio';
 
   // The name on the parcel starts as the client's own.
   useEffect(() => {
@@ -97,13 +106,13 @@ export default function GiftCardScreen() {
     setBusy(true);
     setError(null);
     try {
-      const r = await api.placeOrder({
+      const request = {
         items: [],
         giftCards: [{ id: card.id, qty, ...(to.trim() ? { to: to.trim() } : {}), ...(message.trim() ? { message: message.trim() } : {}) }],
         delivery:
           method === 'post'
             ? {
-                method: 'post',
+                method: 'post' as const,
                 address: {
                   name: address.name.trim(),
                   street: address.street.trim(),
@@ -112,15 +121,19 @@ export default function GiftCardScreen() {
                   country: address.country,
                 },
               }
-            : { method: 'pickup', location: 'nijmegen' },
-        channel: 'app',
-      });
+            : { method: 'pickup' as const, location: 'nijmegen' },
+      };
+      const r = await api.placeOrder(request, pay);
       if (r?.order) putOrder(me.id, r.order);
       void loadMine(me.id, true);
+      if (goToCheckout(r, true)) return;
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       setDone({ order: r?.order ?? { id: 'new', status: 'new' }, card });
     } catch (e) {
-      setError(asApiError(e));
+      const err = asApiError(e);
+      setError(err);
+      // Paying online was just switched off: the form shows how it goes now.
+      if (err.code === 'payment-off') void Promise.all([loadClubProgram(true), club.reload()]);
     } finally {
       setBusy(false);
     }
@@ -175,52 +188,6 @@ export default function GiftCardScreen() {
     );
   }
 
-  const option = (value: Method, icon: IconName, title: string, note: string) => {
-    const on = method === value;
-    return (
-      <Tap
-        key={value}
-        onPress={() => setMethod(value)}
-        accessibilityRole="radio"
-        accessibilityState={{ checked: on }}
-        style={{
-          flexDirection: 'row',
-          gap: 14,
-          alignItems: 'center',
-          padding: 16,
-          borderRadius: theme.r,
-          borderWidth: 1,
-          borderColor: on ? theme.c.ink : theme.c.lineStrong,
-          backgroundColor: on ? theme.c.ink : theme.c.field,
-        }}
-      >
-        <Icon name={icon} size={22} color={on ? theme.c.onInk : theme.c.ink} />
-        <View style={{ flex: 1 }}>
-          <Txt variant="bodyStrong" color={on ? theme.c.onInk : theme.c.ink}>
-            {title}
-          </Txt>
-          <Txt variant="small" color={on ? theme.c.onInkSoft : theme.c.muted}>
-            {note}
-          </Txt>
-        </View>
-        <View
-          style={{
-            width: 24,
-            height: 24,
-            borderRadius: theme.r,
-            borderWidth: 1,
-            borderColor: on ? theme.c.onInk : theme.c.taupe,
-            backgroundColor: on ? theme.c.onInk : 'transparent',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          {on ? <Icon name="check" size={15} color={theme.c.ink} strokeWidth={2} /> : null}
-        </View>
-      </Tap>
-    );
-  };
-
   const footer = (
     <Footer>
       <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 12 }}>
@@ -230,9 +197,9 @@ export default function GiftCardScreen() {
         <Txt variant="price">{total === null ? '–' : euro(total)}</Txt>
       </View>
       {error ? <Notice error={error} /> : null}
-      <Button label={t('gift.order')} disabled={!ready} onPress={order} />
+      <Button label={pay === 'online' && total !== null ? t('pay.nowFor', { p: euro(total) }) : t('gift.order')} disabled={!ready} onPress={order} />
       <Txt variant="caption" color={ownProblem ? theme.c.error : theme.c.muted} align="center">
-        {ownProblem ?? (method === 'post' ? t('gift.payRequest') : t('gift.payAtPickup'))}
+        {ownProblem ?? t(pay === 'online' ? (method === 'post' ? 'gift.notePost' : 'gift.notePickup') : method === 'post' ? 'gift.payRequest' : 'gift.payAtPickup')}
       </Txt>
       <TermsLink text={t('gift.withdraw')} />
     </Footer>
@@ -335,8 +302,23 @@ export default function GiftCardScreen() {
 
       <View style={{ gap: 10 }}>
         <Txt variant="title">{t('gift.how')}</Txt>
-        {option('pickup', 'store', t('gift.pickup'), t('gift.pickupNote', { address: `${studio.address}, ${studio.city}` }))}
-        {delivery ? option('post', 'truck', t('gift.post'), t('gift.postNote', { fee: euro(delivery.fee) })) : null}
+        {/* With paying online the way to pay is a choice of its own, below. */}
+        <Choice
+          on={method === 'pickup'}
+          icon="store"
+          title={t('gift.pickup')}
+          note={online ? `${studio.address}, ${studio.city}` : t('gift.pickupNote', { address: `${studio.address}, ${studio.city}` })}
+          onPress={() => setMethod('pickup')}
+        />
+        {delivery ? (
+          <Choice
+            on={method === 'post'}
+            icon="truck"
+            title={t('gift.post')}
+            note={online ? euro(delivery.fee) : t('gift.postNote', { fee: euro(delivery.fee) })}
+            onPress={() => setMethod('post')}
+          />
+        ) : null}
         {method === 'post' ? (
           <FadeIn style={{ gap: 12, paddingTop: 6 }}>
             <Txt variant="tag" color={theme.c.muted}>
@@ -378,6 +360,13 @@ export default function GiftCardScreen() {
           </FadeIn>
         ) : null}
       </View>
+
+      {online ? (
+        <View style={{ gap: 10 }}>
+          <Txt variant="title">{t('pay.how')}</Txt>
+          <PayChoice value={how} onChange={setHow} studio={t(method === 'post' ? 'pay.request' : 'pay.pickup')} trial={club.offer?.trial} />
+        </View>
+      ) : null}
 
       <View style={{ gap: 12 }}>
         <Txt variant="title">{t('book.you')}</Txt>

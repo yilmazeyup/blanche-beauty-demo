@@ -7,10 +7,10 @@ import { specialistFor, useHuidly, type LiveOrder, type LiveRequest } from '../h
 import { useResource } from '../huidly/resource';
 import { dayDate, studioFace } from '../huidly/time';
 import { Accent, useI18n, type MessageKey } from '../i18n';
+import { openMember } from '../openMember';
 import { NoteChips } from './agenda/Extras';
 import { treatmentName } from './agenda/model';
 import { Drawer } from './agenda/Panels';
-import { openMember } from './Club';
 import { giftLine } from './GiftOrders';
 import { Icon } from './Icon';
 import { Head, useToast } from './ui';

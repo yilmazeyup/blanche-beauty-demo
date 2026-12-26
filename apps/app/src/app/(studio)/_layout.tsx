@@ -21,6 +21,8 @@ export default function StudioLayout() {
       <Stack.Screen name="product/[id]" />
       <Stack.Screen name="cadeaukaart" />
       <Stack.Screen name="cafe" />
+      <Stack.Screen name="abonnement/[id]" />
+      <Stack.Screen name="betaald" options={{ gestureEnabled: false, animation: 'fade' }} />
     </Stack>
   );
 }

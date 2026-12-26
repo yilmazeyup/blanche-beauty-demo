@@ -30,6 +30,21 @@ export const errorText = (e) =>
       'pass-expired': 'clubErrPass',
       'pass-unknown': 'clubErrPass',
       'reward-unknown': 'clubErrReward',
+      // Paying online, and subscriptions
+      'payment-offline': 'errPayOffline',
+      'payment-off': 'errPayOff',
+      'payment-changed': 'errPayChanged',
+      'nothing-to-pay': 'errNothingToPay',
+      'giftcard-used': 'errGiftUsed',
+      'agree-missing': 'errAgree',
+      'subs-off': 'errSubsOff',
+      'plan-unknown': 'errSubsOff',
+      'sub-exists': 'errSubExists',
+      'sub-unknown': 'errSubNotActive',
+      'sub-not-active': 'errSubNotActive',
+      'sub-ended': 'errSubEnded',
+      'sub-used': 'errSubUsed',
+      'sub-unpaid': 'errSubUnpaid',
     }[e?.code] ?? 'errGeneric',
   );
 

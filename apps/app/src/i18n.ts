@@ -1,5 +1,6 @@
 import {
   addDays,
+  formatDate,
   formatDayLong,
   formatDayShort,
   formatEuro,
@@ -44,6 +45,8 @@ export function useI18n() {
       tp: (key: BlanchePluralKey, count: number, vars?: BlancheVars) => blanchePlural(locale, key, count, vars),
       dayShort,
       dayLong: (date: Date) => formatDayLong(date, locale),
+      /** A day with its year, "26 januari 2027". */
+      dayFull: (date: Date) => formatDate(date, locale),
       weekday: (date: Date) => weekdayShort(date, locale),
       time: formatTime,
       euro: (amount: number) => formatEuro(amount, locale),

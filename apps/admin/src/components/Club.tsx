@@ -1,5 +1,5 @@
 import { LOOKS, type L10n } from '@blanche/shared';
-import { useEffect, useMemo, useState, useSyncExternalStore, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 
 import { HuidlyError, isAdmin, seesMoney, useHuidlyTeam } from '../huidly/client';
 import {
@@ -31,34 +31,21 @@ import {
   type PassMethod,
 } from '../huidly/club';
 import { useHuidly } from '../huidly/data';
+import { euros } from '../huidly/money';
 import { useResource } from '../huidly/resource';
 import { dayDate, studioFace } from '../huidly/time';
 import { Accent, useI18n, type MessageKey } from '../i18n';
+import { openMember, useOpenMember } from '../openMember';
 import { photoUrl } from '../photos';
 import { Icon } from './Icon';
+import { SellSub, SubLine, SubsOverview } from './Subs';
 import { Head, useToast } from './ui';
-import { clubErrorKey, euros, kindKey, methodKey } from './Visit';
+import { clubErrorKey, kindKey, methodKey } from './Visit';
 
 // Blanche Club in the studio (H2 contract v1, 20 Dec 2026): find a member by name, e-mail address, friend code or card
 // number; her level and (for an admin or the front desk) points; stamp her café card and give the half-price fifth
-// coffee; her passes (paid in the studio, then used per visit); the studio's deals. Points and euros only for an admin or
-// the front desk; deals are changed by an admin.
-
-// ── Which member is open (also from a client's file) ──
-
-let selected: string | null = null;
-const listeners = new Set<() => void>();
-export function openMember(id: string | null) {
-  selected = id;
-  listeners.forEach((l) => l());
-}
-export const onMemberOpened = (listener: () => void) => {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
-};
-const useSelected = () => useSyncExternalStore(onMemberOpened, () => selected);
+// coffee; her subscriptions (./Subs.tsx) and passes (paid online or in the studio, then used per visit); the studio's
+// deals. Points and euros only for an admin or the front desk; deals are changed by an admin.
 
 const LANGS = ['nl', 'en', 'ar', 'fr', 'de', 'it'] as const;
 type Lang = (typeof LANGS)[number];
@@ -101,6 +88,7 @@ export function ClubScreen() {
             <MemberSearch />
             <MemberCardHost />
           </div>
+          {money ? <SubsOverview admin={isAdmin(team)} /> : null}
           {money ? <PassesOverview /> : null}
           <Deals admin={isAdmin(team)} />
         </>
@@ -113,7 +101,7 @@ function MemberSearch() {
   const { t } = useI18n();
   const [q, setQ] = useState('');
   const [asked, setAsked] = useState('');
-  const current = useSelected();
+  const current = useOpenMember();
   // Searches when typing stops for a moment (at least two letters or digits).
   useEffect(() => {
     const id = window.setTimeout(() => setAsked(q.trim()), 350);
@@ -153,7 +141,7 @@ function MemberSearch() {
 
 function MemberCardHost() {
   const { t } = useI18n();
-  const id = useSelected();
+  const id = useOpenMember();
   if (!id) return <div className="club-card is-empty muted">{t('club.pick')}</div>;
   return <MemberCard key={id} id={id} />;
 }
@@ -300,6 +288,22 @@ function MemberCard({ id }: { id: string }) {
             </button>
           </div>
         </form>
+      ) : null}
+
+      {f.subs ? (
+        <>
+          <span className="eyebrow">{t('subs.title')}</span>
+          {f.subs.length ? (
+            <ul className="club-list">
+              {f.subs.map((s) => (
+                <SubLine key={s.id} s={s} money={money} />
+              ))}
+            </ul>
+          ) : (
+            <p className="muted">{t('subs.none')}</p>
+          )}
+          {money ? <SellSub member={id} first={first} /> : null}
+        </>
       ) : null}
 
       <span className="eyebrow">{t('club.passes')}</span>

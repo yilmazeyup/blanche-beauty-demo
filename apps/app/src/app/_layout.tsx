@@ -99,8 +99,11 @@ function Shell() {
   const { wide } = useLayout();
   useFramedPath();
   useMoodboardSync();
-  // The opening animation plays once, each time the app starts; on the web ?intro=0 skips it (for screenshots and links).
-  const [intro, setIntro] = useState(() => !(Platform.OS === 'web' && new URLSearchParams(globalThis.location?.search ?? '').get('intro') === '0'));
+  // The opening animation plays once, each time the app starts; on the web ?intro=0 skips it (for screenshots and links),
+  // and so does coming back from paying: she was in the app already.
+  const [intro, setIntro] = useState(
+    () => !(Platform.OS === 'web' && (new URLSearchParams(globalThis.location?.search ?? '').get('intro') === '0' || /\/betaald\/?$/.test(globalThis.location?.pathname ?? ''))),
+  );
   // A link such as myblanche://?lang=en (or ?lang=en on the web) opens the app straight in that language.
   const url = Linking.useURL();
   useEffect(() => {

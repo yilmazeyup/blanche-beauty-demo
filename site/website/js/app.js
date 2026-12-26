@@ -14,6 +14,7 @@ const PAGES = {
   live: () => import('./pages/live.js'),
   giftcard: () => import('./pages/giftcard.js'),
   account: () => import('./pages/account.js'),
+  paid: () => import('./pages/paid.js'),
   about: () => import('./pages/about.js'),
   privacy: () => import('./pages/privacy.js'),
   terms: () => import('./pages/terms.js'),

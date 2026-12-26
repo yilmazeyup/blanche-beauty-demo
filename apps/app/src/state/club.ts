@@ -2,14 +2,15 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useSyncExternalStore } from 'react';
 import { AppState } from 'react-native';
 
-import { api, asApiError, type ApiError, type ClubCard, type ClubProgram } from '../api';
+import { api, asApiError, type ApiError, type ClubCard, type ClubProgram, type Offer } from '../api';
 import { useAccount } from './account';
 
 // Blanche Club, as Huidly keeps it (customer routes club…, 20 Dec 2026): the rules everybody may read (points per euro,
 // the levels and their perks, the rewards, the friend code's discount, the café's stamp card, the deals that run and the
-// passes on offer) and, signed in, her own card (points, level, history, the items on her visits, friends, passes,
-// café stamps, saved looks). Nothing of it is made up here: while Huidly has no Club for Blanche (`club/program`
-// answers club-off, or not at all), `live` is false and the app shows no Club, no points and no deals.
+// passes on offer, and since 26 Dec 2026 what can be paid online and the subscriptions) and, signed in, her own card
+// (points, level, history, the items on her visits, friends, passes, subscriptions, café stamps, saved looks). Nothing of
+// it is made up here: while Huidly has no Club for Blanche (`club/program` answers club-off, or not at all), `live` is
+// false and the app shows no Club, no points and no deals.
 
 type ProgramState = { status: 'unknown' | 'on' | 'off'; program: ClubProgram | null; at: number };
 type CardState = { owner: string | null; card: ClubCard | null; error: ApiError | null; loading: boolean; at: number };
@@ -117,9 +118,13 @@ const snapshot = () => {
 export type ClubState = {
   /** Huidly runs Blanche's Club: only then does the app show any of it. */
   live: boolean;
+  /** Huidly has answered whether it does. */
+  known: boolean;
   program: ClubProgram['program'] | null;
   deals: ClubProgram['deals'];
   passTypes: ClubProgram['passes'];
+  /** Paying online and the subscriptions, as the studio has them on; the team sees them before clients do. */
+  offer: Offer | null;
   /** Her own card, signed in; null while loading, signed out or without the Club. */
   card: ClubCard | null;
   loading: boolean;
@@ -146,9 +151,11 @@ export function useClub(): ClubState {
   const mine = owner && s.card.owner === owner ? s.card : null;
   return {
     live,
+    known: s.program.status !== 'unknown',
     program: s.program.program?.program ?? null,
     deals: s.program.program?.deals ?? [],
     passTypes: s.program.program?.passes ?? [],
+    offer: live ? (mine?.card?.offer ?? s.program.program?.offer ?? null) : null,
     card: live ? (mine?.card ?? null) : null,
     loading: !!owner && live && !!mine && !mine.card && !mine.error,
     error: mine?.error ?? null,
