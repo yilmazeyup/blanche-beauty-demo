@@ -1,0 +1,6 @@
+{
+  "ios": {
+    "NSCameraUsageDescription": "Blanche utilise la caméra pour montrer une couleur, une forme et du nail art en direct sur tes ongles. L’image reste sur ton téléphone.",
+    "NSPhotoLibraryAddUsageDescription": "Pour enregistrer la photo de ton look parmi tes photos."
+  }
+}

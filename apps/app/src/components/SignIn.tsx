@@ -1,9 +1,9 @@
-import { SITE } from '@blanche/shared';
 import { useState } from 'react';
-import { Linking, View } from 'react-native';
+import { View } from 'react-native';
 
 import { api, API_IS_LOCAL, asApiError, token, type ApiError, type Me } from '@/api';
 import { useI18n } from '@/i18n';
+import { openPage } from '@/links';
 import { firstName, useAccount } from '@/state/account';
 import { useTheme } from '@/theme';
 
@@ -189,7 +189,7 @@ export function PrivacyLink() {
   const { t } = useI18n();
   return (
     <Tap
-      onPress={() => Linking.openURL(SITE.privacy).catch(() => {})}
+      onPress={() => openPage('privacy')}
       accessibilityRole="link"
       style={{ alignSelf: 'center', minHeight: 44, justifyContent: 'center', paddingHorizontal: 10 }}
     >

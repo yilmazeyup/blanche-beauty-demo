@@ -645,6 +645,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--e
 .in-app .page-head { display: none; }
 .in-app .band.prose { padding-block: 8px 40px; }
 .in-app .prose h2:first-child { margin-top: 12px; }
+.in-app .prose [id] { scroll-margin-top: 20px; }
 .two-col { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(28px, 5vw, 96px); align-items: start; }
 .rules { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--espresso); }
 .rules li { padding: 18px 0; border-bottom: 1px solid var(--hair); color: var(--chocolate); }

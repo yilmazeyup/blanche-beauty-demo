@@ -13,14 +13,15 @@ evening and offered in the Netherlands only. The website links to both: `STORES`
 | --- | --- |
 | Name | Blanche |
 | iOS bundle id / Android package | `nl.myblanche.app` |
-| Version | 1.0.0 — iOS `buildNumber` 1, Android `versionCode` 1 (raise both in `app.json` for every upload) |
+| Version | 1.1.0 — iOS `buildNumber` 2, Android `versionCode` 2 (raise both in `app.json` for every upload) |
 | Expo slug / URL scheme | `blanche` / `myblanche://` |
 | Icon | `assets/icon.png` (the script B on #FFFDF8, no transparency) |
 | Android adaptive icon | `assets/adaptive-icon.png` (the B inside the safe zone) on #FFFDF8, also as the monochrome icon |
 | Splash | `assets/splash-icon.png` (the Blanche wordmark) on #FFFDF8 |
 | Encryption | `ios.config.usesNonExemptEncryption: false` (HTTPS only): no export compliance questions per upload |
-| Android permissions | INTERNET, ACCESS_NETWORK_STATE, VIBRATE (haptics). Removed: storage, microphone, overlay, biometrics |
-| iOS permissions | none (no camera or photo library in the phone app; "Live op je hand" opens the website in the browser) |
+| Android permissions | INTERNET, ACCESS_NETWORK_STATE, VIBRATE (haptics), CAMERA ("Live op je hand", asked for when she opens it; a phone without a camera can still install the app: `plugins/withOptionalCamera.js`). Removed: storage, microphone, overlay, biometrics |
+| iOS permissions | camera ("Live op je hand") and adding to the photo library (only when she picks "Save Image" in the share sheet). The questions are in six languages: `locales/*.json` |
+| The website in the app | "Live op je hand", the privacy statement and the terms are pages of myblanche.nl shown inside the app (`src/components/SiteView.tsx`, `site/website/js/in-app.js`): a change to them on the website is in the app at once, without a new version |
 | Sign-in on the phone | expo-secure-store (Keychain / Keystore) once installed, see "Still needed"; until then in memory only |
 | Privacy statement | https://myblanche.nl/privacy/ (linked in Instellingen and under every sign-in) |
 | Account deletion | in the app: Profiel or Instellingen › "Account verwijderen"; on the web: https://myblanche.nl/account/ (sign in, then "Account verwijderen") |
@@ -71,7 +72,7 @@ mails through Amazon SES, as processors):
 - Other: appointments and waiting-list wishes, Club points
 
 Not collected by the phone app: location, photos (the web build can send booking photos; the phone app has no photo
-picker), health data, contacts, browsing history, diagnostics or crash data (no analytics SDK). Data is encrypted in
+picker), the camera image of "Live op je hand" (worked out on the phone, never sent or stored by the app), health data, contacts, browsing history, diagnostics or crash data (no analytics SDK). Data is encrypted in
 transit (HTTPS). Clients can delete their account in the app and on the web (above).
 
 ## Text and pictures

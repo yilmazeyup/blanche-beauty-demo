@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Linking, View } from 'react-native';
+import { View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { CafeTeaser } from '@/components/Cafe';
@@ -19,6 +19,7 @@ import { Wordmark } from '@/components/Wordmark';
 import { CATEGORIES, fromPrice, locationBlanche, LOOKS, POLISH, STUDIO, studioHours } from '@/data';
 import { clock, useI18n } from '@/i18n';
 import { useLayout } from '@/layout';
+import { openInstagram, openWeb } from '@/links';
 import { refillFrom, upcoming } from '@/requests';
 import { firstName, useAccount } from '@/state/account';
 import { useNow } from '@/state/clock';
@@ -426,7 +427,7 @@ function Reviews() {
   const label = t('home.reviews', { n: num(reviews.count) });
   return (
     <Tap
-      onPress={() => Linking.openURL(reviews.url).catch(() => {})}
+      onPress={() => void openWeb(reviews.url)}
       accessibilityRole="link"
       accessibilityLabel={`${decimal(reviews.score)} · ${label}`}
       style={{ alignSelf: wide ? 'flex-start' : 'stretch' }}
@@ -460,12 +461,11 @@ function Instagram() {
   const columns = wide ? 6 : 3;
   const size = (inner(1120) - 6 * (columns - 1)) / columns;
   const grid = ['nails-red', 'lashes-lift', 'nails-peony', 'brows-map', 'nails-sparkle', 'nails-nude'] as const;
-  const open = () => Linking.openURL(`https://www.instagram.com/${STUDIO.instagram}/`).catch(() => {});
   return (
-    <Section title={t('home.insta')} sub={`@${STUDIO.instagram}`} action={t('home.follow')} onAction={open}>
+    <Section title={t('home.insta')} sub={`@${STUDIO.instagram}`} action={t('home.follow')} onAction={openInstagram}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
         {grid.map((photo, i) => (
-          <Tap key={photo} onPress={open} accessibilityLabel={`Instagram ${i + 1}`}>
+          <Tap key={photo} onPress={openInstagram} accessibilityLabel={`Instagram ${i + 1}`}>
             <Photo photo={photo} style={{ width: size, height: size * 1.25 }}>
               {i === 0 ? (
                 <View style={{ position: 'absolute', top: 8, start: 8 }}>

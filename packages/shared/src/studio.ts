@@ -52,24 +52,25 @@ export const STUDIO = {
   cancelAllowed: true,
 };
 
-/** Pages of Blanche's website that the app links to (myblanche.nl, Blanche's own domain since 19 Dec 2026). */
+/**
+ * Blanche's website (myblanche.nl, her own domain since 19 Dec 2026): the pages a client shares with a friend. The app
+ * shows the privacy statement, the terms and "Live op je hand" itself (apps/app/src/components/SiteView.tsx).
+ */
 export const SITE = {
   home: 'https://myblanche.nl/',
   /** Booking on the website, for a friend she shares her appointment with. */
   booking: 'https://myblanche.nl/afspraak/',
-  privacy: 'https://myblanche.nl/privacy/',
-  /** Terms (cancelling, gift cards, passes, the Club) and, at #herroepen, the 14 days to withdraw from an order. */
-  terms: 'https://myblanche.nl/voorwaarden/',
-  withdraw: 'https://myblanche.nl/voorwaarden/#herroepen',
-  /** Mijn Blanche on the website: signed in, a client can also end her account there. */
-  account: 'https://myblanche.nl/account/',
   /** A treatment's page: `${SITE.treatment}?id=biab-nude`. */
   treatment: 'https://myblanche.nl/behandeling/',
-  /** "Live op je hand": the nail try-on with the phone's camera, which runs in the browser. */
-  tryOnLive: 'https://myblanche.nl/kleurstudio/live/',
   /** The member app on the web. */
   app: 'https://myblanche.nl/app/',
 };
+
+/** The member app in the stores (live since 25 Dec 2026). Google Play offers it in the Netherlands only. */
+export const STORES = [
+  { name: 'App Store', url: 'https://apps.apple.com/nl/app/blanche/id6851147423' },
+  { name: 'Google Play', url: 'https://play.google.com/store/apps/details?id=nl.myblanche.app' },
+];
 
 export function locationBlanche(id: StudioLocationId): StudioLocation {
   return LOCATIONS_BLANCHE.find((l) => l.id === id) ?? LOCATIONS_BLANCHE[0];

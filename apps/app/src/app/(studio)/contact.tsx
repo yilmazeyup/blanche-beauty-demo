@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Linking, View } from 'react-native';
+import { View } from 'react-native';
 
 import { Button, IconButton } from '@/components/Button';
 import { Icon, type IconName } from '@/components/Icon';
@@ -11,10 +11,9 @@ import { Txt } from '@/components/Txt';
 import { LOCATIONS_BLANCHE, STUDIO, type StudioLocation } from '@/data';
 import { clock, useI18n } from '@/i18n';
 import { useLayout } from '@/layout';
+import { call, mail, openInstagram, openRoute, openWhatsApp } from '@/links';
 import { useNow } from '@/state/clock';
 import { useTheme } from '@/theme';
-
-const open = (url: string) => Linking.openURL(url).catch(() => {});
 
 /**
  * Where to find Blanche and how to reach it: the studio inside Pure Clinics Nijmegen with its hours, phone, WhatsApp,
@@ -33,24 +32,18 @@ export default function ContactScreen() {
         <Tag label={t('contact.inside', { place: STUDIO.inside })} icon="store" />
       </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-        <Button label={t('contact.call')} kind="ink" size="md" icon="phone" onPress={() => open(`tel:${STUDIO.phoneLink}`)} />
-        <Button
-          label={t('contact.whatsapp')}
-          kind="outline"
-          size="md"
-          icon="chat"
-          onPress={() => open(`https://wa.me/${STUDIO.phoneLink.replace(/\D/g, '')}`)}
-        />
-        <Button label={t('contact.mail')} kind="outline" size="md" icon="mail" onPress={() => open(`mailto:${STUDIO.email}`)} />
-        <Button label="Instagram" kind="outline" size="md" icon="instagram" onPress={() => open(`https://www.instagram.com/${STUDIO.instagram}/`)} />
+        <Button label={t('contact.call')} kind="ink" size="md" icon="phone" onPress={call} />
+        <Button label={t('contact.whatsapp')} kind="outline" size="md" icon="chat" onPress={() => void openWhatsApp()} />
+        <Button label={t('contact.mail')} kind="outline" size="md" icon="mail" onPress={mail} />
+        <Button label="Instagram" kind="outline" size="md" icon="instagram" onPress={() => void openInstagram()} />
       </View>
       {LOCATIONS_BLANCHE.map((l) => (
         <Place key={l.id} place={l} />
       ))}
       <View style={{ gap: 10, padding: 18, borderRadius: theme.r, borderWidth: 1, borderColor: theme.c.line }}>
         <Txt variant="bodyStrong">{STUDIO.name}</Txt>
-        <Detail icon="phone" text={STUDIO.phone} onPress={() => open(`tel:${STUDIO.phoneLink}`)} />
-        <Detail icon="mail" text={STUDIO.email} onPress={() => open(`mailto:${STUDIO.email}`)} />
+        <Detail icon="phone" text={STUDIO.phone} onPress={call} />
+        <Detail icon="mail" text={STUDIO.email} onPress={mail} />
         <Txt variant="small" color={theme.c.muted}>
           {t('contact.kvk', { n: STUDIO.kvk })}
         </Txt>
@@ -138,13 +131,7 @@ function Place({ place }: { place: StudioLocation }) {
           );
         })}
       </View>
-      <Button
-        label={t('contact.route')}
-        kind="outline"
-        size="md"
-        icon="pin"
-        onPress={() => open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${place.address}, ${place.postcode} ${place.city}`)}`)}
-      />
+      <Button label={t('contact.route')} kind="outline" size="md" icon="pin" onPress={() => void openRoute(place)} />
     </View>
   );
 }

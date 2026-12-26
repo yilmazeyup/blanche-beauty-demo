@@ -1,15 +1,15 @@
-import { SITE } from '@blanche/shared';
-import { Linking, View } from 'react-native';
+import { View } from 'react-native';
 
 import { useI18n } from '@/i18n';
+import { openPage } from '@/links';
 import { useTheme } from '@/theme';
 
 import { Tap } from './Motion';
 import { Txt } from './Txt';
 
 /**
- * A line about the order with the website's terms behind it (myblanche.nl/voorwaarden/, at the right of withdrawal for
- * an order): `text` first, then "Voorwaarden" to tap. Under an order button for something paid in the studio.
+ * A line about the order with the website's terms behind it (on a sheet of the app, at the right of withdrawal for an
+ * order): `text` first, then "Voorwaarden" to tap. Under an order button for something paid in the studio.
  */
 export function TermsLink({ text, anchor = 'withdraw' }: { text?: string; anchor?: 'withdraw' | 'terms' }) {
   const theme = useTheme();
@@ -21,7 +21,7 @@ export function TermsLink({ text, anchor = 'withdraw' }: { text?: string; anchor
           {text}
         </Txt>
       ) : null}
-      <Tap onPress={() => Linking.openURL(anchor === 'withdraw' ? SITE.withdraw : SITE.terms).catch(() => {})} accessibilityRole="link" style={{ minHeight: 32, justifyContent: 'center' }}>
+      <Tap onPress={() => openPage('voorwaarden', anchor === 'withdraw' ? 'herroepen' : undefined)} accessibilityRole="link" style={{ minHeight: 32, justifyContent: 'center' }}>
         <Txt variant="caption" color={theme.c.inkSoft} style={{ textDecorationLine: 'underline' }}>
           {t('settings.terms')}
         </Txt>

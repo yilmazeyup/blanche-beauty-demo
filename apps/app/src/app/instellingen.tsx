@@ -1,6 +1,6 @@
-import { LOCALE_NAMES, LOCALES, SITE, STUDIO } from '@blanche/shared';
+import { LOCALE_NAMES, LOCALES, STUDIO } from '@blanche/shared';
 import { router } from 'expo-router';
-import { Linking, View } from 'react-native';
+import { View } from 'react-native';
 
 import { Button, IconButton } from '@/components/Button';
 import { Icon } from '@/components/Icon';
@@ -10,6 +10,7 @@ import { AccountActions, Initial } from '@/components/SignIn';
 import { Txt } from '@/components/Txt';
 import { Wordmark } from '@/components/Wordmark';
 import { useI18n } from '@/i18n';
+import { openPage } from '@/links';
 import { useAccount } from '@/state/account';
 import { useClubLive } from '@/state/club';
 import { usePrefs } from '@/state/prefs';
@@ -115,7 +116,7 @@ export default function Settings() {
           {me && clubLive ? t('settings.dataClub') : t('settings.data')}
         </Txt>
         <Tap
-          onPress={() => Linking.openURL(SITE.privacy).catch(() => {})}
+          onPress={() => openPage('privacy')}
           accessibilityRole="link"
           style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, paddingHorizontal: 14, borderRadius: theme.r, borderWidth: 1, borderColor: theme.c.line }}
         >
@@ -126,7 +127,7 @@ export default function Settings() {
           <Icon name="arrow" size={16} color={theme.c.muted} />
         </Tap>
         <Tap
-          onPress={() => Linking.openURL(SITE.terms).catch(() => {})}
+          onPress={() => openPage('voorwaarden')}
           accessibilityRole="link"
           style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, paddingHorizontal: 14, borderRadius: theme.r, borderWidth: 1, borderColor: theme.c.line }}
         >

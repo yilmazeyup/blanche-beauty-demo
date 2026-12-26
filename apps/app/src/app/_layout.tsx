@@ -120,6 +120,7 @@ function Shell() {
           <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.c.paper } }}>
             <Stack.Screen name="(studio)" />
             <Stack.Screen name="instellingen" options={{ presentation: 'modal' }} />
+            <Stack.Screen name="pagina/[id]" options={{ presentation: 'modal' }} />
           </Stack>
         </ToastProvider>
         {intro ? <Intro onDone={() => setIntro(false)} /> : null}

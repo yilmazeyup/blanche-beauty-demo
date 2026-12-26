@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Linking, View } from 'react-native';
+import { View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { Icon } from '@/components/Icon';
@@ -11,9 +11,10 @@ import { PlanCard } from '@/components/PlanCard';
 import { Screen, Section } from '@/components/Screen';
 import { ServiceRow } from '@/components/ServiceRow';
 import { Txt } from '@/components/Txt';
-import { CATEGORIES, PLANS, PLANS_TEXT, servicesIn, STUDIO, type CategoryId } from '@/data';
+import { CATEGORIES, PLANS, PLANS_TEXT, servicesIn, type CategoryId } from '@/data';
 import { useI18n } from '@/i18n';
 import { useLayout } from '@/layout';
+import { openWhatsApp } from '@/links';
 import { useTheme } from '@/theme';
 
 type Filter = 'all' | CategoryId;
@@ -106,7 +107,7 @@ export default function MenuScreen() {
           size="md"
           icon="chat"
           style={{ alignSelf: 'flex-start' }}
-          onPress={() => Linking.openURL(`https://wa.me/${STUDIO.phoneLink.replace(/\D/g, '')}`).catch(() => router.push('/contact'))}
+          onPress={() => void openWhatsApp()}
         />
       </View>
     </Screen>

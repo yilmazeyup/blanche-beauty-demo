@@ -1,7 +1,8 @@
-import { Linking, View } from 'react-native';
+import { View } from 'react-native';
 
-import { PLANS_TEXT, serviceById, STUDIO, type Plan } from '@/data';
+import { PLANS_TEXT, serviceById, type Plan } from '@/data';
 import { useI18n } from '@/i18n';
+import { openWhatsApp } from '@/links';
 import { useTheme } from '@/theme';
 
 import { Button } from './Button';
@@ -19,10 +20,7 @@ export function PlanCard({ plan }: { plan: Plan }) {
   const { t, text, euro } = useI18n();
   // Without the subscription: the menu's own prices of what it holds (Huidly's, laid over the app's copy).
   const was = plan.treatments.reduce((sum, id) => sum + serviceById(id).price, 0);
-  const ask = () => {
-    const message = text(PLANS_TEXT.askMessage).replace('{name}', text(plan.name));
-    Linking.openURL(`https://wa.me/${STUDIO.phoneLink.replace(/\D/g, '')}?text=${encodeURIComponent(message)}`).catch(() => {});
-  };
+  const ask = () => void openWhatsApp(text(PLANS_TEXT.askMessage).replace('{name}', text(plan.name)));
   return (
     <View style={{ flex: 1, borderRadius: theme.r, padding: 18, gap: 14, backgroundColor: theme.c.field, borderWidth: 1, borderColor: theme.c.line }}>
       <View style={{ gap: 6 }}>

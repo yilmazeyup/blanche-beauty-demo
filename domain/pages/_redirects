@@ -3,3 +3,6 @@
 # folder asked without its trailing slash (/afspraak → /afspraak/).
 /website     /         301
 /website/*   /:splat   301
+# The demo's help page and Instagram proposal stood here until 26 Dec 2026; they are only on the demo's address now.
+/hulp/*       /   302
+/instagram/*  /   302

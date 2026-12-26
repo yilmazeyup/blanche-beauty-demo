@@ -1,0 +1,6 @@
+{
+  "ios": {
+    "NSCameraUsageDescription": "Blanche nutzt die Kamera, um Farbe, Form und Nail Art live auf deinen eigenen Nägeln zu zeigen. Das Bild bleibt auf deinem Handy.",
+    "NSPhotoLibraryAddUsageDescription": "Damit du das Foto deines Looks bei deinen Fotos speichern kannst."
+  }
+}

@@ -29,11 +29,11 @@ Boek je BIAB, lash lift of brow lamination bij Blanche in Nijmegen. Kies een dag
 BIAB,nagels,nail art,gellak,wimpers,lash lift,brow lamination,brows,nagelstudio,Nijmegen,afspraak
 ---
 
-### Beschrijving (max 4000) — 1831, in `description-nl.txt` (the same text as Google Play's full description)
+### Beschrijving (max 4000) — 1944, in `description-nl.txt` (the same text as Google Play's full description)
 
-### Wat is er nieuw (versie 1.0.0) — 181
+### Wat is er nieuw (versie 1.1.0) — 205
 ---
-De eerste versie van de Blanche-app: boek je afspraak bij Blanche in Nijmegen, bewaar je favoriete sets, probeer gelkleuren en bekijk je afspraken, cadeaubonnen en Club op één plek.
+Nieuw: Live op je hand. Zie met de camera een kleur, een vorm en nail art op je eigen nagels, maak er een foto van en boek de look meteen. Het beeld blijft op je telefoon. En alles opent nu in de app zelf.
 ---
 
 ### Overig
@@ -57,11 +57,11 @@ Blanche
 Boek nagels, wimpers en brows bij Blanche in Nijmegen. Meteen bevestigd.
 ---
 
-### Volledige beschrijving (max 4000) — 1831, in `description-nl.txt`
+### Volledige beschrijving (max 4000) — 1944, in `description-nl.txt`
 
-### Wat is er nieuw (max 500) — 181
+### Wat is er nieuw (versie 1.1.0, max 500) — 205
 ---
-De eerste versie van de Blanche-app: boek je afspraak bij Blanche in Nijmegen, bewaar je favoriete sets, probeer gelkleuren en bekijk je afspraken, cadeaubonnen en Club op één plek.
+Nieuw: Live op je hand. Zie met de camera een kleur, een vorm en nail art op je eigen nagels, maak er een foto van en boek de look meteen. Het beeld blijft op je telefoon. En alles opent nu in de app zelf.
 ---
 
 ### Overig

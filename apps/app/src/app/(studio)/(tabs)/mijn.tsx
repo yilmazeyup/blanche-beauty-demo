@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Linking, View } from 'react-native';
+import { View } from 'react-native';
 
 import { api, asApiError, dayOf, PART_KEY, STATUS_KEY, studioDay, studioTime, type ApiError, type GiftCode, type Me, type RemoteAppointment, type RemoteOrder, type WaitEntry } from '@/api';
 import { Button, IconButton } from '@/components/Button';
@@ -20,6 +20,7 @@ import { Txt } from '@/components/Txt';
 import { locationBlanche, LOOKS, STUDIO, type StudioLocationId } from '@/data';
 import { useI18n } from '@/i18n';
 import { useLayout } from '@/layout';
+import { call, mail, openWhatsApp } from '@/links';
 import { cancellable, earlier, serviceOf, upcoming } from '@/requests';
 import { useAccount } from '@/state/account';
 import { useNow } from '@/state/clock';
@@ -224,7 +225,6 @@ const late = (a: RemoteAppointment, now: Date) =>
 function LateNotice() {
   const theme = useTheme();
   const { t } = useI18n();
-  const wa = `https://wa.me/${STUDIO.phoneLink.replace(/\D/g, '')}`;
   return (
     <View style={{ gap: 12, padding: 14, borderRadius: theme.r, borderWidth: 1, borderColor: theme.c.lineStrong }}>
       <View style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}>
@@ -234,8 +234,8 @@ function LateNotice() {
         </Txt>
       </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        <Button label={t('contact.call')} kind="outline" size="sm" icon="phone" onPress={() => Linking.openURL(`tel:${STUDIO.phoneLink}`).catch(() => {})} />
-        <Button label={t('contact.whatsapp')} kind="outline" size="sm" icon="chat" onPress={() => Linking.openURL(wa).catch(() => {})} />
+        <Button label={t('contact.call')} kind="outline" size="sm" icon="phone" onPress={call} />
+        <Button label={t('contact.whatsapp')} kind="outline" size="sm" icon="chat" onPress={() => void openWhatsApp()} />
       </View>
     </View>
   );
@@ -662,7 +662,7 @@ function ContactCard() {
   const home = locationBlanche('nijmegen' as StudioLocationId);
   const items: { icon: IconName; label: string; sub: string; go: () => void }[] = [
     { icon: 'pin', label: t('contact.title'), sub: `${home.address}, ${home.city}`, go: () => router.push('/contact') },
-    { icon: 'mail', label: t('contact.mail'), sub: STUDIO.email, go: () => Linking.openURL(`mailto:${STUDIO.email}`).catch(() => router.push('/contact')) },
+    { icon: 'mail', label: t('contact.mail'), sub: STUDIO.email, go: mail },
     { icon: 'instagram', label: 'Instagram', sub: `@${STUDIO.instagram}`, go: () => router.push('/contact') },
     { icon: 'globe', label: t('settings.language'), sub: t('settings.languageSub'), go: () => router.push('/instellingen') },
   ];

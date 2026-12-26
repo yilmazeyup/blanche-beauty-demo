@@ -421,7 +421,7 @@ function Booking({ start, params }: { start: Service; params: Params }) {
         <View style={{ flexDirection: 'row', gap: 14, padding: 12, borderRadius: theme.r, backgroundColor: theme.c.sand, alignItems: 'center' }}>
           <Photo photo={look?.photo ?? service.photo} style={{ width: 60, height: 75 }} />
           <View style={{ flex: 1, gap: 3 }}>
-            <Txt variant="heading" numberOfLines={2}>
+            <Txt variant="heading" numberOfLines={3}>
               {text(service.name)}
             </Txt>
             <Txt variant="small" color={theme.c.inkSoft} numberOfLines={2}>

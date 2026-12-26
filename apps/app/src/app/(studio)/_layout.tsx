@@ -15,6 +15,7 @@ export default function StudioLayout() {
       <Stack.Screen name="bevestiging/[id]" options={{ gestureEnabled: false, animation: 'fade' }} />
       <Stack.Screen name="stories" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
       <Stack.Screen name="kleurstudio" options={{ presentation: 'modal' }} />
+      <Stack.Screen name="live" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
       <Stack.Screen name="inspiratie" options={{ presentation: 'modal' }} />
       <Stack.Screen name="contact" />
       <Stack.Screen name="product/[id]" />

@@ -1,6 +1,6 @@
 import { splitAccents } from '@blanche/shared';
 import type { ReactNode } from 'react';
-import { StyleSheet, Text, type TextProps, type TextStyle } from 'react-native';
+import { Platform, StyleSheet, Text, type DimensionValue, type TextProps, type TextStyle } from 'react-native';
 
 import { useTheme, type Fonts } from '@/theme';
 
@@ -34,6 +34,8 @@ type Props = Omit<TextProps, 'children'> & {
   children?: ReactNode;
 };
 
+const points = (value: DimensionValue | undefined) => (typeof value === 'number' ? value : 0);
+
 /**
  * Text in Blanche's type. Strings may mark one accent word with *asterisks*, set in the serif's italic (bold Amiri in
  * Arabic, which has no italic). Arabic never gets letter-spacing or capitals, which would break joining.
@@ -52,20 +54,28 @@ export function Txt({ variant = 'body', color, align, accentColor, style, childr
     writingDirection: theme.rtl ? 'rtl' : 'ltr',
     fontVariant: ['lining-nums'],
   };
-  const override = theme.arabic ? StyleSheet.flatten(style)?.lineHeight : undefined;
+  const own = StyleSheet.flatten(style);
+  const override = theme.arabic ? own?.lineHeight : undefined;
   const arabicLine: TextStyle | null = override ? { lineHeight: Math.round(override * 1.3) } : null;
+  // Amiri's marks stand higher than its line here (the font asks for 1.76 em), and a phone cuts off what falls outside
+  // the text's own box: there the box starts higher, with nothing moved. A browser shows them anyway.
+  const family = own?.fontFamily ?? base.fontFamily;
+  const lift = theme.arabic && Platform.OS !== 'web' && (family === theme.f.display || family === theme.f.italic) ? Math.ceil((own?.fontSize ?? base.fontSize ?? spec.size) * 0.3) : 0;
+  const room: TextStyle | null = lift
+    ? { paddingTop: points(own?.paddingTop ?? own?.paddingVertical ?? own?.padding) + lift, marginTop: points(own?.marginTop ?? own?.marginVertical ?? own?.margin) - lift }
+    : null;
 
   if (typeof children === 'string' && children.includes('*')) {
     // The serif's italic inside a sans line runs a little small, so there it is set a touch larger.
     const sans = spec.font !== 'display' && spec.font !== 'italic';
-    const size = StyleSheet.flatten(style)?.fontSize ?? base.fontSize ?? spec.size;
+    const size = own?.fontSize ?? base.fontSize ?? spec.size;
     const accent: TextStyle = {
       fontFamily: theme.f.italic,
       color: accentColor,
       ...(sans && !theme.arabic ? { fontSize: Math.round(size * 1.12), letterSpacing: 0, textTransform: 'none' } : null),
     };
     return (
-      <Text style={[base, style, arabicLine]} {...rest}>
+      <Text style={[base, style, arabicLine, room]} {...rest}>
         {splitAccents(children).map((segment, index) =>
           segment.accent ? (
             <Text key={index} style={accent}>
@@ -80,7 +90,7 @@ export function Txt({ variant = 'body', color, align, accentColor, style, childr
   }
 
   return (
-    <Text style={[base, style, arabicLine]} {...rest}>
+    <Text style={[base, style, arabicLine, room]} {...rest}>
       {children}
     </Text>
   );

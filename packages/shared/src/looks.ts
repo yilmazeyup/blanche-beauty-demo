@@ -153,7 +153,7 @@ export const STORIES: Story[] = [
   },
   {
     id: 's-sparkle',
-    label: same('Sparkle ✨'),
+    label: same('Sparkle'),
     frames: [
       {
         photo: 'nails-sparkle',

@@ -1,6 +1,7 @@
 import { usePathname } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 
+import { STORES } from '@/data';
 import { useI18n } from '@/i18n';
 import { useTheme } from '@/theme';
 
@@ -102,13 +103,30 @@ export function DeviceFrame() {
   const f = theme.f;
   // Small capitals with air between the letters, as on the website; Arabic gets neither.
   const caps = theme.arabic ? {} : { letterSpacing: '0.16em', textTransform: 'uppercase' as const };
+  const button = {
+    display: 'inline-flex',
+    alignItems: 'center',
+    boxSizing: 'border-box' as const,
+    minHeight: 48,
+    padding: '0 24px',
+    borderRadius: theme.r,
+    border: `1px solid ${c.ink}`,
+    background: 'transparent',
+    color: c.ink,
+    fontFamily: f.strong,
+    fontSize: 13,
+    ...(theme.arabic ? {} : { letterSpacing: '0.12em', textTransform: 'uppercase' as const }),
+    textDecoration: 'none',
+    cursor: 'pointer',
+    transition: 'background-color 0.15s ease-out, color 0.15s ease-out',
+  };
   return (
     <div style={{ position: 'fixed', inset: 0, display: 'flex', background: c.paper, direction: theme.rtl ? 'rtl' : 'ltr' }}>
       <style>{`
         .bd-wrap { flex: 1; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); align-items: center; gap: clamp(32px, 5vw, 96px); padding: 24px clamp(32px, 6vw, 120px); }
         .bd-text { max-width: 640px; justify-self: end; }
         .bd-phone { justify-self: start; }
-        .bd-full:hover { background: ${c.ink}; color: ${c.onInk}; }
+        .bd-button:hover { background: ${c.ink} !important; color: ${c.onInk} !important; }
         @media (max-width: 1100px) { .bd-wrap { grid-template-columns: 1fr; justify-items: center; text-align: center; } .bd-text { display: none; } }
       `}</style>
       <div className="bd-wrap">
@@ -128,27 +146,16 @@ export function DeviceFrame() {
           </h1>
           <p style={{ margin: '22px 0 0', maxWidth: 520, fontFamily: f.body, fontSize: 19, lineHeight: 1.6, color: c.inkSoft }}>{t('device.text')}</p>
           <p style={{ margin: '26px 0 0', fontFamily: f.strong, fontSize: 15, color: c.ink }}>{t('device.phone')}</p>
-          <button
-            className="bd-full"
-            type="button"
-            onClick={full}
-            style={{
-              marginTop: 24,
-              minHeight: 48,
-              padding: '0 24px',
-              borderRadius: theme.r,
-              border: `1px solid ${c.ink}`,
-              background: 'transparent',
-              color: c.ink,
-              fontFamily: f.strong,
-              fontSize: 13,
-              ...(theme.arabic ? {} : { letterSpacing: '0.12em', textTransform: 'uppercase' as const }),
-              cursor: 'pointer',
-              transition: 'background-color 0.15s ease-out, color 0.15s ease-out',
-            }}
-          >
-            {t('device.full')}
-          </button>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginTop: 24 }}>
+            {STORES.map((store) => (
+              <a key={store.name} className="bd-button" href={store.url} target="_blank" rel="noopener" style={button}>
+                {store.name}
+              </a>
+            ))}
+            <button className="bd-button" type="button" onClick={full} style={button}>
+              {t('device.full')}
+            </button>
+          </div>
         </div>
         <div className="bd-phone" style={{ width: (PHONE.width + BEZEL * 2) * scale, height: (PHONE.height + BEZEL * 2) * scale }}>
           <div

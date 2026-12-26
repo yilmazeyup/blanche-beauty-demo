@@ -1,6 +1,6 @@
 import { Redirect, router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, type ReactNode } from 'react';
-import { Linking, Share, View } from 'react-native';
+import { Share, View } from 'react-native';
 
 import { dayOf, PART_KEY, studioDay, studioTime, type DayPart, type RemoteAppointment } from '@/api';
 import { Button } from '@/components/Button';
@@ -14,6 +14,7 @@ import { Tag } from '@/components/Tag';
 import { Txt } from '@/components/Txt';
 import { isServiceId, placeOf, serviceById, SITE, STUDIO, type Service } from '@/data';
 import { useI18n } from '@/i18n';
+import { openInstagram } from '@/links';
 import { huidlyTreatment, serviceOf } from '@/requests';
 import { firstName } from '@/state/account';
 import { useClub } from '@/state/club';
@@ -276,7 +277,7 @@ function Requested({ appointment: a, service, params }: { appointment: RemoteApp
           items={[
             { icon: 'calendar', label: t('confirm.mine'), onPress: () => router.navigate('/mijn') },
             { icon: 'pin', label: t('contact.route'), onPress: () => router.push('/contact') },
-            { icon: 'instagram', label: 'Instagram', onPress: () => Linking.openURL(`https://www.instagram.com/${STUDIO.instagram}/`).catch(() => {}) },
+            { icon: 'instagram', label: 'Instagram', onPress: () => void openInstagram() },
           ]}
         />
       </FadeIn>
@@ -385,7 +386,7 @@ function Confirmed({ appointment: a, service, params, name }: { appointment: Rem
                   message: t('confirm.shareText', { service: service ? text(service.name) : huidlyText(a.treatmentName, a.treatment), url: SITE.booking }),
                 }).catch(() => {}),
             },
-            { icon: 'instagram', label: 'Instagram', onPress: () => Linking.openURL(`https://www.instagram.com/${STUDIO.instagram}/`).catch(() => {}) },
+            { icon: 'instagram', label: 'Instagram', onPress: () => void openInstagram() },
           ]}
         />
       </FadeIn>

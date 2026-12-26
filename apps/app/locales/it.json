@@ -1,0 +1,6 @@
+{
+  "ios": {
+    "NSCameraUsageDescription": "Blanche usa la fotocamera per mostrarti colore, forma e nail art dal vivo sulle tue unghie. L’immagine resta sul tuo telefono.",
+    "NSPhotoLibraryAddUsageDescription": "Per salvare la foto del tuo look tra le tue foto."
+  }
+}

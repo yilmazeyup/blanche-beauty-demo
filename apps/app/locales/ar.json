@@ -1,0 +1,6 @@
+{
+  "ios": {
+    "NSCameraUsageDescription": "يستخدم Blanche الكاميرا ليعرض اللون والشكل وفن الأظافر مباشرةً على أظافرك. تبقى الصورة على هاتفك.",
+    "NSPhotoLibraryAddUsageDescription": "لكي تتمكّني من حفظ صورة اللوك بين صورك."
+  }
+}
