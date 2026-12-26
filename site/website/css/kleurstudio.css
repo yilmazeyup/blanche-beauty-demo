@@ -244,4 +244,5 @@
 .live-cta-title em { font-style: italic; color: var(--cherry); }
 .live-cta .fine { margin: 0; }
 .live-cta .btn { margin-top: 4px; }
+@media (max-width: 400px) { .live-cta { grid-template-columns: 84px minmax(0, 1fr); gap: 14px; } .live-cta img { width: 84px; } }
 @media (hover: hover) { .live-cta:hover { transform: translateY(-2px); } }

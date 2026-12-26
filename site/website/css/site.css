@@ -641,6 +641,10 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--e
 .prose ul { margin: 0 0 10px; padding-inline-start: 20px; }
 .prose code { font-size: 0.88em; color: var(--espresso); }
 .prose .note { margin-top: 14px; font-size: 15px; }
+/* The terms and the privacy statement inside the member app (?in=app, js/in-app.js): the app shows the title itself. */
+.in-app .page-head { display: none; }
+.in-app .band.prose { padding-block: 8px 40px; }
+.in-app .prose h2:first-child { margin-top: 12px; }
 .two-col { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(28px, 5vw, 96px); align-items: start; }
 .rules { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--espresso); }
 .rules li { padding: 18px 0; border-bottom: 1px solid var(--hair); color: var(--chocolate); }
@@ -743,6 +747,15 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--e
   .partners-line { align-items: flex-start; }
   .app-stores { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .app-stores .btn { min-width: 0; padding: 0 10px; }
+}
+/* The narrowest phones: a long label ("Nagelbehandlungen ansehen") takes a second line instead of making the page wider. */
+@media (max-width: 400px) {
+  .btn { max-width: 100%; padding-block: 6px; line-height: 1.25; white-space: normal; text-align: center; }
+}
+/* One long German word in a title ("zusammenarbeiten", "Geschäftsbedingungen") breaks with a hyphen on a phone. */
+@media (max-width: 600px) {
+  .display, .title { overflow-wrap: break-word; }
+  :root[lang='de'] .display, :root[lang='de'] .title { -webkit-hyphens: auto; hyphens: auto; hyphenate-limit-chars: 12 5 5; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }

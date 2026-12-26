@@ -2,7 +2,7 @@
 // Worker in domain/worker.js showed the demo's GitHub Pages copy there and did all of this on every request):
 //   /                     the website (site/website/) at the root of the domain: myblanche.nl/afspraak/ and so on
 //   /app/  /admin/        the member app and the studio's panel, built as for the demo (scripts/build-site.mjs)
-//   /hulp/  /instagram/   the help film and Blanche's Instagram files, under their own noindex
+//   (the demo's help page and Instagram proposal, /hulp/ and /instagram/, are no part of it: they stay on the demo)
 //   /404.html             the website's "not found" page, its links from the root, for every address that is not here
 //   robots.txt, sitemap.xml (every page and every treatment of data/catalog.json)
 //   _headers, _redirects, _worker.js (domain/pages/; _redirects gets a 301 for each folder without its slash),
@@ -22,7 +22,7 @@ const BUILD = '_cf/build';
 const OUT = '_cf/site';
 const SITE = 'https://myblanche.nl';
 /** Folders that keep their own address; everything else of the site comes from site/website/. */
-const KEEP = ['app', 'admin', 'hulp', 'instagram'];
+const KEEP = ['app', 'admin'];
 /** The website's pages for sitemap.xml, from the root; every treatment's own page is added from the menu. */
 const PAGES = ['', 'behandelingen/', 'afspraak/', 'kleurstudio/', 'kleurstudio/live/', 'werk/', 'cadeaubon/', 'studio/', 'cafe/', 'samenwerken/', 'voorwaarden/', 'privacy/'];
 const TREATMENT_ID = /^[a-z0-9-]{1,60}$/;
@@ -65,8 +65,6 @@ for (const file of files(OUT).filter((f) => f.endsWith('.html'))) {
   if (rel === '404.html') {
     // Pages answers every address that is not here with it (status 404): its links start from the root.
     html = html.replace(/(\s(?:href|src)=")(?![a-z][a-z0-9+.-]*:|\/|#)/gi, '$1/');
-  } else if (top === 'hulp' || top === 'instagram') {
-    html = html.replaceAll('../website/', '../'); // the website's fonts are at the root here
   } else if (!KEEP.includes(top)) {
     html = forSearch(html, `/${rel.replace(/(^|\/)index\.html$/, '$1')}`);
   }

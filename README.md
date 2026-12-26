@@ -137,10 +137,10 @@ Blanche's own domain runs on Cloudflare Pages since 22 December 2026: the projec
 the Cloudflare account that holds the zone myblanche.nl. Until then the Worker in `domain/worker.js` showed the demo's
 GitHub Pages copy there and rewrote it on every request; it stays in the repo for a rollback.
 
-`npm run build:cf` (`scripts/build-cf.mjs`) builds `_cf/site/`: the website at the root of the domain, and `/app/`,
-`/admin/`, `/hulp/` and `/instagram/` in their own folders. The pages get at build time what the Worker did to them: the
-demo's address becomes myblanche.nl, the demo's noindex comes out, and each page names its own address (canonical,
-og:url). It adds robots.txt, sitemap.xml (every page and treatment), the 404 page and, from `domain/pages/`:
+`npm run build:cf` (`scripts/build-cf.mjs`) builds `_cf/site/`: the website at the root of the domain, and `/app/` and
+`/admin/` in their own folders. The demo's help page and Instagram proposal (`/hulp/`, `/instagram/`) are only on the
+demo's own address. The pages get at build time what the Worker did to them: the demo's address becomes myblanche.nl, the
+demo's noindex comes out, and each page names its own address (canonical, og:url). It adds robots.txt, sitemap.xml (every page and treatment), the 404 page and, from `domain/pages/`:
 - `_headers`: pages, code, styles, data and NailNet (`vendor/nails/`) are checked again on every visit (`no-cache`);
   pictures, films, fonts and MediaPipe are kept a day by browsers while Cloudflare's own cache asks Pages again each
   time; the app's and the panel's build files (a hash in their name) a year;

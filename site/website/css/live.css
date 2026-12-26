@@ -113,3 +113,9 @@ body[data-page='live'] .foot { display: none; }
   .live-intro .lede { font-size: 16px; margin-top: 10px; }
   .live-intro .btn { height: 46px; padding: 0 18px; }
 }
+
+/* Inside the member app (?in=app, js/live-app.js): only the hand, as large as the app gives it. */
+.in-app body[data-page='live'] { background: var(--ink); overflow: hidden; }
+.in-app .live-stage { position: fixed; inset: 0; height: auto; min-height: 0; }
+.in-app .live-stage[data-mode='photo'] > .live-photo,
+.in-app .live-stage[data-mode='photo'] > canvas { object-fit: cover; }

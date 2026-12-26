@@ -1,6 +1,8 @@
-// Every page loads this: the frame, then the page's own part (body data-page).
+// Every page loads this: the frame, then the page's own part (body data-page). Inside the member app (?in=app) only that
+// part: the app has its own frame (in-app.js).
 import { reveal } from './core.js';
 import { fx } from './fx.js';
+import { IN_APP, inApp } from './in-app.js';
 import { shell } from './shell.js';
 
 const PAGES = {
@@ -21,7 +23,8 @@ const PAGES = {
   notfound: () => import('./pages/notfound.js'),
 };
 
-shell();
+if (IN_APP) inApp();
+else shell();
 const page = PAGES[document.body.dataset.page];
 if (page) (await page()).start();
 reveal();

@@ -1,8 +1,10 @@
 // Live op je hand: the camera shows the visitor's own hand with the chosen colour, shape and nail art on the nails
 // (js/live-nails.js; MediaPipe runs on the device and nothing is sent). Without a camera the same works on a photo.
 // The choice travels on to the booking (?behandeling, ?kleur, ?vorm, ?art: the nail art level and design it is). It can come in on the URL (?kleur, ?vorm, ?kunst), and
-// ?terug=app leads back to the app's shade studio. Nothing loads before the visitor starts: MediaPipe is about 23 MB.
+// ?terug=app leads back to the app's shade studio (older versions of the app). Nothing loads before the visitor starts:
+// MediaPipe is about 23 MB. Inside the app (?in=app) the page is only the hand, and the app has the buttons (live-app.js).
 import { $, $$, L, S, data, esc, img, link, onUpdate, params, treatmentForShade } from '../core.js';
+import { IN_APP } from '../in-app.js';
 import { arrow } from '../shell.js';
 import { ARTS, SHAPES, liveNails } from '../live-nails.js';
 
@@ -37,7 +39,8 @@ const shapeIcon = (shape) =>
 
 const coarse = () => matchMedia('(pointer: coarse)').matches;
 
-export function start() {
+export async function start() {
+  if (IN_APP) return (await import('../live-app.js')).startInApp();
   const main = $('#main');
   const shades = data.content.polish;
   const pick = {
