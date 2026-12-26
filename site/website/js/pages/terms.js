@@ -6,7 +6,7 @@
 // values (the hours, the delivery fee, the level 3 range) come from the catalogue. While Huidly answers for the Blanche
 // Club (club/program, 20 Dec 2026) the page also has its passes (ordered online, paid online or in the studio; withdrawal
 // as for a service: 14 days from the order, what was used paid in proportion) and the Club's rules, with Huidly's own
-// values. Since 26 Dec 2026, and only while the studio has it on (`offer`, club.js): paying online through Mollie, and
+// values. Since 26 Dec 2026, and only while the studio has it on (`offer`, club.js): paying online through Stripe, and
 // the subscriptions (#abonnementen: how often, collecting, what stays good, stopping, a payment that fails, withdrawal),
 // with the studio's own rules from Huidly. The 14 days to pay after a failed collection and the mail three days before
 // one are Huidly's (api/src/lib/subflow.js, GRACE_DAYS and NOTICE_DAYS): change them there and here together.
@@ -28,7 +28,7 @@ const NL = (b, v) => `
   <ul>
     <li>Een cadeaubon van Blanche is twee jaar geldig vanaf de dag dat je hem koopt, voor elke behandeling in de studio.</li>
     <li>Haal je hem op in de studio, dan betaal je bij het ophalen.${v.fee ? ` Laat je hem bezorgen (${v.fee} verzendkosten), dan krijg je een betaalverzoek per e-mail; zodra je betaald hebt, gaat de bon op de post.` : ''}</li>
-    ${v.offer.online ? '<li>Je kunt ook meteen online betalen, via Mollie, bijvoorbeeld met iDEAL. Dan krijg je de code van je bon direct per e-mail; de bon zelf haal je op of sturen we op.</li>' : ''}
+    ${v.offer.online ? '<li>Je kunt ook meteen online betalen, via Stripe, bijvoorbeeld met iDEAL | Wero of een kaart. Dan krijg je de code van je bon direct per e-mail; de bon zelf haal je op of sturen we op.</li>' : ''}
   </ul>
   <h2 id="herroepen">Online bestellen en herroepen</h2>
   <ul>
@@ -57,7 +57,7 @@ const SUBS_NL = (s) => `
     <li>Met een abonnement krijg je steeds dezelfde behandeling voor een vaste prijs. Welke behandeling het is, hoe vaak je die krijgt (elke maand of om de zoveel maanden: een periode) en wat het kost, staat bij elk abonnement op de <a href="${link('behandelingen/#abonnementen')}">prijzenpagina</a>. Bij een combinatie krijg je elke periode één keer elke behandeling. De prijs is inclusief btw; je blijft de prijs betalen die je bij het afsluiten zag.</li>
     ${
       s.pay === 'online'
-        ? '<li>Je sluit je abonnement online af en betaalt de eerste periode meteen, via Mollie, bijvoorbeeld met iDEAL. Je abonnement loopt vanaf die dag. Bij het afsluiten machtig je ons om daarna aan het begin van elke periode hetzelfde bedrag van dezelfde rekening af te schrijven. Drie dagen van tevoren krijg je daar een e-mail over.</li>'
+        ? '<li>Je sluit je abonnement online af en betaalt de eerste periode meteen, via Stripe, bijvoorbeeld met iDEAL | Wero of een kaart. Je abonnement loopt vanaf die dag. Bij het afsluiten machtig je ons om daarna aan het begin van elke periode hetzelfde bedrag van dezelfde rekening of kaart af te schrijven. Drie dagen van tevoren krijg je daar een e-mail over.</li>'
         : '<li>Je meldt je online aan en betaalt in de studio. Je abonnement loopt vanaf de dag dat je de eerste keer betaalt. Daarna betaal je elke periode vooraf, in de studio.</li>'
     }
     <li>Je kiest je abonnement als je een afspraak boekt. Neem je iets uitgebreiders dan in je abonnement zit, zoals nail art op BIAB nude, dan betaal je in de studio alleen het verschil met het menu${extraPct(s) ? `; op dat verschil krijg je bij nail art level 3 ${extraPct(s)}% korting` : ''}.</li>
@@ -73,7 +73,7 @@ const CLUB_NL = (c, offer) => `
     c.passes?.length
       ? `<h2 id="passen">Passen</h2>
   <ul>
-    <li>Een pass bestel je hier online of in de studio. Online is het een bestelling met betaalverplichting: je betaalt ${offer.online ? 'meteen online, via Mollie, of in de studio' : 'in de studio'}, en je krijgt een bevestiging per e-mail.</li>
+    <li>Een pass bestel je hier online of in de studio. Online is het een bestelling met betaalverplichting: je betaalt ${offer.online ? 'meteen online, via Stripe, of in de studio' : 'in de studio'}, en je krijgt een bevestiging per e-mail.</li>
     <li>Zolang je pass niet betaald is, annuleer je hem zelf in Mijn Blanche.</li>
     <li>Een pass is ${esc(c.passes[0].validMonths ?? 24)} maanden geldig vanaf de dag dat je hem betaalt. Je gebruikt hem door hem te kiezen als je een afspraak boekt.</li>
     <li>Bestel je online, dan mag je de koop binnen 14 dagen na je bestelling herroepen${offer.online ? `; heb je ook online betaald, dan doe je dat zelf in Mijn Blanche met de knop “${S('withdraw')}”` : ''}. Heb je de pass in die tijd al gebruikt, dan betaal je alleen de behandelingen die je al hebt gehad, naar verhouding van de prijs van de pass.</li>
@@ -103,7 +103,7 @@ const EN = (b, v) => `
   <ul>
     <li>A Blanche gift card is valid for two years from the day you buy it, for any treatment in the studio.</li>
     <li>If you pick it up in the studio, you pay when you collect it.${v.fee ? ` If you have it delivered (${v.fee} shipping), you get a payment request by e-mail; once you have paid, the card is posted.` : ''}</li>
-    ${v.offer.online ? '<li>You can also pay online at once, through Mollie, with iDEAL for example. You then get your card’s code by e-mail right away; the card itself you pick up, or we post it.</li>' : ''}
+    ${v.offer.online ? '<li>You can also pay online at once, through Stripe, with iDEAL | Wero or a card, for example. You then get your card’s code by e-mail right away; the card itself you pick up, or we post it.</li>' : ''}
   </ul>
   <h2 id="herroepen">Ordering online and withdrawal</h2>
   <ul>
@@ -127,7 +127,7 @@ const SUBS_EN = (s) => `
     <li>With a subscription you get the same treatment again and again for a fixed price. Which treatment it is, how often you get it (every month, or every so many months: a period) and what it costs is with each subscription on the <a href="${link('behandelingen/#abonnementen')}">price page</a>. With a combination you get each treatment once every period. The price includes VAT; you keep paying the price you saw when you signed up.</li>
     ${
       s.pay === 'online'
-        ? '<li>You take out your subscription online and pay the first period at once, through Mollie, with iDEAL for example. Your subscription runs from that day. By signing up you authorise us to collect the same amount from the same account at the start of every following period. You get an e-mail about it three days before.</li>'
+        ? '<li>You take out your subscription online and pay the first period at once, through Stripe, with iDEAL | Wero or a card, for example. Your subscription runs from that day. By signing up you authorise us to collect the same amount from the same account or card at the start of every following period. You get an e-mail about it three days before.</li>'
         : '<li>You sign up online and pay in the studio. Your subscription runs from the day you pay the first time. After that you pay each period in advance, in the studio.</li>'
     }
     <li>You choose your subscription when you book an appointment. If you take something more than your subscription holds, such as nail art on BIAB nude, you only pay the difference with the menu in the studio${extraPct(s) ? `; with nail art level 3 you get ${extraPct(s)}% off that difference` : ''}.</li>
@@ -143,7 +143,7 @@ const CLUB_EN = (c, offer) => `
     c.passes?.length
       ? `<h2 id="passen">Passes</h2>
   <ul>
-    <li>You order a pass here online or in the studio. Online it is an order with an obligation to pay: you pay ${offer.online ? 'online at once, through Mollie, or in the studio' : 'in the studio'}, and you get a confirmation by e-mail.</li>
+    <li>You order a pass here online or in the studio. Online it is an order with an obligation to pay: you pay ${offer.online ? 'online at once, through Stripe, or in the studio' : 'in the studio'}, and you get a confirmation by e-mail.</li>
     <li>While your pass is not paid, you cancel it yourself in My Blanche.</li>
     <li>A pass is valid for ${esc(c.passes[0].validMonths ?? 24)} months from the day you pay for it. You use it by choosing it when you book an appointment.</li>
     <li>When you order online, you may withdraw within 14 days of your order${offer.online ? `; if you paid online too, you do that yourself in My Blanche with the button “${S('withdraw')}”` : ''}. If you have used the pass in that time, you only pay for the treatments you had, in proportion to the price of the pass.</li>

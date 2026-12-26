@@ -356,7 +356,7 @@ async function load({ to = location.hash.slice(1) } = {}) {
   if (to) document.getElementById(to)?.scrollIntoView();
 }
 
-/** What the buttons of a subscription, a pass or an order do. The ones that pay go to Mollie's page. */
+/** What the buttons of a subscription, a pass or an order do. The ones that pay go to Stripe's page. */
 const DO = {
   'pay-sub': (id) => api.paySub(id),
   'pay-pass': (id) => api.payPass(id),
@@ -468,6 +468,6 @@ export function start() {
   });
   onUpdate(draw);
   account.refresh().then(() => load());
-  // Back from Mollie's page with the browser's own button: as it stands now.
+  // Back from Stripe's page with the browser's own button: as it stands now.
   addEventListener('pageshow', (e) => e.persisted && load({ to: '' }));
 }

@@ -95,21 +95,22 @@ Nothing changes for clients until the studio switches it on. Appointments are al
 | --- | --- |
 | nothing switched on | order passes and gift cards and pay in the studio; ask about a subscription on WhatsApp |
 | subscriptions on, no payment account | sign up for a subscription on the site or in the app, and pay each period in the studio |
-| subscriptions on, Mollie connected | pay the first period online; the next ones are collected by themselves (SEPA direct debit) |
-| Mollie connected | also pay passes and gift cards online |
+| subscriptions on, Stripe linked and switched on | pay the first period online; the next ones are collected by themselves (SEPA direct debit, or her card) |
+| Stripe linked and switched on | also pay passes and gift cards online |
 
-- **The account is the studio's own** at Mollie, so the money goes straight to its bank. An admin pastes the API key in
-  the panel under Betalingen; Huidly keeps it encrypted and never shows it again. With a test key only the signed-in team
-  can pay, marked as a test and kept out of the turnover.
+- **The account is the studio's own** at Stripe, so the money goes straight to its bank. An admin presses one button in
+  the panel under Betalingen, tells Stripe on Stripe's own pages who she is and where the money goes, and comes back to
+  the panel (`?stripe=terug`; `?stripe=opnieuw` when the link was used up, then the panel goes on with a new one). Once
+  Stripe has approved the account she switches online payment on; nothing changes for clients before that.
 - **Conditions and prices** of the subscriptions are in the panel's Club: how often, how long an unused treatment stays
   good, a minimum term, and the switch.
 - **Huidly's own clock starts every collection.** Stopping, withdrawing or deleting the account means nothing is
-  collected after it. Huidly never sends money back by itself: the panel shows what has to go back, with a link to it at
-  Mollie.
+  collected after it. Huidly never sends money back by itself: the panel shows what has to go back, with a link to it in
+  Stripe.
 - **Coming back from paying:** always to `/betaald/` on the website (`site/website/js/pages/paid.js`), which asks Huidly how
   the payment went and, for someone who paid in the app, opens the app again (`myblanche://betaald`). The app's side is
   in `apps/app/src/pay.ts` and `src/app/(studio)/betaald.tsx`.
-- **Trying it on this computer:** Huidly's `api/scripts/mollie-stand-in.mjs` acts as Mollie. Point the website, the app in
+- **Trying it on this computer:** Huidly's `api/scripts/stripe-stand-in.mjs` acts as Stripe. Point the website, the app in
   the browser and the panel at that Huidly with `?api=local:7072`; a development build on a phone or simulator takes
   `EXPO_PUBLIC_LOCAL_HUIDLY=7072 EXPO_PUBLIC_LOCAL_SITE=http://localhost:8188/website npm run web`.
 

@@ -1,7 +1,7 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState } from 'react';
 
 import { HuidlyError, isAdmin, useHuidlyTeam } from '../huidly/client';
-import { checkMollie, connectMollie, disconnectMollie, PAYMENTS, switchOnline, type Connection, type OnlinePayment, type PaymentsAnswer } from '../huidly/payments';
+import { cameBack, checkStripe, disconnectStripe, mayGoAgain, PAYMENTS, stripePages, switchOnline, type Connection, type OnlinePayment, type PaymentsAnswer } from '../huidly/payments';
 import { useResource } from '../huidly/resource';
 import { studioFace } from '../huidly/time';
 import { Accent, useI18n, type MessageKey } from '../i18n';
@@ -9,46 +9,63 @@ import { openMember } from '../openMember';
 import { Icon } from './Icon';
 import { Head, useToast } from './ui';
 
-// Online payment (Huidly, 26 Dec 2026): Blanche's own Mollie account, connected here by an admin with its API key; what
-// was paid online; and what has to go back, which the studio does in Mollie itself. The key goes straight to Huidly and
-// is never shown again.
+// Online payment (Huidly, 26 Dec 2026): Blanche's own Stripe account, which an admin makes and completes on Stripe's own
+// pages (one button here goes there and comes back); what was paid online; and what has to go back, which the studio does
+// in Stripe itself. It is offered to clients once Stripe approved the account and an admin switched it on here.
 
-const MOLLIE = 'https://my.mollie.com/dashboard';
+const DASHBOARD = 'https://dashboard.stripe.com';
+const PRICES = 'https://stripe.com/nl/pricing';
 
 const ERRORS: Record<string, MessageKey> = {
-  'key-invalid': 'pay.err.key',
-  'key-refused': 'pay.err.refused',
-  'mollie-offline': 'pay.err.offline',
+  'stripe-offline': 'pay.err.offline',
+  'account-refused': 'pay.refusedNote',
   'too-many': 'pay.err.many',
   'admin-only': 'set.err.admin',
   offline: 'hy.err.offline',
 };
 const errorOf = (e: unknown): MessageKey => ERRORS[e instanceof HuidlyError ? e.code : ''] ?? 'hy.err.generic';
 
-/**
- * Money still on its way (collections take the bank days) can only be followed with the key there is: asks whether to go
- * on all the same. False when she would rather wait.
- */
-async function unlessPending(job: (sure: boolean) => Promise<unknown>, question: string): Promise<boolean> {
-  try {
-    await job(false);
-  } catch (e) {
-    if (!(e instanceof HuidlyError) || e.code !== 'payments-pending') throw e;
-    if (!window.confirm(question)) return false;
-    await job(true);
-  }
-  return true;
-}
-
-/** Mollie's names for ways to pay, as people know them. */
-const BRANDS: Record<string, string> = { ideal: 'iDEAL', creditcard: 'Visa/Mastercard', bancontact: 'Bancontact', applepay: 'Apple Pay', googlepay: 'Google Pay', paypal: 'PayPal', banktransfer: 'SEPA', directdebit: 'SEPA', klarna: 'Klarna', in3: 'iDEAL in3', eps: 'EPS', trustly: 'Trustly' };
+/** Stripe's names for ways to pay, as people know them. */
+const BRANDS: Record<string, string> = { ideal: 'iDEAL | Wero', card: 'Visa/Mastercard', apple_pay: 'Apple Pay', google_pay: 'Google Pay', sepa_debit: 'SEPA', link: 'Link' };
 const brand = (id: string) => BRANDS[id] ?? id;
+
+/** The way to Stripe's pages and back. */
+type Way = { busy: boolean; error: MessageKey | null; go: () => Promise<void> };
+
+function useStripePages(admin: boolean): Way {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<MessageKey | null>(null);
+  const go = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      // Busy until the browser has left.
+      window.location.assign(await stripePages());
+    } catch (e) {
+      setError(errorOf(e));
+      setBusy(false);
+    }
+  };
+  useEffect(() => {
+    // The back button brings this page as it was left.
+    const onShow = (e: PageTransitionEvent) => e.persisted && setBusy(false);
+    window.addEventListener('pageshow', onShow);
+    const how = admin ? cameBack() : null;
+    // Its address was used up (it works once; another language on Stripe's first page is enough): on with a new one.
+    if (how === 'opnieuw' && mayGoAgain()) void go();
+    else if (how === 'opnieuw') setError('pay.err.link');
+    // How far the account is now. Should that not get through: Stripe tells Huidly too, and this page asks every minute.
+    else if (how) void checkStripe().catch(() => undefined);
+    return () => window.removeEventListener('pageshow', onShow);
+  }, [admin]);
+  return { busy, error, go };
+}
 
 export function PaymentsScreen() {
   const { t } = useI18n();
   const admin = isAdmin(useHuidlyTeam());
   const list = useResource<PaymentsAnswer>(PAYMENTS, 60000);
-  const [newKey, setNewKey] = useState(false);
+  const way = useStripePages(admin);
   const c = list.data?.connection;
   return (
     <section id="payments" className="panel">
@@ -62,92 +79,71 @@ export function PaymentsScreen() {
           </button>
         </p>
       ) : null}
-      {c?.connected ? <Connected c={c} admin={admin} onNewKey={() => setNewKey(true)} /> : null}
-      {c && !c.connected && !admin ? <p className="muted">{t('pay.notYet')}</p> : null}
-      {c && admin && (!c.connected || newKey) ? <Connect again={c.connected} onDone={() => setNewKey(false)} /> : null}
+      {c?.connected ? <Connected c={c} admin={admin} way={way} /> : null}
+      {c && !c.connected ? admin && c.available ? <Connect way={way} /> : <p className="muted">{t(c.available ? 'pay.notYet' : 'pay.soon')}</p> : null}
       {list.data?.owed.length ? <Owed owed={list.data.owed} /> : null}
       {c && (c.connected || list.data?.payments.length) ? <Received payments={list.data?.payments ?? []} /> : null}
     </section>
   );
 }
 
-/** What to do in Mollie, step by step, and the key at the end. `again`: another key instead of the one there is. */
-function Connect({ again, onDone }: { again: boolean; onDone: () => void }) {
+function ToStripe({ way, label }: { way: Way; label: MessageKey }) {
   const { t } = useI18n();
-  const toast = useToast();
-  const [key, setKey] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<MessageKey | null>(null);
-  const submit = async (e: FormEvent) => {
-    e.preventDefault();
-    if (!key.trim()) return;
-    setBusy(true);
-    setError(null);
-    try {
-      if (!(await unlessPending((sure) => connectMollie(key.trim(), sure), t('pay.pendingAsk')))) return;
-      setKey('');
-      toast(t('pay.connected'));
-      onDone();
-    } catch (err) {
-      setError(errorOf(err));
-    } finally {
-      setBusy(false);
-    }
-  };
   return (
-    <div className="club-section pay-connect">
+    <button className="btn btn-primary btn-sm" disabled={way.busy} onClick={() => void way.go()}>
+      <Icon name="link" size={15} /> {t(way.busy ? 'pay.going' : label)}
+    </button>
+  );
+}
+
+const Problem = ({ text }: { text: string }) => (
+  <p className="req-error" role="alert">
+    {text}
+  </p>
+);
+
+/** What happens when she links it, and the button. */
+function Connect({ way }: { way: Way }) {
+  const { t } = useI18n();
+  return (
+    <div className="club-section">
       <div className="club-section-head">
-        <h3>{t(again ? 'pay.newKey' : 'pay.start')}</h3>
-        <a className="btn btn-soft btn-sm" href={MOLLIE} target="_blank" rel="noreferrer">
-          <Icon name="globe" size={15} /> {t('pay.openMollie')}
-        </a>
+        <h3>{t('pay.start')}</h3>
       </div>
-      {again ? (
-        <p className="muted">{t('pay.step3')}</p>
-      ) : (
-        <ol className="pay-steps">
-          <li>{t('pay.step1')}</li>
-          <li>{t('pay.step2')}</li>
-          <li>{t('pay.step3')}</li>
-        </ol>
-      )}
-      <form className="set-body pay-key" onSubmit={(e) => void submit(e)}>
-        <label>
-          <span>{t('pay.key')}</span>
-          <input type="password" name="mollie-api-key" autoComplete="off" spellCheck={false} data-1p-ignore data-lpignore="true" value={key} onChange={(e) => setKey(e.target.value)} placeholder="live_…" dir="ltr" />
-        </label>
-        <p className="muted">{t('pay.keySafe')}</p>
-        <p className="muted">{t('pay.keyTest')}</p>
-        <div className="set-save">
-          <button className="btn btn-primary btn-sm" type="submit" disabled={busy || !key.trim()}>
-            <Icon name="link" size={15} /> {t(busy ? 'req.loading' : 'pay.connect')}
-          </button>
-          {again ? (
-            <button className="btn btn-soft btn-sm" type="button" disabled={busy} onClick={onDone}>
-              {t('req.back')}
-            </button>
-          ) : null}
-          {error ? (
-            <span className="req-error" role="alert">
-              {t(error)}
-            </span>
-          ) : null}
-        </div>
-      </form>
+      <ol className="pay-steps">
+        <li>{t('pay.step1')}</li>
+        <li>{t('pay.step2')}</li>
+        <li>{t('pay.step3')}</li>
+      </ol>
+      <p className="muted">
+        {t('pay.costs')}{' '}
+        <a className="req-link" href={PRICES} target="_blank" rel="noreferrer">
+          {t('pay.prices')}
+        </a>
+      </p>
+      <div className="req-actions">
+        <ToStripe way={way} label="pay.connect" />
+      </div>
+      {way.error ? <Problem text={t(way.error)} /> : null}
     </div>
   );
 }
 
 /** How the connection stands, in one word. */
 function stateOf(c: Connection): { label: MessageKey; chip: string } {
-  if (c.broken) return { label: 'pay.st.broken', chip: 'chip-bad' };
+  if (c.state === 'broken') return { label: 'pay.st.broken', chip: 'chip-bad' };
+  if (c.state === 'refused') return { label: 'pay.st.refused', chip: 'chip-bad' };
+  if (c.state === 'started') return { label: 'pay.st.started', chip: 'chip-new' };
+  if (c.state === 'checking') return { label: 'pay.st.checking', chip: 'chip-off' };
+  if (c.state === 'needs') return { label: 'pay.st.needs', chip: c.repay ? 'chip-new' : 'chip-bad' };
   if (!c.on) return { label: 'pay.st.off', chip: 'chip-off' };
-  if (c.mode === 'test') return { label: 'pay.st.test', chip: 'chip-new' };
-  if (!c.pay) return { label: 'pay.st.check', chip: 'chip-off' };
-  return { label: 'pay.st.on', chip: 'chip-mint' };
+  return c.mode === 'test' ? { label: 'pay.st.test', chip: 'chip-new' } : { label: 'pay.st.on', chip: 'chip-mint' };
 }
 
-function Connected({ c, admin, onNewKey }: { c: Connection; admin: boolean; onNewKey: () => void }) {
+/** What she can do about it at Stripe. */
+const AT_STRIPE: Partial<Record<Connection['state'], MessageKey>> = { started: 'pay.goOn', needs: 'pay.complete', broken: 'pay.again' };
+
+function Connected({ c, admin, way }: { c: Connection; admin: boolean; way: Way }) {
   const { t, dateYear, clock, andList } = useI18n();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
@@ -156,7 +152,8 @@ function Connected({ c, admin, onNewKey }: { c: Connection; admin: boolean; onNe
     setBusy(true);
     setError(null);
     try {
-      if ((await job()) !== false) toast(done);
+      await job();
+      toast(done);
     } catch (e) {
       setError(errorOf(e));
     } finally {
@@ -164,29 +161,48 @@ function Connected({ c, admin, onNewKey }: { c: Connection; admin: boolean; onNe
     }
   };
   const state = stateOf(c);
-  const oneoff = c.methods.oneoff;
-  const direct = c.methods.first.length > 0 && c.methods.recurring.includes('directdebit');
-  const note: MessageKey | null = c.broken ? 'pay.brokenNote' : !c.on ? 'pay.offNote' : c.mode === 'test' ? 'pay.testNote' : c.account.status !== 'verified' ? 'pay.unverified' : null;
+  const notes = ((): string[] => {
+    if (c.state === 'started') return [t('pay.startedNote')];
+    if (c.state === 'checking') return [t('pay.checkingNote')];
+    if (c.state === 'refused') return [t('pay.refusedNote')];
+    if (c.state === 'broken') return [t('pay.brokenNote')];
+    return [
+      ...(c.state === 'needs' ? [c.dueBy ? t('pay.needsBy', { day: dateYear(studioFace(c.dueBy)) }) : t('pay.needsNote'), ...(c.repay ? [] : [t('pay.needsStopped')])] : []),
+      ...(c.repay && !c.on ? [t('pay.offNote')] : []),
+      ...(c.mode === 'test' ? [t('pay.testNote')] : []),
+    ];
+  })();
+  const { oneoff, first, recurring } = c.methods;
+  const collected = first.length ? recurring.map((m) => (m === 'sepa_debit' ? t('pay.debit') : brand(m))) : [];
+  const can: { what: MessageKey; how: string; yes: boolean }[] = [
+    { what: 'pay.oneoff', how: oneoff.length ? andList(oneoff.map(brand)) : t('pay.noOneoff'), yes: oneoff.length > 0 },
+    { what: 'pay.collect', how: collected.length ? andList(collected) : t('pay.collectNo'), yes: collected.length > 0 },
+    { what: 'pay.payouts', how: t(c.payouts ? 'pay.payoutsYes' : 'pay.payoutsNo'), yes: c.payouts },
+  ];
+  const next = admin ? AT_STRIPE[c.state] : undefined;
   return (
     <div className="club-section">
       <div className="club-section-head">
-        <h3>Mollie</h3>
+        <h3>Stripe</h3>
         <span className={`chip ${state.chip}`}>{t(state.label)}</span>
       </div>
-      {note ? <p className={c.broken ? 'req-error' : 'muted'}>{t(note)}</p> : null}
+      {notes.length ? <p className={state.chip === 'chip-bad' ? 'req-error' : 'muted'}>{notes.join(' ')}</p> : null}
+      {next || (admin && c.repay && !c.on) ? (
+        <div className="req-actions">
+          {next ? <ToStripe way={way} label={next} /> : null}
+          {admin && c.repay && !c.on ? (
+            <button className={`btn ${next ? 'btn-soft' : 'btn-primary'} btn-sm`} disabled={busy} onClick={() => void run(() => switchOnline(true), t('pay.switchedOn'))}>
+              <Icon name="check" size={15} /> {t('pay.turnOn')}
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+      {(way.error ?? error) ? <Problem text={t((way.error ?? error) as MessageKey)} /> : null}
       <dl className="club-facts">
         <div>
           <dt>{t('pay.account')}</dt>
           <dd>
             <bdi>{c.account.name || '–'}</bdi>
-            {c.account.website ? ' · ' : ''}
-            {c.account.website ? <bdi>{c.account.website.replace(/^https?:\/\//, '')}</bdi> : null}
-          </dd>
-        </div>
-        <div>
-          <dt>{t('pay.keyEnd')}</dt>
-          <dd dir="ltr">
-            {c.mode}_…{c.keyEnd}
           </dd>
         </div>
         {c.connectedAt ? (
@@ -204,56 +220,49 @@ function Connected({ c, admin, onNewKey }: { c: Connection; admin: boolean; onNe
           </div>
         ) : null}
       </dl>
-      <ul className="pay-can">
-        <li className={oneoff.length ? 'is-yes' : ''}>
-          <Icon name={oneoff.length ? 'check' : 'close'} size={15} />
-          <span>
-            <b>{t('pay.oneoff')}</b> {oneoff.length ? andList(oneoff.map(brand)) : t('pay.noOneoff')}
-          </span>
-        </li>
-        <li className={direct ? 'is-yes' : ''}>
-          <Icon name={direct ? 'check' : 'close'} size={15} />
-          <span>
-            <b>{t('pay.collect')}</b> {t(direct ? 'pay.collectYes' : 'pay.collectNo')}
-          </span>
-        </li>
-      </ul>
+      {c.repay ? (
+        <ul className="pay-can">
+          {can.map((x) => (
+            <li key={x.what} className={x.yes ? 'is-yes' : ''}>
+              <Icon name={x.yes ? 'check' : 'close'} size={15} />
+              <span>
+                <b>{t(x.what)}</b> {x.how}
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
       {admin ? (
         <div className="req-actions">
-          <label className="toggle-line">
-            <input
-              type="checkbox"
-              checked={c.on}
-              disabled={busy}
-              onChange={(e) => {
-                const on = e.target.checked;
-                if (!on && !window.confirm(t('pay.switchOffAsk'))) return;
-                void run(() => switchOnline(on), t(on ? 'pay.switchedOn' : 'pay.switchedOff'));
-              }}
-            />
-            <span>{t('pay.switch')}</span>
-          </label>
-          <button className="btn btn-soft btn-sm" disabled={busy} onClick={() => void run(checkMollie, t('pay.checkedToast'))}>
+          {c.on && c.repay ? (
+            <label className="toggle-line">
+              <input
+                type="checkbox"
+                checked
+                disabled={busy}
+                onChange={() => {
+                  if (window.confirm(t('pay.switchOffAsk'))) void run(() => switchOnline(false), t('pay.switchedOff'));
+                }}
+              />
+              <span>{t('pay.switch')}</span>
+            </label>
+          ) : null}
+          <button className="btn btn-soft btn-sm" disabled={busy} onClick={() => void run(checkStripe, t('pay.checkedToast'))}>
             <Icon name="refresh" size={15} /> {t('pay.recheck')}
           </button>
-          <button className="btn btn-soft btn-sm" disabled={busy} onClick={onNewKey}>
-            {t('pay.newKey')}
-          </button>
+          <a className="btn btn-soft btn-sm" href={DASHBOARD} target="_blank" rel="noreferrer">
+            <Icon name="globe" size={15} /> {t('pay.openStripe')}
+          </a>
           <button
             className="btn btn-soft btn-sm"
             disabled={busy}
             onClick={() => {
-              if (window.confirm(t('pay.disconnectAsk'))) void run(() => unlessPending(disconnectMollie, t('pay.pendingAsk')), t('pay.disconnected'));
+              if (window.confirm(t('pay.disconnectAsk'))) void run(disconnectStripe, t('pay.disconnected'));
             }}
           >
             {t('pay.disconnect')}
           </button>
         </div>
-      ) : null}
-      {error ? (
-        <p className="req-error" role="alert">
-          {t(error)}
-        </p>
       ) : null}
     </div>
   );
@@ -271,7 +280,7 @@ function Who({ p }: { p: OnlinePayment }) {
   );
 }
 
-/** Money that has to go back: done in Mollie, by the studio. */
+/** Money that has to go back: done in Stripe, by the studio. */
 function Owed({ owed }: { owed: OnlinePayment[] }) {
   const { t, eurExact } = useI18n();
   return (
@@ -292,7 +301,7 @@ function Owed({ owed }: { owed: OnlinePayment[] }) {
                 {p.owe < p.amount ? ` · ${t('pay.of', { amount: eurExact(p.amount) })}` : ''}
               </span>
             </div>
-            <a className="btn btn-primary btn-xs" href={p.dashboard ?? MOLLIE} target="_blank" rel="noreferrer">
+            <a className="btn btn-primary btn-xs" href={p.dashboard ?? DASHBOARD} target="_blank" rel="noreferrer">
               {t('pay.open')}
             </a>
           </li>

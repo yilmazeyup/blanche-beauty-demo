@@ -29,7 +29,7 @@ const leave = () => (router.canGoBack() ? router.back() : router.replace('/boeke
 /**
  * Taking one of the studio's subscriptions (Huidly since 26 Dec 2026): what she gets and how often, what she pays today
  * and when next, what happens when she skips one and how she stops; who she is; one box for the terms and the
- * collection; then Mollie's page. While the studio cannot collect yet she signs up here and pays in the studio. The same
+ * collection; then Stripe's page. While the studio cannot collect yet she signs up here and pays in the studio. The same
  * steps and words as on the website's prices page (site/website/js/plans.js).
  */
 export default function SubscriptionScreen() {
@@ -83,7 +83,7 @@ function Take({ plan, onDone }: { plan: SubPlan; onDone: (sub: ClubSub) => void 
     try {
       const r = await api.takeSub(plan.id, how.pay);
       patchClubCard(me.id, (c) => ({ ...c, subs: [r.sub, ...(c.subs ?? []).filter((s) => s.id !== r.sub.id)] }));
-      // To Mollie's page: the button stays as it is until this screen is gone.
+      // To Stripe's page: the button stays as it is until this screen is gone.
       if (goToCheckout(r, true)) return;
       void club.reload();
       onDone(r.sub);

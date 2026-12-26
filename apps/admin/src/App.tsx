@@ -22,7 +22,7 @@ import { happenedBy, type WeekBars } from './data/live';
 import { EMBEDDED, isAdmin, LOCAL, refreshTeam, seesMoney, useHuidlyTeam, type Team } from './huidly/client';
 import { hoursOn, useHuidly } from './huidly/data';
 import { revenuePath, type Revenue } from './huidly/money';
-import { PAYMENTS, type PaymentsAnswer } from './huidly/payments';
+import { fromStripe, PAYMENTS, type PaymentsAnswer } from './huidly/payments';
 import { bookedOnlineOn, giftsOn, paidWeek, plannedOn, realAppts, realDay, realWeek, revenueOn } from './huidly/real';
 import { useResource } from './huidly/resource';
 import { Accent, I18nProvider, useI18n } from './i18n';
@@ -54,7 +54,8 @@ type View = 'today' | 'clients' | 'club' | 'payments' | 'settings';
 const HASH: Record<Exclude<View, 'today'>, string> = { clients: '#klanten', club: '#club', payments: '#betalingen', settings: '#instellingen' };
 /** A part of a screen with an address of its own: Huidly's mails to the studio link to it (it scrolls into view by itself). */
 const PARTS: Record<string, View> = { '#abonnementen': 'club' };
-const viewOfHash = (): View => (Object.entries(HASH).find(([, h]) => h === window.location.hash)?.[0] as View | undefined) ?? PARTS[window.location.hash] ?? 'today';
+/** Back from Stripe's pages the payments show, whatever was open before. */
+const viewOfHash = (): View => (fromStripe() ? 'payments' : ((Object.entries(HASH).find(([, h]) => h === window.location.hash)?.[0] as View | undefined) ?? PARTS[window.location.hash] ?? 'today'));
 
 /** Same weekday in the four weeks before, compared only once three of those four days had something. */
 function usualOf(values: number[]) {

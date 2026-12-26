@@ -56,7 +56,7 @@ export function Choice({ on, icon, title, note, onPress }: { on: boolean; icon: 
   );
 }
 
-/** Paying online now (Mollie) or in the studio; `studio`: the words for the second one, `trial`: only the team sees it. */
+/** Paying online now (Stripe) or in the studio; `studio`: the words for the second one, `trial`: only the team sees it. */
 export function PayChoice({ value, onChange, studio, trial }: { value: PayHow; onChange: (value: PayHow) => void; studio: string; trial?: boolean }) {
   const theme = useTheme();
   const { t } = useI18n();

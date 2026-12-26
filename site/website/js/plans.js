@@ -2,7 +2,7 @@
 // for subscribers, alone or as a combination. Two ways, as Huidly says (club.js offerNow, 26 Dec 2026):
 // - the studio has switched them on: its own plans from Huidly (price, every month or two, what they hold), taken right
 //   here: what she pays and when, how she stops, signing in, one box for the terms and the collection, and then to
-//   Mollie's page; while the studio cannot collect yet, she signs up here and pays in the studio;
+//   Stripe's page; while the studio cannot collect yet, she signs up here and pays in the studio;
 // - not (yet): PLANS below, per visit, with a link that asks the studio about it on WhatsApp. The same plans as the app's
 //   (packages/shared/src/club.ts, PLANS): keep both alike.
 // The crossed-out price is what the same treatments cost on the menu now (Huidly's catalogue), so it is always a real
@@ -483,7 +483,7 @@ export async function mountPlans(main) {
     await ask();
     redraw();
   });
-  // Back from Mollie's page with the browser's own button: the buttons work again.
+  // Back from Stripe's page with the browser's own button: the buttons work again.
   addEventListener('pageshow', (e) => {
     if (!e.persisted) return;
     sub.busy = false;

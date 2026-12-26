@@ -1,4 +1,5 @@
-// Betaald: where Mollie sends a client back to after paying (?b=<payment>; &app=1 when she came from the member app). It
+// Betaald: where Stripe sends a client back to after paying (?b=<payment>; &app=1 when she came from the member app;
+// &terug=1 when she went back without paying). It
 // asks Huidly how the payment went (no sign-in: her bank's app brings her back in the phone's own browser, which need not
 // be the one she left from), goes on asking while it is not decided, and says what she has now and where to go on.
 // From the app she goes straight back to it: the phone's app by its own address (myblanche://), the app in this browser
@@ -10,13 +11,17 @@ import { $, S, appLink, esc, link, money, onUpdate, params } from '../core.js';
 
 const id = params.get('b') ?? '';
 const fromApp = params.get('app') === '1';
+/** She left Stripe's page herself: nothing to wait for before saying that nothing was paid. */
+const wentBack = params.get('terug') === '1';
 /** Where each kind of payment is in Mijn Blanche. */
 const PLACE = { sub: 'abonnement', period: 'abonnement', pass: 'passen', order: 'bestellingen' };
 /** 'looking', 'unknown', or what Huidly said last ({ kind, status, amount, test }). */
 const now = { state: 'looking', payment: null, book: 'afspraak/' };
 
-const nativeApp = `myblanche://betaald?b=${encodeURIComponent(id)}`;
-/** The app in this browser leaves a note in the tab before it goes to Mollie (apps/app/src/pay.ts). */
+/** The app's own screen for it. */
+const appScreen = `betaald?b=${encodeURIComponent(id)}${wentBack ? '&terug=1' : ''}`;
+const nativeApp = `myblanche://${appScreen}`;
+/** The app in this browser leaves a note in the tab before it goes to Stripe (apps/app/src/pay.ts). */
 const webApp = () => {
   try {
     return sessionStorage.getItem('blanche-pay-app') === '1';
@@ -86,7 +91,7 @@ async function look() {
         return draw();
       }
       // She came back without paying, or her bank takes its time.
-      if (now.state === 'looking' && passed > (open ? 7000 : 4000)) {
+      if (now.state === 'looking' && passed >= (!open ? 4000 : wentBack ? 0 : 7000)) {
         now.state = 'open';
         draw();
       }
@@ -112,7 +117,7 @@ export function start() {
     } catch {
       /* private mode */
     }
-    location.replace(appLink(`betaald?b=${encodeURIComponent(id)}`));
+    location.replace(appLink(appScreen));
     return;
   }
   onUpdate(draw);

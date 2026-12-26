@@ -20,10 +20,11 @@ type Look = { state: 'looking' | 'open' | 'unknown' | 'decided'; payment: Paymen
 
 /**
  * How a payment stands, asked of Huidly until it is decided: often at first, then now and then for five minutes, and from
- * the start again when the app comes back to the front (from her bank) or Mollie's page is closed. One that stays open
- * for a while says that nothing was paid; it goes on asking, for a bank that takes its time.
+ * the start again when the app comes back to the front (from her bank) or Stripe's page is closed. One that stays open
+ * for a while says that nothing was paid (at once when she left Stripe's page herself, `wentBack`); it goes on asking,
+ * for a bank that takes its time.
  */
-function usePayment(id: string): Look & { again: () => void } {
+function usePayment(id: string, wentBack: boolean): Look & { again: () => void } {
   const [look, setLook] = useState<Look>({ state: id ? 'looking' : 'unknown', payment: null });
   const [round, setRound] = useState(0);
   const decided = useRef(false);
@@ -36,7 +37,7 @@ function usePayment(id: string): Look & { again: () => void } {
     let gap = 1000;
     setLook((l) => ({ ...l, state: 'looking' }));
     const ask = async () => {
-      // While Mollie's page is over the app she is still paying: the time to wait starts when it is closed.
+      // While Stripe's page is over the app she is still paying: the time to wait starts when it is closed.
       if (checkoutOpen()) began = Date.now();
       const passed = Date.now() - began;
       try {
@@ -49,7 +50,8 @@ function usePayment(id: string): Look & { again: () => void } {
           closeCheckout();
           return;
         }
-        setLook((l) => ({ state: l.state === 'looking' && passed > (open ? 7000 : 4000) ? 'open' : l.state, payment }));
+        const wait = !open ? 4000 : wentBack ? 0 : 7000;
+        setLook((l) => ({ state: l.state === 'looking' && passed >= wait ? 'open' : l.state, payment }));
       } catch (e) {
         if (!live) return;
         const gone = asApiError(e).status === 404;
@@ -65,7 +67,7 @@ function usePayment(id: string): Look & { again: () => void } {
       live = false;
       clearTimeout(timer);
     };
-  }, [id, round]);
+  }, [id, round, wentBack]);
 
   const again = useCallback(() => setRound((r) => r + 1), []);
   useEffect(() => {
@@ -79,25 +81,32 @@ function usePayment(id: string): Look & { again: () => void } {
 }
 
 /**
- * Betaald: how a payment went (Huidly since 26 Dec 2026). The app opens this screen with Mollie's page over it (`open`),
+ * Betaald: how a payment went (Huidly since 26 Dec 2026). The app opens this screen with Stripe's page over it (`open`),
  * and it is where the website's /betaald/ brings her back to from her bank (myblanche://betaald?b=<payment>, pay.ts). It
- * says what she has now and where to go on; what was not paid she can try again.
+ * says what she has now and where to go on; what was not paid she can try again. `terug`: she went back from Stripe's
+ * page without paying.
  */
 export default function PaidScreen() {
   const theme = useTheme();
   const { t, euro } = useI18n();
-  const params = useLocalSearchParams<{ b?: string; open?: string }>();
+  const params = useLocalSearchParams<{ b?: string; open?: string; terug?: string }>();
   const id = typeof params.b === 'string' ? params.b : '';
   const { me } = useAccount();
   const club = useClub();
-  const { state, payment, again } = usePayment(id);
+  const wentBack = params.terug === '1';
+  const { state, payment, again } = usePayment(id, wentBack);
   const owner = me?.id ?? null;
   const paid = payment?.status === 'paid';
 
-  // Mollie's page over this screen; closing it (or, on Android, coming back to the app) asks how it went.
+  // Stripe's page over this screen; closing it (or, on Android, coming back to the app) asks how it went.
   const pay = useCallback(() => {
+    if (wentBack) router.setParams({ terug: undefined });
     void openCheckout(id).then(again);
-  }, [id, again]);
+  }, [id, again, wentBack]);
+  // Back from Stripe's page by the website's /betaald/, which is still open in the sheet over this screen.
+  useEffect(() => {
+    if (wentBack) closeCheckout();
+  }, [wentBack]);
   const opened = useRef(false);
   useEffect(() => {
     if (opened.current || params.open !== '1' || !hasCheckout(id)) return;

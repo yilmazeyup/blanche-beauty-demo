@@ -4,7 +4,7 @@
 // number or name; deals are the studio's own; a subscription (26 Dec 2026) gives a treatment every month or two for a
 // fixed price. The site shows a part only while Huidly has it: without an answer from club/program (Huidly not yet
 // updated, or the Club switched off) none of it is drawn, so nothing is promised that does not happen; paying online and
-// subscriptions only while the studio's Mollie account works and it switched them on (`offer`).
+// subscriptions only while the studio's Stripe account works and it switched them on (`offer`).
 import { account } from './account.js';
 import { api } from './api.js';
 import { L, LOCALE, S, byId, money, state } from './core.js';
@@ -46,7 +46,7 @@ export function inMonths(n) {
   return new Date(Date.UTC(y, m - 1 + n, Math.min(d, last))).toISOString().slice(0, 10);
 }
 
-/** To Mollie's payment page, in the same tab; she comes back to /betaald/. */
+/** To Stripe's payment page, in the same tab; she comes back to /betaald/. */
 export const toCheckout = (url) => location.assign(url);
 
 /** Paying online or in the studio, as two choices; `studio`: the words for the second one. */

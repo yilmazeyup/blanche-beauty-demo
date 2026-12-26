@@ -1,5 +1,5 @@
 // Cadeaubon: pick an amount (one of the studio's or one of your own), for whom and a message; pick it up in the studio
-// (pay there) or have it sent (the studio sends a payment request first). While the studio's Mollie account works (club.js
+// (pay there) or have it sent (the studio sends a payment request first). While the studio's Stripe account works (club.js
 // offerNow, 26 Dec 2026) she can pay online at once instead: the code is then hers by e-mail right away. The order goes to
 // Huidly, where the studio's own admin sees it. The button says what it is, "Bestellen met betaalverplichting" or "Nu
 // betalen · € 50" (art. 6:230v lid 3 BW), with the validity and the right of withdrawal under it (the terms page,
@@ -223,7 +223,7 @@ export function start() {
     loadOffer();
   });
   loadOffer();
-  // Back from Mollie's page with the browser's own button: the button works again.
+  // Back from Stripe's page with the browser's own button: the button works again.
   addEventListener('pageshow', (e) => e.persisted && $('#g-summary') && drawSummary());
   api
     .giftCards()

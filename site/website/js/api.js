@@ -104,7 +104,7 @@ async function upload(path, blob) {
 }
 
 /**
- * How an order is paid: online (Mollie's page, at the studio's own account) or in the studio. On this computer Huidly
+ * How an order is paid: online (Stripe's page, at the studio's own account) or in the studio. On this computer Huidly
  * sends her back to this site's own /betaald/ page; on myblanche.nl it knows the address itself.
  */
 const paying = (pay) => ({ pay, channel: 'site', ...(onThisComputer() ? { back: new URL('../betaald/', import.meta.url).href } : {}) });
@@ -160,6 +160,6 @@ export const api = {
   stopSub: (id) => call('POST', `club/subs/${encodeURIComponent(id)}/stop`, {}),
   resumeSub: (id) => call('POST', `club/subs/${encodeURIComponent(id)}/resume`, {}),
   withdrawSub: (id) => call('POST', `club/subs/${encodeURIComponent(id)}/withdraw`, {}),
-  /** How a payment went, for the page she comes back to from Mollie (no sign-in). */
+  /** How a payment went, for the page she comes back to from Stripe (no sign-in). */
   payment: (id) => call('GET', `betaling/${encodeURIComponent(id)}`),
 };

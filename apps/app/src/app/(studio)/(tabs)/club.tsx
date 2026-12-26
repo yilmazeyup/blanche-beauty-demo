@@ -39,7 +39,7 @@ export default function ClubScreen() {
   const { wide } = useLayout();
   const club = useClub();
   const { me } = useAccount();
-  // Straight to this screen, as when she comes back from Mollie's page with the browser's own button: wait for the rules.
+  // Straight to this screen, as when she comes back from Stripe's page with the browser's own button: wait for the rules.
   if (!club.known) {
     return (
       <Screen tabs>

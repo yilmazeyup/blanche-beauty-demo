@@ -4,7 +4,7 @@
 // cookies and uses no analytics. What it keeps in the browser is listed by name. The paragraph on photos with a booking
 // (8 Dec 2026) is in the visitor's own language (js/i18n.js photosPrivacyText). Keep this text true when the site starts
 // keeping something new (an SMS reminder, say): it is the studio's promise to its clients. The Blanche Club's part is
-// there while Huidly answers for the Club (club/program, 20 Dec 2026); subscriptions and paying online through Mollie
+// there while Huidly answers for the Club (club/program, 20 Dec 2026); subscriptions and paying online through Stripe
 // while the studio has them on (`offer`, 26 Dec 2026).
 import { offerNow, program } from '../club.js';
 import { $, S, data, esc, link, onUpdate, state } from '../core.js';
@@ -22,14 +22,14 @@ const NL = (b, club, offer) => `
     <li><b>Je bestellingen:</b> de cadeaubonnen met hun bedrag en aantal, de naam en het berichtje voor op de bon, ophalen of bezorgen met het afleveradres, of je al betaald hebt, en daarna de code van elke bon en wat erop staat.</li>
     ${club ? '<li><b>Je Blanche Club:</b> je kaartnummer en je vriendencode, je punten (uit afspraken die je in de studio betaalt) en wat je ermee inwisselt, wie er met jouw code kwam, je passen, je stempels van Blanche Café en de looks die je in de app bewaart.</li>' : ''}
     ${offer.subs ? '<li><b>Je abonnement:</b> welk abonnement je hebt en sinds wanneer, de behandelingen die je ermee neemt, wat je per periode betaalt en of dat gelukt is, en wanneer je opzegt.</li>' : ''}
-    ${offer.online ? '<li><b>Je online betalingen:</b> wat je betaalt, wanneer, waarmee (bijvoorbeeld iDEAL) en of het gelukt is. Je bank- of kaartgegevens vul je alleen bij Mollie in; Huidly bewaart ze niet.</li>' : ''}
+    ${offer.online ? '<li><b>Je online betalingen:</b> wat je betaalt, wanneer, waarmee (bijvoorbeeld iDEAL | Wero) en of het gelukt is. Je bank- of kaartgegevens vul je alleen bij je bank of bij Stripe in; Huidly bewaart ze niet.</li>' : ''}
   </ul>
   <p>Meer vragen we niet.</p>
   <h2>Waarom</h2>
   <p>Om je afspraak vast te zetten en uit te voeren, je te laten weten als er op de wachtlijst een plek vrijkomt, je bestelling klaar te zetten of te versturen, en je daarover te mailen: de bevestiging, een wijziging en je inlogcode. Dat is nodig om de afspraak of de koop met je uit te voeren. We sturen geen nieuwsbrief zonder dat je daar zelf om vraagt.</p>
   <h2>Waar</h2>
   <p>Je gegevens staan in Huidly (huidly.com), het programma waarin de studio werkt; Huidly verwerkt ze in opdracht van Blanche. Alles staat bij Amazon Web Services in het datacenter in Frankfurt, in Duitsland, binnen de EU, en ook je verzoeken worden daar verwerkt. E-mails gaan via Amazon SES, ook in Frankfurt. Inloggen gaat met een code per e-mail; we bewaren geen wachtwoorden. De website zelf staat bij Cloudflare, en ook de verbindingen met Huidly lopen via Cloudflare: zoals bij elke website ziet het je IP-adres om de pagina’s te kunnen leveren.</p>
-  ${offer.online ? '<p>Online betalen gaat via Mollie, de betaaldienst waar Blanche een account heeft. Mollie krijgt van ons het bedrag, een omschrijving met je bestelnummer en, bij een abonnement, je naam en je e-mailadres. Je bank- of kaartgegevens geef je zelf aan Mollie; bij een abonnement bewaart Mollie ook je machtiging, zodat het vaste bedrag afgeschreven kan worden. De studio ziet in haar Mollie-account van welke rekening een betaling komt. Hoe Mollie met je gegevens omgaat, lees je in <a href="https://www.mollie.com/nl/legal/privacy" rel="noopener">de privacyverklaring van Mollie</a>.</p>' : ''}
+  ${offer.online ? '<p>Online betalen gaat via Stripe, de betaaldienst waar Blanche een account heeft. Stripe krijgt van ons het bedrag, een omschrijving met je bestelnummer, je e-mailadres en, bij een abonnement, je naam. Je bank- of kaartgegevens geef je zelf aan je bank of aan Stripe; bij een abonnement bewaart Stripe ook je machtiging, zodat het vaste bedrag afgeschreven kan worden. De studio ziet in haar Stripe-account hoe je betaald hebt en op welke naam, maar niet je volledige rekening- of kaartnummer. Hoe Stripe met je gegevens omgaat, lees je in <a href="https://stripe.com/nl/privacy" rel="noopener">de privacyverklaring van Stripe</a>.</p>' : ''}
   <h2>Hoe lang</h2>
   <p>Zolang je account bestaat. In Mijn Blanche kun je je account zelf verwijderen; afspraken en bestellingen die al vaststaan, bewaart de studio zolang de wet dat vraagt (voor de boekhouding zeven jaar). Foto’s bij een afspraak worden 30 dagen na de afspraak verwijderd.</p>
   <h2>Foto’s bij je afspraak</h2>
@@ -56,14 +56,14 @@ const EN = (b, club, offer) => `
     <li><b>Your orders:</b> the gift cards with their amount and number, the name and message for the card, pick-up or delivery with the address, whether you have paid, and then each card’s code and what is left on it.</li>
     ${club ? '<li><b>Your Blanche Club:</b> your card number and friend code, your points (from appointments you pay in the studio) and what you exchange them for, who came with your code, your passes, your Blanche Café stamps and the looks you save in the app.</li>' : ''}
     ${offer.subs ? '<li><b>Your subscription:</b> which one you have and since when, the treatments you take with it, what you pay each period and whether that went through, and when you stop it.</li>' : ''}
-    ${offer.online ? '<li><b>Your online payments:</b> what you pay, when, how (iDEAL, for example) and whether it went through. You only fill in your bank or card details with Mollie; Huidly does not keep them.</li>' : ''}
+    ${offer.online ? '<li><b>Your online payments:</b> what you pay, when, how (iDEAL | Wero, for example) and whether it went through. You only fill in your bank or card details with your bank or with Stripe; Huidly does not keep them.</li>' : ''}
   </ul>
   <p>Nothing more.</p>
   <h2>Why</h2>
   <p>To book and carry out your appointment, to let you know when a place on the waiting list comes free, to prepare or send your order, and to e-mail you about it: the confirmation, a change and your sign-in code. That is what carrying out the appointment or purchase takes. No newsletter unless you ask for one.</p>
   <h2>Where</h2>
   <p>Your details are kept in Huidly (huidly.com), the program the studio works in; Huidly processes them on Blanche’s behalf. Everything is stored with Amazon Web Services in the Frankfurt data centre, in Germany, inside the EU, and your requests are processed there too. E-mails go through Amazon SES, also in Frankfurt. You sign in with a code by e-mail; no passwords are kept. The website itself is hosted by Cloudflare, and connections to Huidly run through Cloudflare too: as with any website, it sees your IP address to deliver the pages.</p>
-  ${offer.online ? '<p>Paying online goes through Mollie, the payment service where Blanche has an account. From us Mollie gets the amount, a description with your order number and, for a subscription, your name and e-mail address. You give your bank or card details to Mollie yourself; for a subscription Mollie also keeps your authorisation, so the fixed amount can be collected. In its Mollie account the studio sees which account a payment comes from. How Mollie handles your details is in <a href="https://www.mollie.com/legal/privacy" rel="noopener">Mollie’s privacy statement</a>.</p>' : ''}
+  ${offer.online ? '<p>Paying online goes through Stripe, the payment service where Blanche has an account. From us Stripe gets the amount, a description with your order number, your e-mail address and, for a subscription, your name. You give your bank or card details to your bank or to Stripe yourself; for a subscription Stripe also keeps your authorisation, so the fixed amount can be collected. In its Stripe account the studio sees how you paid and in which name, but not your full account or card number. How Stripe handles your details is in <a href="https://stripe.com/privacy" rel="noopener">Stripe’s privacy statement</a>.</p>' : ''}
   <h2>How long</h2>
   <p>As long as your account exists. You can delete it yourself in My Blanche; appointments and orders already confirmed are kept as long as the law requires (seven years for the books). Photos with an appointment are deleted 30 days after it.</p>
   <h2>${S('photosPrivacyTitle')}</h2>

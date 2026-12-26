@@ -81,7 +81,7 @@ function GiftOrder({ o }: { o: LiveOrder }) {
       ? (hy.catalog?.locations.find((l) => l.id === o.delivery.location)?.city ?? o.delivery.location ?? '')
       : (o.delivery.address?.city ?? '');
   const paid = o.payment?.status === 'paid';
-  // Paid online: it is Mollie that says whether it is paid, not the desk.
+  // Paid online: it is Stripe that says whether it is paid, not the desk.
   const online = o.payment?.method === 'online';
 
   const change = async (body: OrderChange, done: string) => {

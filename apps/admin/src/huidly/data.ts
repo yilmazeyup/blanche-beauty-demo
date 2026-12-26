@@ -122,8 +122,8 @@ export type LiveOrder = {
   shipping?: number;
   total?: number;
   /**
-   * `online`: paid on the studio's own Mollie account (one still open is not listed); `refunded`: that money went back;
-   * `test`: the team tried it with Mollie's test money (no codes, and not in the turnover).
+   * `online`: paid on the studio's own Stripe account (one still open is not listed); `refunded`: that money went back;
+   * `test`: the team tried it with the pretend money of Stripe's sandbox (no codes, and not in the turnover).
    */
   payment?: { method: 'in-clinic' | 'payment-request' | 'online' | null; status: 'open' | 'paid' | 'refunded'; test?: boolean };
   /** The gift card codes Huidly issued once the order was paid or collected (an admin or the front desk only). */

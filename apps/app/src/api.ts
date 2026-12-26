@@ -348,7 +348,7 @@ export type ClubProgram = {
 
 // ─── Paying online and subscriptions (Huidly since 26 Dec 2026) ──────────────────────────────────────────────────────
 
-/** How she pays: online through Mollie, on the studio's own account, or in the studio. */
+/** How she pays: online through Stripe, on the studio's own account, or in the studio. */
 export type PayHow = 'online' | 'studio';
 /** A subscription on offer: these treatments every `every` months for `price`; `was`: the menu's price for them. */
 export type SubPlan = {
@@ -365,7 +365,7 @@ export type SubPlan = {
   covers: string[];
 };
 /**
- * What can be bought online and how. `online`: passes, gift cards and periods are paid through Mollie; `repay`: a
+ * What can be bought online and how. `online`: passes, gift cards and periods are paid through Stripe; `repay`: a
  * collection that failed can be paid online, also while nothing new can; `subs`: null while the studio has
  * subscriptions off, else how they are paid, how many periods an unused treatment stays good (`carry`) and the plans.
  * `trial`: only the team sees it, to try it with a test key.
@@ -404,7 +404,7 @@ export type ClubSub = {
   periods: { n: number; from: string; until: string; amount: number; status: PeriodStatus; method: string | null; paidAt: string | null }[];
   test: boolean;
 };
-/** Where to go and pay: Mollie's page, and Huidly's id for the payment to ask how it went; without a page nothing is to be paid now. */
+/** Where to go and pay: Stripe's page, and Huidly's id for the payment to ask how it went; without a page nothing is to be paid now. */
 export type PayPage = { checkoutUrl?: string | null; payment?: string };
 /** How a payment went, for the screen she comes back to (GET betaling/{id}, no sign-in). */
 export type Payment = { kind: 'sub' | 'period' | 'pass' | 'order'; status: 'open' | 'pending' | 'paid' | 'failed' | 'canceled' | 'expired' | 'refunded'; amount: number; test: boolean };
@@ -459,7 +459,7 @@ export type OrderRequest = {
 };
 
 /**
- * How an order from the app is paid. After Mollie's page she comes back to the website's /betaald/ (Huidly knows its
+ * How an order from the app is paid. After Stripe's page she comes back to the website's /betaald/ (Huidly knows its
  * address), which brings her to the app's own screen for it (app/(studio)/betaald.tsx). Only with a Huidly on this
  * computer the app names the page itself, which Huidly takes on a development machine alone: its own screen in a
  * browser, or the website EXPO_PUBLIC_LOCAL_SITE ("http://localhost:8188/website") for a development build on a phone.
@@ -596,7 +596,7 @@ export const api = {
   leaveWaitlist: (id: string) => call<{ entry: WaitEntry }>('POST', `waitlist/${encodeURIComponent(id)}/leave`, {}),
   // Orders: gift cards, picked up and paid at the studio, or posted after a payment request.
   orders: () => call<{ orders: RemoteOrder[] }>('GET', 'orders'),
-  // Paid online (`pay`): the answer has Mollie's page to go to; Huidly mails her once it is paid.
+  // Paid online (`pay`): the answer has Stripe's page to go to; Huidly mails her once it is paid.
   placeOrder: (o: OrderRequest, pay: PayHow = 'studio') => call<{ order: RemoteOrder } & PayPage>('POST', 'orders', { ...o, ...paying(pay) }),
   payOrder: (id: string) => call<PayPage>('POST', `orders/${encodeURIComponent(id)}/pay`, paying('online')),
   withdrawOrder: (id: string) => call<{ order: RemoteOrder }>('POST', `orders/${encodeURIComponent(id)}/withdraw`, {}),

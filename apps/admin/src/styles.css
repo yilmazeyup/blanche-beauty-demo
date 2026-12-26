@@ -4670,7 +4670,7 @@ em.accent {
   margin-top: 2px;
 }
 
-/* Online payment: the steps in Mollie, the key, and what works. */
+/* Online payment: the steps to link Stripe, and what works. */
 .pay-steps {
   display: grid;
   gap: 10px;
@@ -4681,14 +4681,6 @@ em.accent {
 
 .pay-steps li::marker {
   font-weight: 600;
-}
-
-.pay-key {
-  max-width: 560px;
-}
-
-.pay-key .muted {
-  margin: 0;
 }
 
 .pay-can {

@@ -4,18 +4,18 @@ import { Platform } from 'react-native';
 
 import type { PayPage } from './api';
 
-// Paying online (Huidly, 26 Dec 2026): Mollie's payment page, and the app's own screen that says how it went
-// (app/(studio)/betaald.tsx). On the phone that screen opens first and Mollie's page comes over it in a sheet of the
+// Paying online (Huidly, 26 Dec 2026): Stripe's payment page, and the app's own screen that says how it went
+// (app/(studio)/betaald.tsx). On the phone that screen opens first and Stripe's page comes over it in a sheet of the
 // phone's own browser (Safari or Chrome; iDEAL may not run in a web view of the app), so closing it is back in the app.
 // Her bank's app hands her to the phone's browser when she has paid there: the website's /betaald/ then opens the app
-// again (myblanche://betaald). The app in a browser goes to Mollie in the same tab and leaves a note there, so that same
+// again (myblanche://betaald). The app in a browser goes to Stripe in the same tab and leaves a note there, so that same
 // page brings her back to the app and not to the website.
 
 const web = Platform.OS === 'web';
 
 /** The pages of this visit, by the payment's id. Only these are opened: never an address that came in with a link. */
 const pages = new Map<string, string>();
-/** Mollie's page is over the app now (iPhone: the app goes on underneath and closes it itself once it is decided). */
+/** Stripe's page is over the app now (iPhone: the app goes on underneath and closes it itself once it is decided). */
 let sheet = false;
 
 /**
@@ -30,7 +30,7 @@ export function goToCheckout(page: PayPage | null | undefined, replace = false):
     } catch {
       // Private mode: the website's own page then says how it went.
     }
-    // On a big screen the app runs in a phone on the page (DeviceFrame): the page itself has to go to Mollie. When she
+    // On a big screen the app runs in a phone on the page (DeviceFrame): the page itself has to go to Stripe. When she
     // comes back with the browser's back button, the page may be the one she left: it starts again.
     window.addEventListener('pageshow', (e) => e.persisted && window.location.reload(), { once: true });
     (window.top ?? window).location.assign(page.checkoutUrl);
@@ -66,10 +66,10 @@ export async function openCheckout(id: string): Promise<void> {
   }
 }
 
-/** Whether Mollie's page is open over the app. */
+/** Whether Stripe's page is open over the app. */
 export const checkoutOpen = () => sheet;
 
-/** Takes Mollie's page away once the payment is decided. Only the iPhone can; on Android coming back does it. */
+/** Takes Stripe's page away once the payment is decided. Only the iPhone can; on Android coming back does it. */
 export function closeCheckout(): void {
   if (sheet) void Promise.resolve(WebBrowser.dismissBrowser()).catch(() => {});
 }
