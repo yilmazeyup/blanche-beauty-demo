@@ -7,6 +7,10 @@ Version 1.0.0 is live since 25 Dec 2026: in the App Store (https://apps.apple.co
 that evening, and on Google Play (https://play.google.com/store/apps/details?id=nl.myblanche.app), seen live the same
 evening and offered in the Netherlands only. The website links to both: `STORES` in `site/website/js/core.js`.
 
+Version 1.1.0 (build 2) went to both stores for review on 26 Dec 2026, and goes live by itself once approved. Whoever
+opens the app stays in it: "Live op je hand" (her own hand with the colour, the shape and the nail art) is a screen of
+the app, the privacy statement and the terms open on a sheet, and a picture she takes is kept among her photos.
+
 ## Set in the app
 
 | | |

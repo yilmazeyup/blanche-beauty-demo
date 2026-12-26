@@ -69,3 +69,14 @@ python3 asc.py PATCH /v1/reviewSubmissions/<submission id> '{"data":{"type":"rev
 
 25 Dec 2026, about 21:50 Turkish time: version 1.0.0 (build 1) approved and live at once in 174 countries and regions:
 https://apps.apple.com/nl/app/blanche/id6851147423. The website links to it since 26 Dec 2026.
+
+## Version 1.1.0
+
+26 Dec 2026, 12:41 Turkish time: version 1.1.0 (build 2) went to App Review (review submission
+`d274451d-9472-446a-a7e8-2c3baeccd8fc`), released automatically once approved. New in it: "Live op je hand" as a screen
+of the app, with the camera (`NSCameraUsageDescription`) and "save to your photos" (`NSPhotoLibraryAddUsageDescription`),
+both explained in the app's six languages. The review notes say what the camera is for and that the image stays on the
+phone. Apple processed the build in three minutes this time. TestFlight group "Anka intern" gets every build by itself.
+
+From April 2027 Apple takes only builds made with Xcode 27 or later (upload warning 90725; this one is made with the
+iOS 26.2 SDK).
