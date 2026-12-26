@@ -36,6 +36,7 @@ export type IconName =
   | 'palette'
   | 'camera'
   | 'share'
+  | 'save'
   | 'globe'
   | 'instagram'
   | 'tiktok'
@@ -183,6 +184,12 @@ function shapes(color: string): Record<IconName, ReactNode> {
       <>
         <Path d="M12 14.5V3.8M8 7.5l4-3.7 4 3.7" />
         <Path d="M7.5 10.5H6A1.5 1.5 0 0 0 4.5 12v7A1.5 1.5 0 0 0 6 20.5h12a1.5 1.5 0 0 0 1.5-1.5v-7a1.5 1.5 0 0 0-1.5-1.5h-1.5" />
+      </>
+    ),
+    save: (
+      <>
+        <Path d="M12 3.8v10.7M8 10.8l4 3.7 4-3.7" />
+        <Path d="M4.5 15.5V19A1.5 1.5 0 0 0 6 20.5h12a1.5 1.5 0 0 0 1.5-1.5v-3.5" />
       </>
     ),
     globe: (

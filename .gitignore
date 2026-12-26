@@ -9,6 +9,8 @@ web-build/
 .env
 ios/
 android/
+# The app's own native parts are written by hand, not generated
+!apps/app/modules/*/android/
 
 # Local tool settings
 .claude/

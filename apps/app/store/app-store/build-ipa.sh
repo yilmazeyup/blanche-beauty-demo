@@ -25,7 +25,8 @@ security unlock-keychain -p "$(kc manaliza-imza-keychain)" "$KC"
 
 # expo prebuild rewrites the "ios"/"android" scripts in package.json: keep the file as it was.
 cp package.json build-package.json.keep
-npx expo prebuild --platform ios --no-install > /dev/null
+# From a clean folder (it is generated and git-ignored), without questions: nothing of an older version stays behind.
+CI=1 EXPO_NO_TELEMETRY=1 npx expo prebuild --platform ios --no-install --clean > build-prebuild.log 2>&1 || { mv build-package.json.keep package.json; tail -20 build-prebuild.log; exit 1; }
 mv build-package.json.keep package.json
 echo "export NODE_BINARY=$(command -v node)" > ios/.xcode.env.local
 (cd ios && pod install > ../build-pods.log 2>&1) || { tail -30 build-pods.log; exit 1; }

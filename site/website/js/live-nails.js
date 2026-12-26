@@ -25,6 +25,9 @@
 
 const VENDOR = new URL('../vendor/mediapipe/', import.meta.url);
 const LOG_HOST = 'odml.pa.googleapis.com';
+const MODEL = new URL('hand_landmarker.task', VENDOR).href;
+/** Where the browser keeps the model; a newer model (vendor/mediapipe/README.md) gets the next number. */
+const KEEP = 'live-op-je-hand-1';
 
 /** Hawin's four shapes ("Nail shapes", 6 Dec 2026), as the booking and the app have them. */
 export const SHAPES = ['square', 'round', 'oval', 'almond'];
@@ -37,24 +40,42 @@ const MIXED = ['french', 'dots', 'none', 'sparkle', 'stripes'];
 
 // ── MediaPipe, on the device ──────────────────────────────────────────────────────────────────────────────────────
 
+/**
+ * The hand model (7.8 MB) from what the browser kept the first time. The ordinary cache of a web view in an app is too
+ * small for it: Android's downloaded it again at every visit. Where nothing can be kept, it simply loads.
+ */
+async function keptModel(load) {
+  let store = null;
+  try {
+    store = await caches.open(KEEP);
+    const here = await store.match(MODEL);
+    if (here) return here;
+  } catch {
+    store = null;
+  }
+  const answer = await load();
+  if (store && answer.ok) store.put(MODEL, answer.clone()).catch(() => {});
+  return answer;
+}
+
 let guarded = false;
 /**
- * MediaPipe's usage log gets its answer here, a 403 that never touched the network. Its logger then stops, and nothing is
- * posted to Google. Every other request passes through unchanged.
+ * Two of MediaPipe's requests are answered here. Its usage log gets a 403 that never touched the network: its logger then
+ * stops, and nothing is posted to Google. And its model comes from keptModel. Every other request passes unchanged.
  */
-function keepLogOnDevice() {
+function guardRequests() {
   if (guarded || typeof window.fetch !== 'function') return;
   guarded = true;
   const real = window.fetch.bind(window);
   window.fetch = (input, init) => {
-    let host = '';
+    let url = null;
     try {
-      const url = typeof input === 'string' || input instanceof URL ? String(input) : input?.url;
-      host = new URL(url, location.href).hostname;
+      url = new URL(typeof input === 'string' || input instanceof URL ? String(input) : input?.url, location.href);
     } catch {
       // not a URL we can read: let fetch itself decide
     }
-    if (host === LOG_HOST) return Promise.resolve(new Response(null, { status: 403 }));
+    if (url?.hostname === LOG_HOST) return Promise.resolve(new Response(null, { status: 403 }));
+    if (url?.href === MODEL) return keptModel(() => real(input, init));
     return real(input, init);
   };
 }
@@ -64,14 +85,14 @@ let loading = null;
 function landmarker() {
   if (!loading) {
     loading = (async () => {
-      keepLogOnDevice();
+      guardRequests();
       const { HandLandmarker } = await import(new URL('vision_bundle.js', VENDOR).href);
       const fileset = {
         wasmLoaderPath: new URL('wasm/vision_wasm_internal.js', VENDOR).href,
         wasmBinaryPath: new URL('wasm/vision_wasm_internal.wasm', VENDOR).href,
       };
       const options = (delegate) => ({
-        baseOptions: { modelAssetPath: new URL('hand_landmarker.task', VENDOR).href, delegate },
+        baseOptions: { modelAssetPath: MODEL, delegate },
         runningMode: 'VIDEO',
         numHands: 2,
         minHandDetectionConfidence: 0.5,

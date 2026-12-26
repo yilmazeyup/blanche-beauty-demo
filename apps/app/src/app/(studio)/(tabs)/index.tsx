@@ -83,7 +83,7 @@ function Header() {
  */
 function Greeting() {
   const theme = useTheme();
-  const { t, dayLong } = useI18n();
+  const { t, dayLong, locale } = useI18n();
   const now = useNow();
   const { me } = useAccount();
   const { wide } = useLayout();
@@ -91,13 +91,15 @@ function Greeting() {
   const at = now.getHours() + now.getMinutes() / 60;
   const open = hours && at >= hours.open && at < hours.close;
   const name = firstName(me);
+  // It goes on after "Hey Lotte,"; after the welcome, which ends with a full stop, it is a sentence of its own.
+  const ready = t('home.sub');
   return (
     <View style={{ gap: 14 }}>
       <Txt variant="mega" style={wide ? { fontSize: 72, lineHeight: 78 } : undefined}>
         {name ? t('home.hello', { name }) : t('home.welcome')}
       </Txt>
       <Txt variant="body" color={theme.c.inkSoft} style={{ fontSize: wide ? 19 : 17, lineHeight: wide ? 30 : 26 }}>
-        {t('home.sub')}
+        {name ? ready : ready.charAt(0).toLocaleUpperCase(locale) + ready.slice(1)}
       </Txt>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 22, rowGap: 6, paddingTop: 14, marginTop: 6, borderTopWidth: 1, borderTopColor: theme.c.line }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>

@@ -70,7 +70,8 @@
       ],
       "expo-image",
       "./plugins/withReleaseSigning",
-      "./plugins/withOptionalCamera"
+      "./plugins/withOptionalCamera",
+      "./plugins/withTextAsMeasured"
     ]
   }
 }

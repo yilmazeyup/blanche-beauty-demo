@@ -15,12 +15,13 @@ import { SiteView } from '@/components/SiteView';
 import type { Facing, LiveStatus, SiteHandle, SiteMessage } from '@/components/SiteView.types';
 import { Swatch } from '@/components/Swatch';
 import { Tag } from '@/components/Tag';
+import { useToast } from '@/components/Toast';
 import { Txt } from '@/components/Txt';
 import { NAIL_ART, NAIL_SHAPES, POLISH, polishById, SHAPE_NAMES, type ArtId, type ArtLevel, type NailShape, type PolishShade } from '@/data';
 import { useI18n, type BlancheKey } from '@/i18n';
 import { useLayout } from '@/layout';
 import { openSiteLink } from '@/links';
-import { sharePicture } from '@/picture';
+import { canSavePicture, savePicture, sharePicture } from '@/picture';
 import { usePrefs } from '@/state/prefs';
 import { useTheme } from '@/theme';
 
@@ -301,6 +302,20 @@ function Picture({ data, name, look, onBook, onClose }: { data: string; name: st
   const insets = useSafeAreaInsets();
   const { t } = useI18n();
   const { wide } = useLayout();
+  const toast = useToast();
+  const [saved, setSaved] = useState(false);
+  const share = () => void sharePicture(data, name).catch(() => {});
+  const save = () => {
+    setSaved(true);
+    savePicture(data, name).then(
+      () => toast(t('live.savedWhere')),
+      () => {
+        // No room, or a phone that refuses: the share sheet still gets it out of the app.
+        setSaved(false);
+        share();
+      },
+    );
+  };
   return (
     <View accessibilityViewIsModal style={[StyleSheet.absoluteFill, { backgroundColor: theme.c.paper, paddingTop: wide ? 32 : insets.top + 10, paddingBottom: Math.max(insets.bottom, 16), paddingHorizontal: 20 }]}>
       <FadeIn style={{ flex: 1, gap: 16, width: '100%', maxWidth: 560, alignSelf: 'center' }}>
@@ -315,7 +330,14 @@ function Picture({ data, name, look, onBook, onClose }: { data: string; name: st
         </View>
         <Image source={{ uri: data }} style={{ flex: 1 }} contentFit="contain" accessibilityLabel={`${name} · ${look}`} />
         <View style={{ gap: 10 }}>
-          <Button label={t('live.share')} kind="ink" icon="share" onPress={() => void sharePicture(data, name).catch(() => {})} />
+          {canSavePicture ? (
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+              <Button label={t(saved ? 'live.saved' : 'live.save')} kind="ink" size="sm" icon={saved ? 'check' : 'save'} disabled={saved} onPress={save} style={{ flexGrow: 1 }} />
+              <Button label={t('common.share')} kind="outline" size="sm" icon="share" onPress={share} style={{ flexGrow: 1 }} />
+            </View>
+          ) : (
+            <Button label={t('live.share')} kind="ink" icon="share" onPress={share} />
+          )}
           <Button label={t('live.book')} onPress={onBook} />
           <Button label={t('live.again')} kind="outline" onPress={onClose} />
         </View>

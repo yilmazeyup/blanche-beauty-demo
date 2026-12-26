@@ -2,7 +2,7 @@
 // (js/live-nails.js; MediaPipe runs on the device and nothing is sent). Without a camera the same works on a photo.
 // The choice travels on to the booking (?behandeling, ?kleur, ?vorm, ?art: the nail art level and design it is). It can come in on the URL (?kleur, ?vorm, ?kunst), and
 // ?terug=app leads back to the app's shade studio (older versions of the app). Nothing loads before the visitor starts:
-// MediaPipe is about 23 MB. Inside the app (?in=app) the page is only the hand, and the app has the buttons (live-app.js).
+// MediaPipe is about 12 MB. Inside the app (?in=app) the page is only the hand, and the app has the buttons (live-app.js).
 import { $, $$, L, S, data, esc, img, link, onUpdate, params, treatmentForShade } from '../core.js';
 import { IN_APP } from '../in-app.js';
 import { arrow } from '../shell.js';

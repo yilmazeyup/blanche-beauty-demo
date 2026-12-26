@@ -1,3 +1,8 @@
+/** Only the Android app keeps a picture by itself (picture.ts); in the browser sharePicture does it. */
+export const canSavePicture = false;
+
+export async function savePicture(): Promise<void> {}
+
 /** In the browser: the phone's share sheet where there is one, otherwise the picture is saved as a file. */
 export async function sharePicture(data: string, title: string): Promise<void> {
   const blob = await fetch(data).then((r) => r.blob());
