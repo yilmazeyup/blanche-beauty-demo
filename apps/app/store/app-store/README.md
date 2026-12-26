@@ -64,3 +64,8 @@ python3 asc.py GET /v1/reviewSubmissions/<submission id>/items
 python3 asc.py PATCH /v1/reviewSubmissionItems/<item id> '{"data":{"type":"reviewSubmissionItems","id":"<item id>","attributes":{"resolved":true}}}'
 python3 asc.py PATCH /v1/reviewSubmissions/<submission id> '{"data":{"type":"reviewSubmissions","id":"<submission id>","attributes":{"submitted":true}}}'
 ```
+
+## Approved
+
+25 Dec 2026, about 21:50 Turkish time: version 1.0.0 (build 1) approved and live at once in 174 countries and regions:
+https://apps.apple.com/nl/app/blanche/id6851147423. The website links to it since 26 Dec 2026.

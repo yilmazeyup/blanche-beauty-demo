@@ -18,6 +18,20 @@ export const appLink = (path = '') => new URL(`../app/${path}`, ROOT).href;
  */
 export const APP_OPEN = true;
 /**
+ * The member app in the stores (version 1.0.0, live since 25 Dec 2026). Google Play offers it in the Netherlands only;
+ * everyone else keeps the app in the browser (appLink).
+ */
+export const STORES = {
+  apple: { name: 'App Store', href: 'https://apps.apple.com/nl/app/blanche/id6851147423' },
+  google: { name: 'Google Play', href: 'https://play.google.com/store/apps/details?id=nl.myblanche.app' },
+};
+/** The store of the phone this page is open on ('apple' or 'google'); '' on a computer. An iPad says it is a Mac. */
+export const ownStore = () => {
+  const ua = navigator.userAgent;
+  if (/android/i.test(ua)) return 'google';
+  return /iphone|ipad|ipod/i.test(ua) || (/macintosh/i.test(ua) && navigator.maxTouchPoints > 1) ? 'apple' : '';
+};
+/**
  * Whether Huidly mails a client when her BIAB is due for a fresh set (its job "refill", 20 Dec 2026: 21 days after a BIAB
  * visit, a mail with a button to book with the same stylist). Off until the mails really go out on live: Huidly's API
  * deployed with it and the studio's client mail switched on (settings.clientMail). Then the home page, the FAQ and Mijn

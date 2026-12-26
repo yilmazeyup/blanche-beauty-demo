@@ -1,7 +1,7 @@
 // The frame of every page: the header (menu, languages, Mijn Blanche, the booking button) and the footer with the
 // studio's place and hours, its contact details and KvK number. It draws itself again when the language changes or the live menu arrives.
 import { account } from './account.js';
-import { $, APP_OPEN, LANGS, LANG_NAMES, S, appLink, data, esc, link, onUpdate, reveal, setLang, state, weekdayName } from './core.js';
+import { $, APP_OPEN, LANGS, LANG_NAMES, S, STORES, appLink, data, esc, link, onUpdate, reveal, setLang, state, weekdayName } from './core.js';
 
 // Plain labels and the booking button. The research of 2 Dec 2026 said at most four; on 3 Dec the user asked for the
 // prices in the menu too, so "Prijzen" goes to the price list and "Behandelingen" to the offer on the home page, which
@@ -22,6 +22,13 @@ const globe = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" strok
 const person = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1.2-4 4.2-6 8-6s6.8 2 8 6"/></svg>`;
 export const arrow = `<svg class="arrow" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>`;
 export const brand = (cls = '') => `<span class="brand ${cls}" role="img" aria-label="Blanche" translate="no"><span class="script">Blanche</span></span>`;
+
+/** "De app staat in de App Store en op Google Play.", with both names as links (the menu and the footer). */
+const inStores = () => {
+  if (!APP_OPEN) return '';
+  const [apple, google] = [STORES.apple, STORES.google].map(({ name, href: to }) => `<a href="${to}" rel="noopener">${name}</a>`);
+  return `<p class="in-stores">${S('inStores', { apple, google })}</p>`;
+};
 
 /** Hours of a place as lines, Monday first: "Dinsdag 09:00–21:00". */
 export function hoursList(place) {
@@ -70,6 +77,7 @@ function header() {
     <div class="menu-foot">
       <a class="btn btn-cherry" href="${link('afspraak/')}">${S('bookNow')}</a>
       <label class="lang">${globe}<select id="lang-menu" aria-label="${esc(S('language'))}">${langs}</select></label>
+      ${inStores()}
     </div>`;
   for (const select of [$('#lang'), $('#lang-menu')]) select.addEventListener('change', (e) => setLang(e.target.value));
   const btn = $('.menu-btn');
@@ -106,6 +114,7 @@ function footer() {
         <a href="${link('')}">${brand('on-dark')}</a>
         <p>${S('footTagline')}</p>
         <a class="btn" href="${link('afspraak/')}">${S('bookNow')}</a>
+        ${inStores()}
       </div>
       ${places}
       <div class="foot-links">

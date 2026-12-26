@@ -3,6 +3,10 @@
 The member app (`apps/app`, Expo SDK 58) as it goes to the stores under Anka Enterprises' developer accounts. The web
 build at https://myblanche.nl/app/ is the same app.
 
+Version 1.0.0 is live since 25 Dec 2026: in the App Store (https://apps.apple.com/nl/app/blanche/id6851147423), approved
+that evening, and on Google Play (https://play.google.com/store/apps/details?id=nl.myblanche.app), seen live the same
+evening and offered in the Netherlands only. The website links to both: `STORES` in `site/website/js/core.js`.
+
 ## Set in the app
 
 | | |

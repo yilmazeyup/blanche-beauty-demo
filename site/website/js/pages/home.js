@@ -6,7 +6,7 @@
 // top). How Blanche works ("Stil of kletsen?" first), the colours of the season on a real hand, looks, gift cards, the
 // app, Instagram, the visit, and working together.
 import { api } from '../api.js';
-import { $, APP_OPEN, REFILL_MAILS, appLink, byId, data, esc, hoursOn, img, inSentence, L, link, listOf, LOCALE, lookSpec, money, onUpdate, reveal, S, saved, shadeArt, state, treatmentForShade, treatments, weekdayName } from '../core.js';
+import { $, APP_OPEN, REFILL_MAILS, STORES, appLink, byId, data, esc, hoursOn, img, inSentence, L, link, listOf, LOCALE, lookSpec, money, onUpdate, ownStore, reveal, S, saved, shadeArt, state, treatmentForShade, treatments, weekdayName } from '../core.js';
 import { coat } from '../fx.js';
 import { palette, tryOn } from '../kleurstudio.js';
 import { arrow, brand, placeCard } from '../shell.js';
@@ -224,6 +224,14 @@ function gift() {
     </section>`;
 }
 
+/** The app's two stores: on a phone its own store comes first and filled, on a computer they stand side by side. */
+function stores() {
+  const own = ownStore();
+  return (own === 'google' ? ['google', 'apple'] : ['apple', 'google'])
+    .map((k) => `<a class="btn ${k === own ? 'btn-ink' : 'btn-line'}" href="${STORES[k].href}" rel="noopener">${STORES[k].name} ${arrow}</a>`)
+    .join('');
+}
+
 /** The member app, in a phone on wide screens; only while the site leads to the app (core.js APP_OPEN). */
 function app() {
   if (!APP_OPEN) return '';
@@ -238,7 +246,9 @@ function app() {
           <li>${S('appTick3')}</li>
           <li>${S('appTick4')}</li>
         </ul>
-        <div class="actions"><a class="btn btn-line" href="${appLink('')}">${S('openApp')} ${arrow}</a></div>
+        <p class="app-free">${S('appFree')}</p>
+        <div class="actions app-stores">${stores()}</div>
+        <p class="app-web"><a class="link" href="${appLink('')}">${S('openApp')} ${arrow}</a></p>
       </div>
       <div class="app-phone" data-reveal><div class="phone"><div class="screen" data-app-frame><span class="screen-mark" aria-hidden="true">Blanche</span></div></div></div>
     </section>`;
