@@ -14,7 +14,6 @@ import { Head, useToast } from './ui';
 // in Stripe itself. It is offered to clients once Stripe approved the account and an admin switched it on here.
 
 const DASHBOARD = 'https://dashboard.stripe.com';
-const PRICES = 'https://stripe.com/nl/pricing';
 
 const ERRORS: Record<string, MessageKey> = {
   'stripe-offline': 'pay.err.offline',
@@ -115,12 +114,6 @@ function Connect({ way }: { way: Way }) {
         <li>{t('pay.step2')}</li>
         <li>{t('pay.step3')}</li>
       </ol>
-      <p className="muted">
-        {t('pay.costs')}{' '}
-        <a className="req-link" href={PRICES} target="_blank" rel="noreferrer">
-          {t('pay.prices')}
-        </a>
-      </p>
       <div className="req-actions">
         <ToStripe way={way} label="pay.connect" />
       </div>

@@ -824,8 +824,6 @@ export const nl = {
   'pay.step1': 'Klik op Stripe koppelen. Je gaat dan naar Stripe, het bedrijf dat de betalingen verwerkt. Daar vul je je e-mailadres in en kies je een wachtwoord.',
   'pay.step2': 'Vul in wat Stripe vraagt: je naam, adres, geboortedatum, telefoonnummer en KvK-nummer, en de IBAN waarop het geld binnenkomt. Houd je legitimatiebewijs bij de hand: Stripe kan om een foto daarvan en een selfie vragen. Die gegevens geef je alleen aan Stripe.',
   'pay.step3': 'Daarna kom je hier terug. Zodra Stripe alles heeft goedgekeurd, zet je hier online betalen aan. Tot die tijd merken klanten er niets van.',
-  'pay.costs': 'Stripe rekent geen vast bedrag, wel een klein bedrag per betaling. Een automatische afschrijving die niet lukt kost € 3,50. Haalt een klant het geld terug bij haar bank, dan kost dat € 15.',
-  'pay.prices': 'Bekijk de tarieven',
   'pay.connect': 'Stripe koppelen',
   'pay.goOn': 'Verder bij Stripe',
   'pay.complete': 'Aanvullen bij Stripe',

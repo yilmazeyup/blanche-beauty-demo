@@ -824,8 +824,6 @@ export const it: Messages = {
   'pay.step1': 'Premi Collega Stripe. Arrivi da Stripe, l’azienda che gestisce i pagamenti. Lì inserisci la tua e-mail e scegli una password.',
   'pay.step2': 'Compila quello che chiede Stripe: nome, indirizzo, data di nascita, numero di telefono e numero KvK, e l’IBAN su cui arriva il denaro. Tieni a portata di mano un documento: Stripe può chiederne una foto e un selfie. Questi dati li dai solo a Stripe.',
   'pay.step3': 'Poi torni qui. Appena Stripe ha approvato tutto, attivi qui il pagamento online. Fino ad allora le clienti non notano nulla.',
-  'pay.costs': 'Stripe non ha costi fissi, solo un piccolo importo per ogni pagamento. Un addebito automatico non riuscito costa 3,50 €. Se una cliente si fa restituire il denaro dalla sua banca, costa 15 €.',
-  'pay.prices': 'Vedi le tariffe',
   'pay.connect': 'Collega Stripe',
   'pay.goOn': 'Continua su Stripe',
   'pay.complete': 'Completa su Stripe',
