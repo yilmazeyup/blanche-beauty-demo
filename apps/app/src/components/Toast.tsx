@@ -10,7 +10,7 @@ import { Txt } from './Txt';
 
 const ToastContext = createContext<(message: string) => void>(() => {});
 
-/** Short confirmations fade in at the top as an espresso bar with a tick, and fade away after a moment. */
+/** Short confirmations fade in at the top as an espresso bar with a tick, and fade away after a moment: long enough to read. */
 export function ToastProvider({ children }: PropsWithChildren) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
@@ -28,7 +28,7 @@ export function ToastProvider({ children }: PropsWithChildren) {
         Animated.timing(drop, { toValue: 0, duration: 220, useNativeDriver: nativeDriver }).start(({ finished }) => {
           if (finished) setMessage(null);
         });
-      }, 2600);
+      }, Math.max(2600, text.length * 65));
     },
     [drop],
   );

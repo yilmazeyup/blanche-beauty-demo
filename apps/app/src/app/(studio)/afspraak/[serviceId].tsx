@@ -606,6 +606,7 @@ function Booking({ start, params }: { start: Service; params: Params }) {
         ) : anyDay ? (
           <ScrollView
             ref={strip}
+            keyboardShouldPersistTaps="handled"
             horizontal
             showsHorizontalScrollIndicator={false}
             style={{ marginHorizontal: wide ? 0 : -20 }}

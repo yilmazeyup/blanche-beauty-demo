@@ -95,7 +95,6 @@ export function SubRow({ sub: s }: { sub: ClubSub }) {
   // Stopping while a payment is still open ends it at the last paid day, which may be behind her: nothing more to pay.
   const stopsAt = s.stopsOn;
   const stopText = s.toPay && (!stopsAt || stopsAt < isoDay(new Date())) ? t('sub.stopNow', { p: euro(s.toPay.amount) }) : t('sub.stopAsk', { d: stopsAt ? day(stopsAt) : '' });
-  const message = told.get(s.id);
   const tag = s.status === 'active' ? { bg: theme.c.okSoft, color: theme.c.ok } : { bg: theme.c.field, color: isLive(s) ? theme.c.ink : theme.c.muted };
   return (
     <View style={{ gap: 12, padding: 16, borderRadius: theme.r, backgroundColor: theme.c.sand }}>
@@ -120,7 +119,7 @@ export function SubRow({ sub: s }: { sub: ClubSub }) {
           ))}
         </View>
       ) : null}
-      {message ? <Said text={message} /> : null}
+      <Said id={s.id} />
       {error ? <Notice error={error} /> : null}
 
       {asking ? (
@@ -184,9 +183,11 @@ export function SubRow({ sub: s }: { sub: ClubSub }) {
           booked={booked.length > 0}
           onConfirm={async () => {
             const r = await api.withdrawSub(s.id);
-            told.set(s.id, t('withdraw.done', { p: euro(r?.back ?? s.withdraw?.back ?? 0) }));
+            const back = r?.back ?? s.withdraw?.back ?? 0;
+            told.set(s.id, back);
             put(r?.sub);
             void club.reload();
+            return back;
           }}
         />
       ) : null}

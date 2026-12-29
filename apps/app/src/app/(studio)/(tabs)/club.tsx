@@ -340,7 +340,8 @@ function PassCard({ type, club }: { type: PassType; club: ClubState }) {
     try {
       const r = await api.orderPass(type.id, pay);
       if (r?.pass) patchClubCard(me.id, (c) => ({ ...c, passes: [r.pass, ...c.passes.filter((p) => p.id !== r.pass.id)] }));
-      if (!goToCheckout(r)) toast(t('club.passOrdered', { name: huidlyText(type.name) }));
+      // No payment page: she pays in the studio, or (only the app stores' reviewer) it is paid already.
+      if (!goToCheckout(r)) toast(r?.pass?.status === 'active' ? t('paid.passText') : t('club.passOrdered', { name: huidlyText(type.name) }));
       void club.reload();
     } catch (e) {
       const err = asApiError(e);

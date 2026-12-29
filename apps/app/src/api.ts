@@ -40,7 +40,8 @@ export const API_IS_LOCAL = API_BASE !== LIVE_API;
 
 // Who is signed in. On the web the token and the client live in localStorage under the website's own names: the site
 // (/website/) and the app (/app/) share an address, so one sign-in counts for both.
-export const KEYS = { token: 'blanche-token', me: 'blanche-me' } as const;
+// `pay`: the payment she is on her way with, only in the phone app (pay.ts).
+export const KEYS = { token: 'blanche-token', me: 'blanche-me', pay: 'blanche-pay' } as const;
 
 // ─── WHERE THE SIGN-IN LIVES ────────────────────────────────────────────────────────────────────────────────────────
 // On the web: localStorage, under the website's own names (above). In the phone app: the phone's secure storage (the
@@ -70,7 +71,7 @@ const secure: SecureStoreModule | null = (() => {
 export const KEEPS_SIGN_IN = web || secure !== null;
 
 /** Everything the phone app keeps between starts (secure storage takes letters, digits, ".", "-" and "_" in a key). */
-const DEVICE_KEYS = ['blanche-token', 'blanche-me', 'blanche-lang', 'blanche-moodboard'] as const;
+const DEVICE_KEYS = ['blanche-token', 'blanche-me', 'blanche-lang', 'blanche-moodboard', 'blanche-pay'] as const;
 
 const memory = new Map<string, string>();
 const hasLocalStorage = web && typeof localStorage !== 'undefined';

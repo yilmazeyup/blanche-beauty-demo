@@ -9,7 +9,7 @@ import { Screen } from '@/components/Screen';
 import { Tag } from '@/components/Tag';
 import { Txt } from '@/components/Txt';
 import { useI18n } from '@/i18n';
-import { checkoutOpen, closeCheckout, hasCheckout, openCheckout } from '@/pay';
+import { checkoutOpen, closeCheckout, forgetPayment, hasCheckout, openCheckout } from '@/pay';
 import { serviceOf } from '@/requests';
 import { useAccount } from '@/state/account';
 import { loadClubCard, useClub } from '@/state/club';
@@ -113,6 +113,16 @@ export default function PaidScreen() {
     opened.current = true;
     pay();
   }, [id, params.open, pay]);
+
+  // Once she saw how it went, or left this screen, the app's next start is an ordinary one (pay.ts).
+  useEffect(() => {
+    if (state !== 'decided') return;
+    const seen = () => AppState.currentState === 'active' && forgetPayment(id);
+    seen();
+    const sub = AppState.addEventListener('change', seen);
+    return () => sub.remove();
+  }, [state, id]);
+  useEffect(() => () => forgetPayment(id), [id]);
 
   // Decided: what she has (a subscription, a pass, an order with its codes) is asked for again.
   useEffect(() => {

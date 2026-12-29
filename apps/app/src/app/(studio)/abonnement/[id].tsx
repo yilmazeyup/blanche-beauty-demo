@@ -1,6 +1,6 @@
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
-import { View } from 'react-native';
+import { useRef, useState } from 'react';
+import { View, type ScrollViewInstance } from 'react-native';
 
 import { api, asApiError, dayOf, type ApiError, type ClubSub, type SubPlan } from '@/api';
 import { Button, IconButton } from '@/components/Button';
@@ -61,6 +61,7 @@ function Take({ plan, onDone }: { plan: SubPlan; onDone: (sub: ClubSub) => void 
   const [agree, setAgree] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ApiError | { code: string } | null>(null);
+  const page = useRef<ScrollViewInstance>(null);
 
   const mine = hasPlan(club.card?.subs, plan.id);
   const online = how.pay === 'online';
@@ -77,7 +78,11 @@ function Take({ plan, onDone }: { plan: SubPlan; onDone: (sub: ClubSub) => void 
 
   const take = async () => {
     if (!me) return;
-    if (!agree) return setError({ code: 'agree-missing' });
+    if (!agree) {
+      // The box is the last thing on the page, below the button's edge when she did not scroll: the page goes there.
+      setTimeout(() => page.current?.scrollToEnd({ animated: true }), 60);
+      return setError({ code: 'agree-missing' });
+    }
     setBusy(true);
     setError(null);
     try {
@@ -128,7 +133,7 @@ function Take({ plan, onDone }: { plan: SubPlan; onDone: (sub: ClubSub) => void 
   );
 
   return (
-    <Screen footer={footer} gap={26}>
+    <Screen footer={footer} gap={26} scroll={page}>
       <IconButton icon="back" label={t('common.back')} tone="line" onPress={leave} />
       <View style={{ gap: 10 }}>
         <Tag label={text(isCombi(plan) ? PLANS_TEXT.combi : PLANS_TEXT.single)} caps outline color={theme.c.muted} />

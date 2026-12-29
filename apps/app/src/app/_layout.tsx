@@ -4,7 +4,7 @@ import { PinyonScript_400Regular } from '@expo-google-fonts/pinyon-script';
 import { LOCALES, type Locale } from '@blanche/shared';
 import { useFonts } from 'expo-font';
 import * as Linking from 'expo-linking';
-import { LocaleProvider, Stack } from 'expo-router';
+import { LocaleProvider, router, Stack, usePathname } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
@@ -18,6 +18,7 @@ import { ToastProvider } from '@/components/Toast';
 import { useLayout } from '@/layout';
 import { AccountProvider } from '@/state/account';
 import { loadDeviceStorage } from '@/api';
+import { unfinishedPayment } from '@/pay';
 import { keepClubProgram } from '@/state/club';
 import { keepFromHuidly, loadFromHuidly } from '@/state/huidly';
 import { useMoodboardSync } from '@/state/moodsync';
@@ -99,10 +100,18 @@ function Shell() {
   const { wide } = useLayout();
   useFramedPath();
   useMoodboardSync();
+  // The phone closed the app while she was paying (pay.ts): it starts on the screen that says how it went, unless the
+  // link back from her bank opened it there already.
+  const [paying] = useState(unfinishedPayment);
+  const path = usePathname();
+  useEffect(() => {
+    if (paying && path !== '/betaald') router.push({ pathname: '/betaald', params: { b: paying } });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   // The opening animation plays once, each time the app starts; on the web ?intro=0 skips it (for screenshots and links),
   // and so does coming back from paying: she was in the app already.
   const [intro, setIntro] = useState(
-    () => !(Platform.OS === 'web' && (new URLSearchParams(globalThis.location?.search ?? '').get('intro') === '0' || /\/betaald\/?$/.test(globalThis.location?.pathname ?? ''))),
+    () => !paying && !(Platform.OS === 'web' && (new URLSearchParams(globalThis.location?.search ?? '').get('intro') === '0' || /\/betaald\/?$/.test(globalThis.location?.pathname ?? ''))),
   );
   // A link such as myblanche://?lang=en (or ?lang=en on the web) opens the app straight in that language.
   const url = Linking.useURL();

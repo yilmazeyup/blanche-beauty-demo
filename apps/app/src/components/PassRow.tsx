@@ -99,7 +99,7 @@ export function PassRow({ pass }: { pass: ClubPass }) {
           )}
         </View>
       </View>
-      {told.has(pass.id) ? <Said text={told.get(pass.id)!} /> : null}
+      <Said id={pass.id} />
       {error ? <Notice error={error} /> : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {canPay && !asking ? <Button label={t('pay.now')} size="sm" disabled={busy} onPress={() => void pay()} /> : null}
@@ -124,9 +124,11 @@ export function PassRow({ pass }: { pass: ClubPass }) {
           booked={pass.reserved > 0}
           onConfirm={async () => {
             const r = await api.withdrawPass(pass.id);
-            told.set(pass.id, t('withdraw.done', { p: euro(r?.back ?? pass.withdraw?.back ?? 0) }));
+            const back = r?.back ?? pass.withdraw?.back ?? 0;
+            told.set(pass.id, back);
             put(r?.pass);
             void club.reload();
+            return back;
           }}
         />
       ) : null}

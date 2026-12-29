@@ -151,7 +151,12 @@ export default function GiftCardScreen() {
                 {t('gift.doneTitle')}
               </Txt>
               <Txt variant="body" align="center" color={theme.c.inkSoft}>
-                {done.order.delivery?.method === 'post' || method === 'post' ? t('gift.donePost', { n: number }) : t('gift.donePickup', { n: number })}
+                {/* Paid without a payment page: only for the app stores' reviewer. */}
+                {done.order.payment?.status === 'paid'
+                  ? t('paid.orderText')
+                  : done.order.delivery?.method === 'post' || method === 'post'
+                    ? t('gift.donePost', { n: number })
+                    : t('gift.donePickup', { n: number })}
               </Txt>
             </View>
           </FadeIn>

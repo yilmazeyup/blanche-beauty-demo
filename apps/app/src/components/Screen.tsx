@@ -1,6 +1,6 @@
 import { useNavigation, useRoute } from 'expo-router';
-import { createContext, useContext, useEffect, useRef, useState, type PropsWithChildren, type ReactNode } from 'react';
-import { Animated, Platform, ScrollView, View, type ScrollViewInstance, type StyleProp, type ViewStyle } from 'react-native';
+import { createContext, useContext, useEffect, useRef, useState, type PropsWithChildren, type ReactNode, type RefObject } from 'react';
+import { Animated, Keyboard, Platform, ScrollView, View, type ScrollViewInstance, type StyleProp, type ViewInstance, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { DETAIL_WIDTH, PAGE_WIDTH, useLayout } from '@/layout';
@@ -17,6 +17,28 @@ const ScrollYContext = createContext<Animated.Value | null>(null);
 export function useScrollY(): Animated.Value {
   const fallback = useRef(new Animated.Value(0)).current;
   return useContext(ScrollYContext) ?? fallback;
+}
+
+/**
+ * How much of the page the keyboard covers. The keyboard lies over the page: an iPhone moves the page by itself when it is
+ * told to (`automaticallyAdjustKeyboardInsets`), on Android the page ends where the keyboard begins, and Android then keeps
+ * the field she types in in sight.
+ */
+function useKeyboardOver() {
+  const page = useRef<ViewInstance>(null);
+  const [over, setOver] = useState(0);
+  useEffect(() => {
+    if (Platform.OS !== 'android') return;
+    const shown = Keyboard.addListener('keyboardDidShow', (e) =>
+      page.current?.measureInWindow((_x, y, _width, height) => setOver(Math.max(0, y + height - e.endCoordinates.screenY) || 0)),
+    );
+    const gone = Keyboard.addListener('keyboardDidHide', () => setOver(0));
+    return () => {
+      shown.remove();
+      gone.remove();
+    };
+  }, []);
+  return { page, over };
 }
 
 type Props = PropsWithChildren<{
@@ -38,6 +60,8 @@ type Props = PropsWithChildren<{
   photoTop?: number;
   /** Fixed on top of the page, e.g. a back button. */
   overlay?: ReactNode;
+  /** To move the page from outside, e.g. to what still has to be filled in. */
+  scroll?: RefObject<ScrollViewInstance | null>;
 }>;
 
 export function Screen({
@@ -53,6 +77,7 @@ export function Screen({
   enter = true,
   photoTop,
   overlay,
+  scroll,
 }: Props) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
@@ -61,10 +86,16 @@ export function Screen({
   const bg = background ?? theme.c.paper;
   const tabSpace = useTabBarSpace();
   const [footerHeight, setFooterHeight] = useState(0);
+  const { page, over } = useKeyboardOver();
   const bottomSpace = (tabs ? tabSpace : 36) + (footer ? footerHeight : 0);
   return (
-    <View style={{ flex: 1, backgroundColor: bg }}>
+    <View ref={page} style={{ flex: 1, backgroundColor: bg }}>
       <Animated.ScrollView
+        ref={scroll}
+        // A button works at the first tap while the keyboard is open; a tap beside everything still closes the keyboard.
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
+        style={{ marginBottom: over }}
         showsVerticalScrollIndicator={false}
         scrollEventThrottle={16}
         onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: true })}
@@ -138,6 +169,7 @@ export function Rail({ children, gap = 12, wrap = true }: PropsWithChildren<{ ga
     <ScrollView
       ref={ref}
       onContentSizeChange={toStart}
+      keyboardShouldPersistTaps="handled"
       horizontal
       showsHorizontalScrollIndicator={false}
       style={{ marginHorizontal: wide ? 0 : -20 }}

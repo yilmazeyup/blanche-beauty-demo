@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { Platform } from 'react-native';
 
-import type { PayPage } from './api';
+import { KEYS, storage, type PayPage } from './api';
 
 // Paying online (Huidly, 26 Dec 2026): Stripe's payment page, and the app's own screen that says how it went
 // (app/(studio)/betaald.tsx). On the phone that screen opens first and Stripe's page comes over it in a sheet of the
@@ -17,6 +17,30 @@ const web = Platform.OS === 'web';
 const pages = new Map<string, string>();
 /** Stripe's page is over the app now (iPhone: the app goes on underneath and closes it itself once it is decided). */
 let sheet = false;
+
+// A phone that is short of memory closes the app while she is at her bank (Android 15 did so with 3 GB, 29 Dec 2026), and
+// then the link back finds no app to tell. So the payment she is on her way with is kept on the phone for an hour, until
+// she saw how it went: the app then starts on the screen that says so (app/_layout.tsx).
+type Kept = { id: string; url: string; at: number };
+const KEPT_FOR = 60 * 60_000;
+
+/** The payment she had not seen the end of when the app was closed. */
+export function unfinishedPayment(): string | null {
+  const kept = web ? null : storage.getJson<Kept>(KEYS.pay);
+  if (!kept) return null;
+  const age = Date.now() - kept.at;
+  if (age < 0 || age > KEPT_FOR) {
+    storage.set(KEYS.pay, null);
+    return null;
+  }
+  pages.set(kept.id, kept.url);
+  return kept.id;
+}
+
+/** She saw how this payment went, or left it. */
+export function forgetPayment(id: string): void {
+  if (!web && storage.getJson<Kept>(KEYS.pay)?.id === id) storage.set(KEYS.pay, null);
+}
 
 /**
  * To the payment page of an order, a pass or a subscription; false when there is none to go to (nothing to pay now).
@@ -38,6 +62,7 @@ export function goToCheckout(page: PayPage | null | undefined, replace = false):
   }
   const id = page.payment ?? '';
   pages.set(id, page.checkoutUrl);
+  storage.setJson(KEYS.pay, { id, url: page.checkoutUrl, at: Date.now() } satisfies Kept);
   const to = { pathname: '/betaald', params: { b: id, open: '1' } } as const;
   if (replace) router.replace(to);
   else router.push(to);

@@ -578,7 +578,7 @@ function OrderRow({ order: o, mine }: { order: RemoteOrder; mine: Mine }) {
           ) : null}
         </View>
       </View>
-      {told.has(o.id) ? <Said text={told.get(o.id)!} /> : null}
+      <Said id={o.id} />
       {error ? <Notice error={error} /> : null}
       {o.status === 'new' && !paid ? (
         asking ? (
@@ -604,9 +604,11 @@ function OrderRow({ order: o, mine }: { order: RemoteOrder; mine: Mine }) {
           until={o.payment.back}
           onConfirm={async () => {
             const r = await api.withdrawOrder(o.id);
-            told.set(o.id, t('withdraw.done', { p: euro(o.total ?? 0) }));
+            const back = o.total ?? 0;
+            told.set(o.id, back);
             if (mine.me && r?.order) putOrder(mine.me.id, r.order);
             void mine.reload();
+            return back;
           }}
         />
       ) : null}

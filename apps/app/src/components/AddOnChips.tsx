@@ -53,7 +53,7 @@ export function AddOnChips({ service, value, onChange, row }: { service: Service
   });
   if (row && !wide) {
     return (
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -20 }} contentContainerStyle={{ paddingHorizontal: 20, gap: 8 }}>
+      <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -20 }} contentContainerStyle={{ paddingHorizontal: 20, gap: 8 }}>
         {chips}
       </ScrollView>
     );

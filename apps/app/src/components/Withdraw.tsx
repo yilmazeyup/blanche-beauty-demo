@@ -9,22 +9,26 @@ import { Button } from './Button';
 import { Notice } from './Field';
 import { Icon } from './Icon';
 import { Tap } from './Motion';
+import { useToast } from './Toast';
 import { Txt } from './Txt';
 
 /**
- * What giving something back told her, by its id, for as long as the app is open: that long the pass or subscription
- * stays in its place with the message, instead of vanishing from her list with the money still to come.
+ * What she just gave back, by its id, with the amount that comes back, for as long as the app is open: that long the pass
+ * or subscription stays in its place with the message, instead of vanishing from her list with the money still to come.
  */
-export const told = new Map<string, string>();
+export const told = new Map<string, number>();
 
 /**
  * Taking back what she bought, within 14 days: the law's own button ("Overeenkomst herroepen"), and after it what
  * happens and the button that confirms. `line`: what stops and what she gets back; `online`: the money goes back to the
  * account she paid with, otherwise in the studio; `booked`: something is booked with it, which stays booked.
+ * `onConfirm` answers with the amount that comes back: the row gets shorter by it, so its own line may be off the screen,
+ * and the same words come up at the top.
  */
-export function Withdraw({ line, until, online = true, booked, onConfirm }: { line: string; until: string; online?: boolean; booked?: boolean; onConfirm: () => Promise<void> }) {
+export function Withdraw({ line, until, online = true, booked, onConfirm }: { line: string; until: string; online?: boolean; booked?: boolean; onConfirm: () => Promise<number> }) {
   const theme = useTheme();
-  const { t, dayFull } = useI18n();
+  const { t, euro, dayFull } = useI18n();
+  const toast = useToast();
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
@@ -41,7 +45,7 @@ export function Withdraw({ line, until, online = true, booked, onConfirm }: { li
     setBusy(true);
     setError(null);
     try {
-      await onConfirm();
+      toast(t('withdraw.done', { p: euro(await onConfirm()) }));
       setAsking(false);
     } catch (e) {
       setError(asApiError(e));
@@ -63,14 +67,17 @@ export function Withdraw({ line, until, online = true, booked, onConfirm }: { li
   );
 }
 
-/** What just happened to something of hers, kept in its place: a green line with a tick. */
-export function Said({ text }: { text: string }) {
+/** What she just gave back, said in its own place: a green line with a tick, and nothing for anything else. */
+export function Said({ id }: { id: string }) {
   const theme = useTheme();
+  const { t, euro } = useI18n();
+  const back = told.get(id);
+  if (back === undefined) return null;
   return (
     <View accessibilityRole="alert" style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start', padding: 14, borderRadius: theme.r, backgroundColor: theme.c.okSoft }}>
       <Icon name="check" size={18} color={theme.c.ok} strokeWidth={2} />
       <Txt variant="small" style={{ flex: 1 }}>
-        {text}
+        {t('withdraw.done', { p: euro(back) })}
       </Txt>
     </View>
   );

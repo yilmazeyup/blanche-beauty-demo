@@ -63,6 +63,7 @@ export function Pills<T extends string>({
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{row}</View>
       ) : (
         <ScrollView
+          keyboardShouldPersistTaps="handled"
           horizontal
           showsHorizontalScrollIndicator={false}
           style={{ marginHorizontal: -20 }}
