@@ -78,5 +78,22 @@ of the app, with the camera (`NSCameraUsageDescription`) and "save to your photo
 both explained in the app's six languages. The review notes say what the camera is for and that the image stays on the
 phone. Apple processed the build in three minutes this time. TestFlight group "Anka intern" gets every build by itself.
 
+Approved on 27 Dec 2026, 21:05 Turkish time, and live at once.
+
+## Version 1.2.0
+
+29 Dec 2026, 12:06 Turkish time: version 1.2.0 (build 3) went to App Review (review submission
+`6d28ec8a-6bd5-435a-a273-93d1964c1025`). New in it: paying online on Stripe's page for a subscription, a Club pass or a
+gift card. **It is released by hand** (`releaseType` `MANUAL`): after approval it waits as "Pending Developer Release"
+until the studio has switched online payment and subscriptions on, because the store texts say so. Then "Release this
+version" in App Store Connect, or:
+
+```
+python3 -I asc.py POST /v1/appStoreVersionReleaseRequests '{"data":{"type":"appStoreVersionReleaseRequests","relationships":{"appStoreVersion":{"data":{"type":"appStoreVersions","id":"b6945477-8e7a-4083-b2b4-c757b629e78a"}}}}}'
+```
+
+The version, its texts and the submission were made through the API (`appStoreVersions`, `appStoreVersionLocalizations`,
+`appStoreReviewDetails`, `reviewSubmissions`); the screenshots and the review account's sign-in came along from 1.1.0.
+
 From April 2027 Apple takes only builds made with Xcode 27 or later (upload warning 90725; this one is made with the
 iOS 26.2 SDK).

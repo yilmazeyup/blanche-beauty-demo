@@ -1,10 +1,14 @@
 # Blanche — store texts (Dutch, nl-NL)
 
 Everything a client reads in the App Store and on Google Play, in Dutch. Each text sits between the `---` lines exactly
-as it is pasted; the limit and the length are next to its title. Only what the app really does is promised (checked
-against Huidly on 20 Dec 2026). **Before submitting:** if Huidly's Club is not live yet (`club/program` answers on
-huidly.com), leave the paragraph "Blanche Club" out of the description and the words "en Club" out of "Wat is er
-nieuw".
+as it is pasted; the limit and the length are next to its title. Only what the app really does is promised.
+
+**These are the texts of version 1.2.0 (paying online), written on 29 Dec 2026.** They are true once the studio has
+switched on online payment and subscriptions in its panel (`https://huidly.com/api/klant/blanche/club/program`:
+`offer.online` is `true` and `offer.subs` is there with `pay: "online"`). So 1.2.0 is reviewed beforehand but released by
+hand after that, with these texts. If only online payment is on by then, leave the paragraph "Abonnement" out of the
+description and the subscription out of "Wat is er nieuw". What the stores show until then (1.1.0) is in this folder's
+history, commit a48daa3.
 
 ## App Store (App Store Connect › App-informatie / Versie)
 
@@ -29,11 +33,11 @@ Boek je BIAB, lash lift of brow lamination bij Blanche in Nijmegen. Kies een dag
 BIAB,nagels,nail art,gellak,wimpers,lash lift,brow lamination,brows,nagelstudio,Nijmegen,afspraak
 ---
 
-### Beschrijving (max 4000) — 1944, in `description-nl.txt` (the same text as Google Play's full description)
+### Beschrijving (max 4000) — 2358, in `description-nl.txt` (the same text as Google Play's full description)
 
-### Wat is er nieuw (versie 1.1.0) — 205
+### Wat is er nieuw (versie 1.2.0) — 295
 ---
-Nieuw: Live op je hand. Zie met de camera een kleur, een vorm en nail art op je eigen nagels, maak er een foto van en boek de look meteen. Het beeld blijft op je telefoon. En alles opent nu in de app zelf.
+Nieuw: betalen in de app. Neem een abonnement op je vaste behandeling, koop een pas of bestel een cadeaubon, en betaal meteen met iDEAL | Wero of je kaart. Je abonnement staat bij het boeken al klaar en opzeggen doe je zelf, met één tik. Ook fijner: het toetsenbord bedekt niet meer wat je typt.
 ---
 
 ### Overig
@@ -57,11 +61,11 @@ Blanche
 Boek nagels, wimpers en brows bij Blanche in Nijmegen. Meteen bevestigd.
 ---
 
-### Volledige beschrijving (max 4000) — 1944, in `description-nl.txt`
+### Volledige beschrijving (max 4000) — 2358, in `description-nl.txt`
 
-### Wat is er nieuw (versie 1.1.0, max 500) — 205
+### Wat is er nieuw (versie 1.2.0, max 500) — 295
 ---
-Nieuw: Live op je hand. Zie met de camera een kleur, een vorm en nail art op je eigen nagels, maak er een foto van en boek de look meteen. Het beeld blijft op je telefoon. En alles opent nu in de app zelf.
+Nieuw: betalen in de app. Neem een abonnement op je vaste behandeling, koop een pas of bestel een cadeaubon, en betaal meteen met iDEAL | Wero of je kaart. Je abonnement staat bij het boeken al klaar en opzeggen doe je zelf, met één tik. Ook fijner: het toetsenbord bedekt niet meer wat je typt.
 ---
 
 ### Overig
@@ -72,4 +76,5 @@ Nieuw: Live op je hand. Zie met de camera een kleur, een vorm en nail art op je 
 - App-pictogram 512 × 512: `graphics/play-icon-512.png`
 - Feature graphic 1024 × 500: `graphics/feature-graphic-1024x500.png`
 - Contentclassificatie (IARC): no violence, sex, language, drugs, gambling, user-to-user chat or location sharing →
-  PEGI 3 / Everyone. The app has purchases of goods/services paid in the studio, not in the app.
+  PEGI 3 / Everyone. No digital goods for sale: what is paid online (gift cards, passes, a subscription to a treatment)
+  is for treatments in the studio.

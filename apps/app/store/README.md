@@ -7,9 +7,19 @@ Version 1.0.0 is live since 25 Dec 2026: in the App Store (https://apps.apple.co
 that evening, and on Google Play (https://play.google.com/store/apps/details?id=nl.myblanche.app), seen live the same
 evening and offered in the Netherlands only. The website links to both: `STORES` in `site/website/js/core.js`.
 
-Version 1.1.0 (build 2) went to both stores for review on 26 Dec 2026, and goes live by itself once approved. Whoever
-opens the app stays in it: "Live op je hand" (her own hand with the colour, the shape and the nail art) is a screen of
-the app, the privacy statement and the terms open on a sheet, and a picture she takes is kept among her photos.
+Version 1.1.0 (build 2) is live since 26 Dec 2026 on Google Play and since 27 Dec in the App Store. Whoever opens the app
+stays in it: "Live op je hand" (her own hand with the colour, the shape and the nail art) is a screen of the app, the
+privacy statement and the terms open on a sheet, and a picture she takes is kept among her photos.
+
+Version 1.2.0 (build 3) brings paying online: a subscription, a Club pass or a gift card is paid at once on Stripe's
+page, which opens over the app, and the studio gets the money in its own Stripe account. What a client can pay online
+comes from Huidly (`offer` of the Club): until the studio switches it on, the app offers what 1.1.0 did (pay in the
+studio). Sent to both stores for review on 29 Dec 2026, and **released by hand** once the studio has switched online
+payment and subscriptions on, because its store texts say so: in App Store Connect the approved version waits as
+"Pending Developer Release" (`app-store/README.md`), in Play Console it waits under "Publishing overview" (managed
+publishing is on since that day; there "Publish changes" releases it, with the new store text). Also new: the keyboard
+no longer covers what she types, one tap is enough with the keyboard open, and a payment is picked up again when the
+phone closed the app meanwhile.
 
 ## Set in the app
 
@@ -17,16 +27,16 @@ the app, the privacy statement and the terms open on a sheet, and a picture she 
 | --- | --- |
 | Name | Blanche |
 | iOS bundle id / Android package | `nl.myblanche.app` |
-| Version | 1.1.0 — iOS `buildNumber` 2, Android `versionCode` 2 (raise both in `app.json` for every upload) |
+| Version | 1.2.0 — iOS `buildNumber` 3, Android `versionCode` 3 (raise both in `app.json` for every upload) |
 | Expo slug / URL scheme | `blanche` / `myblanche://` |
 | Icon | `assets/icon.png` (the script B on #FFFDF8, no transparency) |
 | Android adaptive icon | `assets/adaptive-icon.png` (the B inside the safe zone) on #FFFDF8, also as the monochrome icon |
-| Splash | `assets/splash-icon.png` (the Blanche wordmark) on #FFFDF8 |
+| Splash | `assets/splash-icon.png` (the Blanche wordmark) on #FFFDF8, 220 wide; on Android 180, because Android cuts the opening picture to a circle of 192 dp (until 1.1.0 both ends of the wordmark were cut off) |
 | Encryption | `ios.config.usesNonExemptEncryption: false` (HTTPS only): no export compliance questions per upload |
 | Android permissions | INTERNET, ACCESS_NETWORK_STATE, VIBRATE (haptics), CAMERA ("Live op je hand", asked for when she opens it; a phone without a camera can still install the app: `plugins/withOptionalCamera.js`). Keeping a picture among the phone's photos needs none (`modules/save-picture`, Android 10 and later; older phones get the share sheet). Removed: storage, microphone, overlay, biometrics |
 | iOS permissions | camera ("Live op je hand") and adding to the photo library (only when she picks "Save Image" in the share sheet). The questions are in six languages: `locales/*.json` |
 | The website in the app | "Live op je hand", the privacy statement and the terms are pages of myblanche.nl shown inside the app (`src/components/SiteView.tsx`, `site/website/js/in-app.js`): a change to them on the website is in the app at once, without a new version |
-| Sign-in on the phone | kept in expo-secure-store (Keychain / Keystore), with the language and the moodboard |
+| Sign-in on the phone | kept in expo-secure-store (Keychain / Keystore), with the language, the moodboard and, for an hour, which payment is under way (`src/pay.ts`) |
 | Privacy statement | https://myblanche.nl/privacy/ (linked in Instellingen and under every sign-in) |
 | Account deletion | in the app: Profiel or Instellingen › "Account verwijderen"; on the web: https://myblanche.nl/account/ (sign in, then "Account verwijderen") |
 
@@ -57,14 +67,14 @@ out of every team list.
 
 ## Review notes
 
-App Store Connect › App Review Information: `app-store/review-notes.md`. Play Console › App access:
+App Store Connect › App Review Information: `app-store/review-notes.md`. Play Console › App content › App access, the
+instruction next to the review login (max 500 characters; since 1.2.0):
 
-> Blanche is the booking app of a nail, lash and brow studio in Nijmegen (NL). Sign in on the "Profiel" tab with the
-> e-mail address below; the app asks for a 6-digit code: use the code below (no e-mail is sent for this account).
-> Bookings and orders of this account are marked as review data: they do not block real clients' times. Payments
-> happen in the studio; the app sells nothing and has no in-app purchases (gift cards and passes are ordered in the
-> app and paid in the studio).
-> E-mail: (the review login's address) · Code: (the review login's code)
+> Blanche signs in with an e-mail address and a code, no password. Open the Profiel tab, enter the e-mail address above
+> and tap 'Stuur mij een code'. No e-mail is sent for this account: type the 6-digit code from the password field and tap
+> 'Inloggen'. You can book, cancel and buy a subscription (Boeken), a pass (Club) or a gift card (Shop). For this account
+> Stripe's payment page is skipped: it counts as paid at once and costs nothing. English: Profiel > icon at the top >
+> English.
 
 ## App Privacy (App Store) and Data safety (Google Play)
 
@@ -74,7 +84,9 @@ mails through Amazon SES, as processors):
 
 - Contact info: name, e-mail address, phone number (optional)
 - Identifiers: user id (her account at Huidly)
-- Purchases: gift card and pass orders (paid in the studio, no payment data in the app)
+- Purchases: gift cards, passes and subscriptions she bought. Paid in the studio or on Stripe's own page: her bank or card
+  details go to Stripe only and never pass through the app or Huidly, so they are not declared as collected (Apple's App
+  Privacy Details and Google's Data safety help both say so for an outside payment service)
 - User content: notes she writes with a booking; the looks she saves (moodboard) once she is signed in
 - Other: appointments and waiting-list wishes, Club points
 

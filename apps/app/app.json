@@ -61,7 +61,7 @@
     "plugins": [
       ["expo-router", { "asyncRoutes": { "web": false } }],
       "expo-font",
-      ["expo-splash-screen", { "backgroundColor": "#FFFDF8", "image": "./assets/splash-icon.png", "imageWidth": 220 }],
+      ["expo-splash-screen", { "backgroundColor": "#FFFDF8", "image": "./assets/splash-icon.png", "imageWidth": 220, "android": { "imageWidth": 180 } }],
       [
         "expo-localization",
         {
