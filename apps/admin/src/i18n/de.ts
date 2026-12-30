@@ -780,7 +780,6 @@ export const de: Messages = {
   'subs.sell': 'Abo abschließen…',
   'subs.sold': 'Abo für {name} angelegt.',
   'subs.on': 'Kundinnen können ein Abo abschließen',
-  'subs.off': 'Kundinnen können gerade kein Abo abschließen',
   'subs.onAsk': 'Abos einschalten? Kundinnen können dann sofort eins abschließen, zu diesen Preisen und Bedingungen.',
   'subs.carry': 'Eine Behandlung, die sie nicht nutzt',
   'subs.carry.0': 'verfällt am Ende des Zeitraums',

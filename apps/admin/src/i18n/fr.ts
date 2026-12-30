@@ -780,7 +780,6 @@ export const fr: Messages = {
   'subs.sell': 'Prendre un abonnement…',
   'subs.sold': 'Abonnement créé pour {name}.',
   'subs.on': 'Les clientes peuvent prendre un abonnement',
-  'subs.off': 'Les clientes ne peuvent pas prendre d’abonnement pour l’instant',
   'subs.onAsk': 'Activer les abonnements ? Les clientes pourront tout de suite en prendre un, à ces prix et conditions.',
   'subs.carry': 'Un soin qu’elle n’utilise pas',
   'subs.carry.0': 'est perdu à la fin de la période',

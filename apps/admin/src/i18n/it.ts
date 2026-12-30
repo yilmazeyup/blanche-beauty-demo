@@ -780,7 +780,6 @@ export const it: Messages = {
   'subs.sell': 'Attiva un abbonamento…',
   'subs.sold': 'Abbonamento creato per {name}.',
   'subs.on': 'Le clienti possono attivare un abbonamento',
-  'subs.off': 'Le clienti ora non possono attivare un abbonamento',
   'subs.onAsk': 'Attivare gli abbonamenti? Le clienti potranno attivarne uno subito, con questi prezzi e condizioni.',
   'subs.carry': 'Un trattamento non usato',
   'subs.carry.0': 'scade alla fine del periodo',

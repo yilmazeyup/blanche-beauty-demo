@@ -780,7 +780,6 @@ export const en: Messages = {
   'subs.sell': 'Start a subscription…',
   'subs.sold': 'Subscription for {name} created.',
   'subs.on': 'Clients can take out a subscription',
-  'subs.off': 'Clients cannot take out a subscription now',
   'subs.onAsk': 'Switch subscriptions on? Clients can then take one out at once, with these prices and conditions.',
   'subs.carry': 'A treatment she does not use',
   'subs.carry.0': 'lapses at the end of the period',

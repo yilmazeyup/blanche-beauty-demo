@@ -780,7 +780,6 @@ export const nl = {
   'subs.sell': 'Abonnement afsluiten…',
   'subs.sold': 'Abonnement voor {name} aangemaakt.',
   'subs.on': 'Klanten kunnen een abonnement afsluiten',
-  'subs.off': 'Klanten kunnen nu geen abonnement afsluiten',
   'subs.onAsk': 'Abonnementen aanzetten? Klanten kunnen er dan meteen een afsluiten, met deze prijzen en voorwaarden.',
   'subs.carry': 'Een behandeling die ze niet gebruikt',
   'subs.carry.0': 'vervalt aan het eind van de periode',

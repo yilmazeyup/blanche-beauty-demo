@@ -340,7 +340,7 @@ function PlansForm({ onDone }: { onDone: () => void }) {
     <form className="set-part set-body sub-rules" onSubmit={submit}>
       <label className="toggle-line set-big">
         <input type="checkbox" checked={draft.rules.on} onChange={(e) => setRules({ on: e.target.checked })} />
-        <span>{t(draft.rules.on ? 'subs.on' : 'subs.off')}</span>
+        <span>{t('subs.on')}</span>
       </label>
       <div className="set-fields">
         <label>
