@@ -13,13 +13,20 @@ privacy statement and the terms open on a sheet, and a picture she takes is kept
 
 Version 1.2.0 (build 3) brings paying online: a subscription, a Club pass or a gift card is paid at once on Stripe's
 page, which opens over the app, and the studio gets the money in its own Stripe account. What a client can pay online
-comes from Huidly (`offer` of the Club): until the studio switches it on, the app offers what 1.1.0 did (pay in the
-studio). Sent to both stores for review on 29 Dec 2026, and **released by hand** once the studio has switched online
-payment and subscriptions on, because its store texts say so: in App Store Connect the approved version waits as
-"Pending Developer Release" (`app-store/README.md`), in Play Console it waits under "Publishing overview" (managed
-publishing is on since that day; there "Publish changes" releases it, with the new store text). Also new: the keyboard
-no longer covers what she types, one tap is enough with the keyboard open, and a payment is picked up again when the
-phone closed the app meanwhile.
+comes from Huidly (`offer` of the Club): while the studio has it switched off, the app offers what 1.1.0 did (pay in the
+studio). Sent to both stores for review on 29 Dec 2026 and released by hand on 30 Dec (App Store 15:44, Google Play about
+15:45 Turkish time), right after the studio had switched online payment and subscriptions on. Managed publishing stays on
+in Play Console: a next version waits there too, under "Publishing overview", until "Publish changes". Also new: the
+keyboard no longer covers what she types, one tap is enough with the keyboard open, and a payment is picked up again when
+the phone closed the app meanwhile.
+
+**For the next version**: the studio chose a shortest term of six payments (30 Dec 2026: half a year for BIAB nude, a year
+for what comes every two months). 1.2.0 says it on the page where she takes a subscription; the cards and the question
+when she stops say it since that day too, in the web app at once and on the phones with the next version. The store text
+does not mention it yet: under "Abonnement" in `description-nl.txt`, make the second line end in "Daarna schrijven we het
+vanzelf af." and the last one "Opzeggen doe je zelf, met één tik in je profiel. Hoe lang je er minstens aan vastzit, staat
+erbij voordat je betaalt."; in `app-store/review-notes.md`, item 8, "stop at any time; it runs on until its shortest term
+is over".
 
 ## Set in the app
 

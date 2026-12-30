@@ -5,10 +5,8 @@ as it is pasted; the limit and the length are next to its title. Only what the a
 
 **These are the texts of version 1.2.0 (paying online), written on 29 Dec 2026.** They are true once the studio has
 switched on online payment and subscriptions in its panel (`https://huidly.com/api/klant/blanche/club/program`:
-`offer.online` is `true` and `offer.subs` is there with `pay: "online"`). So 1.2.0 is reviewed beforehand but released by
-hand after that, with these texts. If only online payment is on by then, leave the paragraph "Abonnement" out of the
-description and the subscription out of "Wat is er nieuw". What the stores show until then (1.1.0) is in this folder's
-history, commit a48daa3.
+`offer.online` is `true` and `offer.subs` is there with `pay: "online"`): so since 30 Dec 2026, the day 1.2.0 came out in
+both stores. What to change in the next version is in `README.md`.
 
 ## App Store (App Store Connect › App-informatie / Versie)
 

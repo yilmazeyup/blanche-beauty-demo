@@ -57,9 +57,10 @@ export function SubRow({ sub: s }: { sub: ClubSub }) {
   if (s.toPay) lines.push({ text: t(payable ? 'sub.failed' : 'sub.dueStudio', { p: euro(s.toPay.amount) }), strong: true });
   for (const [until, ids] of free) lines.push({ text: t('sub.ready', { d: day(until), t: words.names(ids) }) });
   if (booked.length) lines.push({ text: t('sub.booked', { t: words.names(booked) }) });
+  // Also after she stopped, while the shortest term she took it for still runs. Without the studio's payment account
+  // nothing is collected any more: she pays it there.
+  if (s.next) lines.push({ text: t(online && club.offer?.repay !== false ? 'sub.nextOnline' : 'sub.nextStudio', { p: euro(s.next.amount), d: day(s.next.on) }) });
   if (s.status === 'stopped' && s.endsOn) lines.push({ text: t('sub.runsOut', { d: day(s.endsOn) }) });
-  // Without the studio's payment account nothing is collected any more: she pays it there.
-  else if (s.next) lines.push({ text: t(online && club.offer?.repay !== false ? 'sub.nextOnline' : 'sub.nextStudio', { p: euro(s.next.amount), d: day(s.next.on) }) });
   const payments = s.periods.filter((p) => s.status !== 'ordered' || p.status !== 'due');
 
   const put = (sub: ClubSub | undefined) => {
@@ -94,7 +95,7 @@ export function SubRow({ sub: s }: { sub: ClubSub }) {
 
   // Stopping while a payment is still open ends it at the last paid day, which may be behind her: nothing more to pay.
   const stopsAt = s.stopsOn;
-  const stopText = s.toPay && (!stopsAt || stopsAt < isoDay(new Date())) ? t('sub.stopNow', { p: euro(s.toPay.amount) }) : t('sub.stopAsk', { d: stopsAt ? day(stopsAt) : '' });
+  const stopText = s.toPay && (!stopsAt || stopsAt < isoDay(new Date())) ? t('sub.stopNow', { p: euro(s.toPay.amount) }) : t(s.next && stopsAt && s.next.on <= stopsAt ? 'sub.stopAskMin' : 'sub.stopAsk', { d: stopsAt ? day(stopsAt) : '', e: words.every(s.every), p: euro(s.price) });
   const tag = s.status === 'active' ? { bg: theme.c.okSoft, color: theme.c.ok } : { bg: theme.c.field, color: isLive(s) ? theme.c.ink : theme.c.muted };
   return (
     <View style={{ gap: 12, padding: 16, borderRadius: theme.r, backgroundColor: theme.c.sand }}>

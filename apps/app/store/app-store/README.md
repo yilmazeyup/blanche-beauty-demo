@@ -84,9 +84,9 @@ Approved on 27 Dec 2026, 21:05 Turkish time, and live at once.
 
 29 Dec 2026, 12:06 Turkish time: version 1.2.0 (build 3) went to App Review (review submission
 `6d28ec8a-6bd5-435a-a273-93d1964c1025`). New in it: paying online on Stripe's page for a subscription, a Club pass or a
-gift card. **It is released by hand** (`releaseType` `MANUAL`): after approval it waits as "Pending Developer Release"
-until the studio has switched online payment and subscriptions on, because the store texts say so. Then "Release this
-version" in App Store Connect, or:
+gift card. It was released by hand (`releaseType` `MANUAL`): approved, it waited as "Pending Developer Release" until the
+studio had switched online payment and subscriptions on, because the store texts say so. Released on 30 Dec 2026, 15:44
+Turkish time, with:
 
 ```
 python3 -I asc.py POST /v1/appStoreVersionReleaseRequests '{"data":{"type":"appStoreVersionReleaseRequests","relationships":{"appStoreVersion":{"data":{"type":"appStoreVersions","id":"b6945477-8e7a-4083-b2b4-c757b629e78a"}}}}}'

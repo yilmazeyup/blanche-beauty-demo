@@ -18,7 +18,7 @@ type CardProps = {
   combi: boolean;
   name: string;
   body: string;
-  /** What it comes to: the visit's length, or what she gets how often. */
+  /** What it comes to: the visit's length, or what she gets how often and for how long at least. */
   fact: { icon: IconName; text: string };
   price: string;
   per: string;
@@ -106,7 +106,7 @@ export function LivePlanCard({ plan, mine }: { plan: SubPlan; mine: ClubSub | nu
       combi={isCombi(plan)}
       name={huidlyText(plan.name)}
       body={huidlyText(plan.text)}
-      fact={{ icon: 'calendar', text: words.gives(plan.every, plan.treatments) }}
+      fact={{ icon: 'calendar', text: [words.gives(plan.every, plan.treatments), ...(plan.min > 1 ? [t('sub.min', { m: words.months(plan.min * plan.every) })] : [])].join('\n') }}
       price={euro(plan.price)}
       per={words.per(plan.every)}
       was={plan.was && plan.was > plan.price ? text(PLANS_TEXT.usually).replace('{p}', euro(plan.was)) : null}

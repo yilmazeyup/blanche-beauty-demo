@@ -9,7 +9,7 @@
 // art. 6:230o BW asks since June 2026).
 import { account } from '../account.js';
 import { api } from '../api.js';
-import { itemLine, longDate as fullDate, myClub, perOf, spaced, toCheckout } from '../club.js';
+import { everyOf, itemLine, longDate as fullDate, myClub, perOf, spaced, toCheckout } from '../club.js';
 import { $, APP_OPEN, L, LOCALE, REFILL_MAILS, S, appLink, byId, cancelRule, colon, esc, img, link, locationOf, money, onUpdate, state } from '../core.js';
 import { arrow } from '../shell.js';
 import { errorText, signIn } from '../signin.js';
@@ -170,9 +170,10 @@ function subItem(s) {
   for (const [until, ids] of free) lines.push(S('subReady', { d: esc(longDate(until)), t: `<b>${esc(namesOf(ids))}</b>` }));
   const booked = s.open.filter((o) => o.appointment).map((o) => o.treatment);
   if (booked.length) lines.push(S('subBooked', { t: esc(namesOf(booked)) }));
+  // Also after she stopped, while the shortest term she took it for still runs. Without the studio's payment account
+  // nothing is collected any more: she pays it there.
+  if (s.next) lines.push(S(online && mine.club?.offer?.repay !== false ? 'subNextOnline' : 'subNextStudio', { p: money(s.next.amount), d: esc(longDate(s.next.on)) }));
   if (s.status === 'stopped') lines.push(S('subRunsOut', { d: esc(longDate(s.endsOn)) }));
-  // Without the studio's payment account nothing is collected any more: she pays it there.
-  else if (s.next) lines.push(S(online && mine.club?.offer?.repay !== false ? 'subNextOnline' : 'subNextStudio', { p: money(s.next.amount), d: esc(longDate(s.next.on)) }));
 
   const first = [...free.values()][0]?.[0];
   const asking = ui.ask === `stop:${s.id}`;
@@ -191,7 +192,7 @@ function subItem(s) {
       <p>${money(s.price)} ${esc(perOf(s.every))} · ${esc(s.number)}</p>
       ${lines.map((x) => `<p class="fine">${x}</p>`).join('')}
       ${acts ? `<div class="actions">${acts}</div>` : ''}
-      ${asking ? `<div class="confirm-box" role="group" aria-label="${esc(S('subStop'))}"><p>${s.toPay && s.stopsOn < today() ? S('subStopNow', { p: money(s.toPay.amount) }) : S('subStopAsk', { d: esc(longDate(s.stopsOn)) })}</p><div class="actions">${button('stop-sub', s.id, 'subStopYes', 'btn btn-ink btn-sm')}<button type="button" class="link" data-ask="">${S('notNow')}</button></div></div>` : ''}
+      ${asking ? `<div class="confirm-box" role="group" aria-label="${esc(S('subStop'))}"><p>${s.toPay && s.stopsOn < today() ? S('subStopNow', { p: money(s.toPay.amount) }) : S(s.next && s.next.on <= s.stopsOn ? 'subStopAskMin' : 'subStopAsk', { d: esc(longDate(s.stopsOn)), e: esc(everyOf(s.every)), p: money(s.price) })}</p><div class="actions">${button('stop-sub', s.id, 'subStopYes', 'btn btn-ink btn-sm')}<button type="button" class="link" data-ask="">${S('notNow')}</button></div></div>` : ''}
       ${paid.length ? `<details class="sub-paid"><summary>${S('subPayments')} (${paid.length})</summary><ul>${paid.map((p) => `<li><span>${esc(longDate(p.from))} – ${esc(longDate(p.until))}</span><span>${money(p.amount)} · ${S(`perSt_${p.status}`)}</span></li>`).join('')}</ul></details>` : ''}
       ${runs ? withdrawing('sub', s.id, s.withdraw, S('withdrawSub', { p: money(s.withdraw?.back ?? 0) }), { how: online, booked: booked.length > 0 }) : ''}
     </div>

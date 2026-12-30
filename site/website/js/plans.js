@@ -262,7 +262,7 @@ function livePlan(p) {
     <article class="plan">
       <h3>${esc(Lx(p.name))}</h3>
       ${p.text ? `<p>${esc(Lx(p.text))}</p>` : ''}
-      <ul class="ticks"><li>${esc(capital(everyOf(p.every)))}: ${esc(givesOf(p))}</li></ul>
+      <ul class="ticks"><li>${esc(capital(everyOf(p.every)))}: ${esc(givesOf(p))}</li>${p.min > 1 ? `<li>${S('subMin', { m: esc(monthsOf(p.min * p.every)) })}</li>` : ''}</ul>
       <p class="plan-price"><b>${money(p.price)}</b> <span>${esc(perOf(p.every))}</span>${p.was ? `<small>${esc(C().usually).replace('{p}', `<s>${money(p.was)}</s>`)}</small>` : ''}</p>
       <button type="button" class="link" data-sub-take="${esc(p.id)}" aria-controls="sub-order">${S('subTake')} ${arrow}</button>
     </article>`;
