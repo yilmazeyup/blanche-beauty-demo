@@ -95,5 +95,13 @@ python3 -I asc.py POST /v1/appStoreVersionReleaseRequests '{"data":{"type":"appS
 The version, its texts and the submission were made through the API (`appStoreVersions`, `appStoreVersionLocalizations`,
 `appStoreReviewDetails`, `reviewSubmissions`); the screenshots and the review account's sign-in came along from 1.1.0.
 
-From April 2027 Apple takes only builds made with Xcode 27 or later (upload warning 90725; this one is made with the
-iOS 26.2 SDK).
+## Version 1.2.1
+
+31 Dec 2026, 12:19 Turkish time: version 1.2.1 (build 4) went to App Review (review submission
+`1efe423b-776c-4958-b781-346a13193e37`), released automatically once approved (`releaseType` `AFTER_APPROVAL`). New in
+it: the subscriptions stand on top of "Boeken". The description says that she stops a subscription herself and reads the
+shortest term before she pays; item 8 of the review notes says where the subscriptions are now. The screenshots came along
+from 1.2.0: `2-boeken.png` still shows the page without the row of subscriptions.
+
+From April 2027 Apple takes only builds made with Xcode 27 or later (upload warning 90725; 1.2.1 is made with the iOS
+26.2 SDK).

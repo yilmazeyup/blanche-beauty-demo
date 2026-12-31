@@ -3,10 +3,10 @@
 Everything a client reads in the App Store and on Google Play, in Dutch. Each text sits between the `---` lines exactly
 as it is pasted; the limit and the length are next to its title. Only what the app really does is promised.
 
-**These are the texts of version 1.2.0 (paying online), written on 29 Dec 2026.** They are true once the studio has
-switched on online payment and subscriptions in its panel (`https://huidly.com/api/klant/blanche/club/program`:
-`offer.online` is `true` and `offer.subs` is there with `pay: "online"`): so since 30 Dec 2026, the day 1.2.0 came out in
-both stores. What to change in the next version is in `README.md`.
+**These are the texts of version 1.2.1 (the subscriptions on top of "Boeken"), written on 31 Dec 2026.** They are true
+since 30 Dec 2026, the day the studio switched on online payment and subscriptions in its panel
+(`https://huidly.com/api/klant/blanche/club/program`: `offer.online` is `true` and `offer.subs` is there with
+`pay: "online"`).
 
 ## App Store (App Store Connect › App-informatie / Versie)
 
@@ -31,11 +31,11 @@ Boek je BIAB, lash lift of brow lamination bij Blanche in Nijmegen. Kies een dag
 BIAB,nagels,nail art,gellak,wimpers,lash lift,brow lamination,brows,nagelstudio,Nijmegen,afspraak
 ---
 
-### Beschrijving (max 4000) — 2358, in `description-nl.txt` (the same text as Google Play's full description)
+### Beschrijving (max 4000) — 2412, in `description-nl.txt` (the same text as Google Play's full description)
 
-### Wat is er nieuw (versie 1.2.0) — 295
+### Wat is er nieuw (versie 1.2.1) — 163
 ---
-Nieuw: betalen in de app. Neem een abonnement op je vaste behandeling, koop een pas of bestel een cadeaubon, en betaal meteen met iDEAL | Wero of je kaart. Je abonnement staat bij het boeken al klaar en opzeggen doe je zelf, met één tik. Ook fijner: het toetsenbord bedekt niet meer wat je typt.
+De abonnementen staan nu bovenaan bij Boeken, met de prijs en hoe lang je er minstens aan vastzit. Tik er een aan om te zien wat je krijgt en om het af te sluiten.
 ---
 
 ### Overig
@@ -59,11 +59,11 @@ Blanche
 Boek nagels, wimpers en brows bij Blanche in Nijmegen. Meteen bevestigd.
 ---
 
-### Volledige beschrijving (max 4000) — 2358, in `description-nl.txt`
+### Volledige beschrijving (max 4000) — 2412, in `description-nl.txt`
 
-### Wat is er nieuw (versie 1.2.0, max 500) — 295
+### Wat is er nieuw (versie 1.2.1, max 500) — 163
 ---
-Nieuw: betalen in de app. Neem een abonnement op je vaste behandeling, koop een pas of bestel een cadeaubon, en betaal meteen met iDEAL | Wero of je kaart. Je abonnement staat bij het boeken al klaar en opzeggen doe je zelf, met één tik. Ook fijner: het toetsenbord bedekt niet meer wat je typt.
+De abonnementen staan nu bovenaan bij Boeken, met de prijs en hoe lang je er minstens aan vastzit. Tik er een aan om te zien wat je krijgt en om het af te sluiten.
 ---
 
 ### Overig

@@ -15,18 +15,16 @@ Version 1.2.0 (build 3) brings paying online: a subscription, a Club pass or a g
 page, which opens over the app, and the studio gets the money in its own Stripe account. What a client can pay online
 comes from Huidly (`offer` of the Club): while the studio has it switched off, the app offers what 1.1.0 did (pay in the
 studio). Sent to both stores for review on 29 Dec 2026 and released by hand on 30 Dec (App Store 15:44, Google Play about
-15:45 Turkish time), right after the studio had switched online payment and subscriptions on. Managed publishing stays on
-in Play Console: a next version waits there too, under "Publishing overview", until "Publish changes". Also new: the
-keyboard no longer covers what she types, one tap is enough with the keyboard open, and a payment is picked up again when
-the phone closed the app meanwhile.
+15:45 Turkish time), right after the studio had switched online payment and subscriptions on. For this version alone
+managed publishing was on in Play Console (an approved version then waits under "Publishing overview" until "Publish
+changes"); it is off again since 31 Dec 2026. Also new: the keyboard no longer covers what she types, one tap is enough
+with the keyboard open, and a payment is picked up again when the phone closed the app meanwhile.
 
-**For the next version**: the studio chose a shortest term of six payments (30 Dec 2026: half a year for BIAB nude, a year
-for what comes every two months). 1.2.0 says it on the page where she takes a subscription; the cards and the question
-when she stops say it since that day too, in the web app at once and on the phones with the next version. The store text
-does not mention it yet: under "Abonnement" in `description-nl.txt`, make the second line end in "Daarna schrijven we het
-vanzelf af." and the last one "Opzeggen doe je zelf, met één tik in je profiel. Hoe lang je er minstens aan vastzit, staat
-erbij voordat je betaalt."; in `app-store/review-notes.md`, item 8, "stop at any time; it runs on until its shortest term
-is over".
+Version 1.2.1 (build 4) has the subscriptions on top of "Boeken", in a row of small cards that scrolls sideways: until
+1.2.0 they stood under all the treatments, three and a half screens down, where they were hard to find. The shortest term
+of a subscription (six payments, chosen by the studio on 30 Dec 2026) stands on the cards and in the question when she
+stops. Sent to both stores for review on 31 Dec 2026 (App Store 12:19, Google Play 12:30 Turkish time); each
+releases it by itself once it is approved.
 
 ## Set in the app
 
@@ -34,7 +32,7 @@ is over".
 | --- | --- |
 | Name | Blanche |
 | iOS bundle id / Android package | `nl.myblanche.app` |
-| Version | 1.2.0 — iOS `buildNumber` 3, Android `versionCode` 3 (raise both in `app.json` for every upload) |
+| Version | 1.2.1 — iOS `buildNumber` 4, Android `versionCode` 4 (raise both in `app.json` for every upload) |
 | Expo slug / URL scheme | `blanche` / `myblanche://` |
 | Icon | `assets/icon.png` (the script B on #FFFDF8, no transparency) |
 | Android adaptive icon | `assets/adaptive-icon.png` (the B inside the safe zone) on #FFFDF8, also as the monochrome icon |

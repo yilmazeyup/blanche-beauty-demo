@@ -1,8 +1,8 @@
-# App Review Information › Notes (App Store Connect), since version 1.2.0
+# App Review Information › Notes (App Store Connect), since version 1.2.1
 
-The text between the lines, as it stands in App Store Connect (max 4000 characters; 3691). Item 8 is what is new in
-the version; change it for the next one. The demo account sees online payment at any time, also before the studio has
-switched it on, and never gets to Stripe (Huidly, `offerOf` in `api/src/functions/club.js`).
+The text between the lines, as it stands in App Store Connect (max 4000 characters; 3713). Item 8 is what is new in
+the version; change it for the next one. The demo account sees online payment at any time, also while the studio has it
+switched off, and never gets to Stripe (Huidly, `offerOf` in `api/src/functions/club.js`).
 
 ---
 Blanche: booking app of a nail, lash and brow studio in Nijmegen (NL), for its clients.
@@ -19,11 +19,11 @@ Blanche: booking app of a nail, lash and brow studio in Nijmegen (NL), for its c
 
 7. In-App Purchase: none. The app sells no digital content or features. All that is sold is for treatments given in person in the studio (gift cards, Club passes, a subscription to a treatment), so it is paid outside In-App Purchase (guideline 3.1.3(e)). Single appointments are paid in the studio.
 
-8. New in 1.2.0, paying online. Please sign in with the demo account first. For this account Stripe's page is skipped and a purchase counts as paid at once, so you can see everything behind it.
-- Subscription: "Boeken" tab > "Abonnementen" > "Neem dit abonnement" > tick the box > "Nu betalen". Then "Profiel" shows it, with "Opzeggen" (stop at any time) and "Overeenkomst herroepen" (withdraw within 14 days).
+8. Paying online, since 1.2.0; new in 1.2.1 is only that the subscriptions stand on top of the "Boeken" tab. Please sign in with the demo account first. For this account Stripe's page is skipped and a purchase counts as paid at once, so you can see everything behind it.
+- Subscription: "Boeken" tab > tap a card under "Abonnementen" > tick the box > "Nu betalen". Then "Profiel" shows it, with "Opzeggen" (stop at any time; it runs on until its shortest term is over) and "Overeenkomst herroepen" (withdraw within 14 days).
 - Club pass: "Club" tab > "Passen" > "Nu online betalen" > "Nu betalen".
 - Gift card: "Shop" tab > "Bestel een cadeaubon" > "Nu online betalen" > "Nu betalen" (no real gift code is made for this account).
-The studio switches online payment on in its own admin panel. We hold this version after approval and release it when that is on, so every client then sees what you see.
+The studio has online payment switched on, so every client sees what you see.
 
 9. Camera, since 1.1.0 (Home > Kleurstudio > "Live op je hand"): shows the client's own hand with a gel colour, nail shape and nail art. The image is worked out on the phone, never uploaded, and not stored by the app. Without a camera, "Probeer het met een foto" shows the same on a photo.
 ---
