@@ -66,6 +66,7 @@ export const nl = {
   'home.visitInside': 'In het pand van {place}.',
 
   'menu.title': 'Wat mag het *zijn*?',
+  'menu.treatments': 'Behandelingen',
   'menu.intro': 'Alles van Blanche, met tijd en prijs. Je betaalt in de studio.',
   'menu.filter': 'Kies een categorie',
   'menu.photoTitle': 'Twijfel je over je set?',
@@ -566,9 +567,7 @@ export const nl = {
   'months.two': 'twee maanden',
   'months.n': '{n} maanden',
   'months.many': '{n} maanden',
-  'sub.lede': 'Een vaste behandeling voor een lagere prijs. Je sluit je abonnement hier zelf af, in een paar minuten.',
-  'sub.ledeFree': 'Stoppen kan altijd.',
-  'sub.take': 'Neem dit abonnement',
+  'sub.lede': 'Een vaste behandeling voor een lagere prijs.',
   'sub.title': 'Je abonnement afsluiten',
   'sub.today': 'Vandaag betaal je {p}. Daarna schrijven we {e} {p} af van dezelfde rekening of kaart, voor het eerst op {d}.',
   'sub.todayStudio': 'Je betaalt in de studio, {e} {p}. Je abonnement loopt vanaf de dag dat je de eerste keer betaalt.',

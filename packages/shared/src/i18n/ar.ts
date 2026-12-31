@@ -66,6 +66,7 @@ export const ar: BlancheMessages = {
   'home.visitInside': 'داخل مبنى {place}.',
 
   'menu.title': 'ماذا *تختارين*؟',
+  'menu.treatments': 'الخدمات',
   'menu.intro': 'كل خدمات Blanche مع المدة والسعر. تدفعين في الاستوديو.',
   'menu.filter': 'اختاري فئة',
   'menu.photoTitle': 'محتارة في تصميم أظافرك؟',
@@ -566,9 +567,7 @@ export const ar: BlancheMessages = {
   'months.two': 'شهرين',
   'months.n': '{n} أشهر',
   'months.many': '{n} شهرًا',
-  'sub.lede': 'جلسة منتظمة بسعر أقل. تشتركين بنفسك هنا في بضع دقائق.',
-  'sub.ledeFree': 'يمكنك التوقف في أي وقت.',
-  'sub.take': 'اختاري هذا الاشتراك',
+  'sub.lede': 'جلسة منتظمة بسعر أقل.',
   'sub.title': 'إتمام اشتراكك',
   'sub.today': 'تدفعين اليوم {p}. بعد ذلك نخصم {p} {e} من الحساب نفسه أو البطاقة نفسها، ابتداءً من {d}.',
   'sub.todayStudio': 'تدفعين في الاستوديو {p} {e}. يبدأ اشتراكك من يوم الدفعة الأولى.',

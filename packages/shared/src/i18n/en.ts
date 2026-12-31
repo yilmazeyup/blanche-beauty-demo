@@ -66,6 +66,7 @@ export const en: BlancheMessages = {
   'home.visitInside': 'Inside the {place} building.',
 
   'menu.title': 'What’ll it *be*?',
+  'menu.treatments': 'Treatments',
   'menu.intro': 'Everything Blanche does, with time and price. You pay at the studio.',
   'menu.filter': 'Choose a category',
   'menu.photoTitle': 'Not sure about your set?',
@@ -566,9 +567,7 @@ export const en: BlancheMessages = {
   'months.two': 'two months',
   'months.n': '{n} months',
   'months.many': '{n} months',
-  'sub.lede': 'A regular treatment at a lower price. You take out your subscription right here, in a few minutes.',
-  'sub.ledeFree': 'Stop whenever you like.',
-  'sub.take': 'Take this subscription',
+  'sub.lede': 'A regular treatment at a lower price.',
   'sub.title': 'Taking out your subscription',
   'sub.today': 'Today you pay {p}. After that we collect {p} {e} from the same account or card, for the first time on {d}.',
   'sub.todayStudio': 'You pay in the studio, {p} {e}. Your subscription runs from the day you pay the first time.',

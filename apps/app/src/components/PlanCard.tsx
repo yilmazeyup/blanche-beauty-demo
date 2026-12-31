@@ -6,11 +6,14 @@ import type { ClubSub, SubPlan } from '@/api';
 import { PLANS_TEXT, serviceById, type Plan } from '@/data';
 import { useI18n } from '@/i18n';
 import { openWhatsApp } from '@/links';
-import { isCombi, useSubWords } from '@/subs';
+import { serviceOf } from '@/requests';
+import { useSubWords } from '@/subs';
 import { useTheme } from '@/theme';
 
 import { Button } from './Button';
 import { Icon, type IconName } from './Icon';
+import { Tap } from './Motion';
+import { Photo } from './Photo';
 import { Tag } from './Tag';
 import { Txt } from './Txt';
 
@@ -95,27 +98,54 @@ export function PlanCard({ plan }: { plan: Plan }) {
 }
 
 /**
- * One of the studio's subscriptions as Huidly sells it (26 Dec 2026): what she gets how often, the price for it, and the
- * way to take it (app/(studio)/abonnement/[id].tsx), or to her own once she has it.
+ * One of the studio's subscriptions as Huidly sells it, in the row at the top of the menu (31 Dec 2026: below all the
+ * treatments nobody found them): a photo of each treatment in it, the name, the price and for how long at least. A tap
+ * opens its own page with the rest (app/(studio)/abonnement/[id].tsx), or her own subscription once she has it.
  */
-export function LivePlanCard({ plan, mine }: { plan: SubPlan; mine: ClubSub | null }) {
+export function PlanTile({ plan, mine, width }: { plan: SubPlan; mine: ClubSub | null; width: number }) {
+  const theme = useTheme();
   const { t, text, euro, huidlyText } = useI18n();
   const words = useSubWords();
+  const photos = plan.treatments.map(serviceOf).filter((s) => s !== undefined);
+  const facts = [
+    plan.was && plan.was > plan.price ? text(PLANS_TEXT.usually).replace('{p}', euro(plan.was)) : null,
+    plan.min > 1 ? t('sub.min', { m: words.months(plan.min * plan.every) }) : null,
+  ].filter((fact) => fact !== null);
   return (
-    <Card
-      combi={isCombi(plan)}
-      name={huidlyText(plan.name)}
-      body={huidlyText(plan.text)}
-      fact={{ icon: 'calendar', text: [words.gives(plan.every, plan.treatments), ...(plan.min > 1 ? [t('sub.min', { m: words.months(plan.min * plan.every) })] : [])].join('\n') }}
-      price={euro(plan.price)}
-      per={words.per(plan.every)}
-      was={plan.was && plan.was > plan.price ? text(PLANS_TEXT.usually).replace('{p}', euro(plan.was)) : null}
+    <Tap
+      onPress={() => (mine ? router.navigate('/mijn') : router.push({ pathname: '/abonnement/[id]', params: { id: plan.id } }))}
+      style={{ width, flexDirection: 'row', borderRadius: theme.r, overflow: 'hidden', backgroundColor: theme.c.field, borderWidth: 1, borderColor: theme.c.lineStrong }}
     >
-      {mine ? (
-        <Button label={t('sub.toMine')} kind="outline" size="sm" icon="check" onPress={() => router.navigate('/mijn')} />
-      ) : (
-        <Button label={t('sub.take')} kind="ink" size="sm" onPress={() => router.push({ pathname: '/abonnement/[id]', params: { id: plan.id } })} />
-      )}
-    </Card>
+      {photos.length ? (
+        <View style={{ width: 84, gap: 1 }}>
+          {photos.map((s) => (
+            <Photo key={s.id} photo={s.photo} style={{ flex: 1 }} />
+          ))}
+        </View>
+      ) : null}
+      <View style={{ flex: 1, padding: 14, gap: 10 }}>
+        <Txt variant="heading">{huidlyText(plan.name)}</Txt>
+        <View style={{ marginTop: 'auto' }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 6 }}>
+            <Txt variant="bodyStrong" style={{ fontVariant: ['tabular-nums', 'lining-nums'] }}>
+              {euro(plan.price)}
+            </Txt>
+            <Txt variant="small" color={theme.c.inkSoft}>
+              {words.per(plan.every)}
+            </Txt>
+          </View>
+          <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 6 }}>
+            <View style={{ flex: 1 }}>
+              {(mine ? [t('sub.toMine')] : facts).map((fact) => (
+                <Txt key={fact} variant="caption" color={theme.c.muted}>
+                  {fact}
+                </Txt>
+              ))}
+            </View>
+            <Icon name={mine ? 'check' : 'arrow'} size={18} color={theme.c.ink} />
+          </View>
+        </View>
+      </View>
+    </Tap>
   );
 }
