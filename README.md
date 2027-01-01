@@ -201,6 +201,8 @@ checkers, Bing, link previews, AI assistants) found no word on them, and Google 
   the folders, with the title and description for the search results. A treatment the studio adds in Huidly shows on
   `/behandeling/?id=…` until it is added there; the build names the ones without a page.
 - Titles stay under 60 characters and descriptions under about 155, each with the service and Nijmegen in it.
+- https://myblanche.nl/ is registered in Google Search Console, with the line `google-site-verification` in
+  `site/website/index.html` as the proof (it has to stay) and sitemap.xml as the list of pages.
 
 When the studio changes its prices, the pages follow in the browser at once; update `data/catalog.json` with the next
 change to the site, so the HTML, the titles and the descriptions say the same.
