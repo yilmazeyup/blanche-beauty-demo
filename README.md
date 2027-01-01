@@ -170,19 +170,40 @@ GitHub Pages copy there and rewrote it on every request; it stays in the repo fo
 `npm run build:cf` (`scripts/build-cf.mjs`) builds `_cf/site/`: the website at the root of the domain, and `/app/` and
 `/admin/` in their own folders. The demo's help page and Instagram proposal (`/hulp/`, `/instagram/`) are only on the
 demo's own address. The pages get at build time what the Worker did to them: the demo's address becomes myblanche.nl, the
-demo's noindex comes out, and each page names its own address (canonical, og:url). It adds robots.txt, sitemap.xml (every page and treatment), the 404 page and, from `domain/pages/`:
+demo's noindex comes out, and each page names its own address (canonical, og:url). It adds robots.txt, sitemap.xml
+(every page and every service), the 404 page, the text of every page (below) and, from `domain/pages/`:
 - `_headers`: pages, code, styles, data and NailNet (`vendor/nails/`) are checked again on every visit (`no-cache`);
   pictures, films, fonts and MediaPipe are kept a day by browsers while Cloudflare's own cache asks Pages again each
   time; the app's and the panel's build files (a hash in their name) a year;
 - `_redirects`: old links to `/website/…` go to the same page at the root, and a folder without its slash to the folder
   (both 301, query and all);
-- `_worker.js` with `_routes.json`: a small Function for only two things that files cannot do: a treatment page
-  (`/behandeling/?id=…`) names its treatment and its own address in the HTML, and a link to a screen of the app
-  (`/app/kleurstudio`) opens the app with status 200. Everything else is a plain file, so the free plan's 100,000 Worker
-  requests a day are not spent on it.
+- `_worker.js` with `_routes.json`: a small Function for only two things that files cannot do: a link to a treatment
+  from before 2027, as the app still shares them (`/behandeling/?id=…`), goes on to the page of its service, and a link
+  to a screen of the app (`/app/kleurstudio`) opens the app with status 200. Everything else is a plain file, so the free
+  plan's 100,000 Worker requests a day are not spent on it.
 
 Cloudflare Pages takes files up to 25 MiB and 20,000 files; the build stops above that (the help film was re-encoded
 to 22 MiB for it).
+
+### Found in search engines (since 1 January 2027)
+
+The website draws itself in the browser, so its pages used to arrive empty: a reader without JavaScript (most SEO
+checkers, Bing, link previews, AI assistants) found no word on them, and Google knew only one. Since then:
+
+- **The text is in the page.** `scripts/prerender.mjs` runs the website's own code once per page while building, in Dutch
+  and on the menu in `site/website/data/catalog.json`, and writes the result into the HTML with the facts for search
+  engines (`site/website/js/facts.js`, schema.org: the studio, its services and prices, the questions of a page). In the
+  browser the same code finds its text in place and changes only what differs (`put` in `site/website/js/core.js`). A
+  page must therefore draw with `put`, and ask the browser for nothing before that which the script does not know.
+- **Every service has its own page**, under the words people search for: `/behandelingen/biab-nagels/`, `nail-art`,
+  `korean-lash-lift` and so on. `site/website/js/services.js` says which there are and which treatments of the menu stand
+  on each; the texts, in six languages, are in `site/website/js/pages/service-texts.js`; `scripts/service-pages.mjs` makes
+  the folders, with the title and description for the search results. A treatment the studio adds in Huidly shows on
+  `/behandeling/?id=…` until it is added there; the build names the ones without a page.
+- Titles stay under 60 characters and descriptions under about 155, each with the service and Nijmegen in it.
+
+When the studio changes its prices, the pages follow in the browser at once; update `data/catalog.json` with the next
+change to the site, so the HTML, the titles and the descriptions say the same.
 
 ### Deploying
 

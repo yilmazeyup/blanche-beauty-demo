@@ -3,6 +3,7 @@
 //   /app/      the member app, exported for the web
 //   /admin/    the studio's admin panel
 //   /hulp/     the help page with the explainer video, once it is in site/hulp/
+//   /website/  the studio's own website (site/website/), with a page for every service (scripts/service-pages.mjs)
 //   /404.html  the app again: GitHub Pages answers unknown addresses with it, so a link to a screen opens that screen
 // Everything in site/ is copied over as is.
 // Usage: node scripts/build-site.mjs [base path] [folder], by default the root (blanche.savastana.com) into _site/.
@@ -11,6 +12,7 @@ import { execSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { servicePages } from './service-pages.mjs';
 
 process.chdir(fileURLToPath(new URL('..', import.meta.url)));
 const base = (process.argv[2] ?? '/').replace(/\/$/, '');
@@ -21,6 +23,7 @@ fs.rmSync(out, { recursive: true, force: true });
 run(`npx expo export --platform web --output-dir "${out}/app"`, 'apps/app', { EXPO_BASE_URL: `${base}/app` });
 run(`npx vite build --base=${base}/admin/ --outDir "${out}/admin" --emptyOutDir`, 'apps/admin');
 fs.cpSync('site', out, { recursive: true });
+await servicePages(`${out}/website`);
 // The start page shows three photos of Blanche's own work.
 fs.mkdirSync(`${out}/photos`, { recursive: true });
 for (const photo of ['nails-red', 'lashes-lift', 'brows-map']) {

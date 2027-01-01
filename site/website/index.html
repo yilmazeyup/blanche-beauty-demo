@@ -4,17 +4,17 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <!-- Blanche's own website; booking, accounts and gift cards run on Huidly. The demo copy stays out of search results;
-         on myblanche.nl the Worker takes the next line out (domain/worker.js). -->
+         on myblanche.nl the build takes the next line out (scripts/build-cf.mjs). -->
     <meta name="robots" content="noindex, nofollow" />
     <meta name="theme-color" content="#FFFDF8" />
-    <title>Blanche · nagels, wimpers & brows in Nijmegen</title>
+    <title>Blanche · Nagelstudio in Nijmegen: BIAB, wimpers &amp; brows</title>
     <!-- Share preview: WhatsApp, Instagram DMs and LinkedIn show the site's hero with these. -->
-    <meta name="description" content="Blanche in Nijmegen: nagels, Korean lash lift en brow lamination aan de Sint Annastraat. Bekijk de prijzen en boek je afspraak meteen online." />
+    <meta name="description" content="Nagelsalon aan de Sint Annastraat in Nijmegen voor BIAB nagels, nail art, Korean lash lift en brow lamination. Zeven dagen open. Boek meteen online." />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Blanche" />
     <meta property="og:locale" content="nl_NL" />
-    <meta property="og:title" content="Blanche · nagels, wimpers &amp; brows in Nijmegen" />
-    <meta property="og:description" content="Blanche in Nijmegen: nagels, Korean lash lift en brow lamination aan de Sint Annastraat. Bekijk de prijzen en boek je afspraak meteen online." />
+    <meta property="og:title" content="Blanche · Nagelstudio in Nijmegen: BIAB, wimpers &amp; brows" />
+    <meta property="og:description" content="Nagelsalon aan de Sint Annastraat in Nijmegen voor BIAB nagels, nail art, Korean lash lift en brow lamination. Zeven dagen open. Boek meteen online." />
     <meta property="og:url" content="https://blanche.savastana.com/website/" />
     <meta property="og:image" content="https://blanche.savastana.com/website/img/blanche-og.jpg" />
     <meta property="og:image:width" content="1200" />
@@ -22,10 +22,13 @@
     <meta property="og:image:alt" content="Blanche: nagels, wimpers &amp; brows in Nijmegen" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="favicon.ico" />
+    <link rel="apple-touch-icon" href="apple-touch-icon.png" />
     <link rel="stylesheet" href="css/site.css" />
     <link rel="stylesheet" href="css/motion.css" />
     <script>try{var c=localStorage.getItem('blanche-coat');if(/^#[0-9a-f]{6}$/i.test(c||''))document.documentElement.style.setProperty('--coat',c)}catch(e){}</script>
     <link rel="stylesheet" href="css/kleurstudio.css" />
+    <!-- The first picture of the studio film: the largest thing on the page, so it may come first. -->
+    <link rel="preload" as="image" href="video/studio-film.jpg" fetchpriority="high" />
     <script type="module" src="js/app.js"></script>
   </head>
   <body data-page="home">

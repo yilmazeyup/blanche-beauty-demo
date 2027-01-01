@@ -1,7 +1,8 @@
 // The frame of every page: the header (menu, languages, Mijn Blanche, the booking button) and the footer with the
 // studio's place and hours, its contact details and KvK number. It draws itself again when the language changes or the live menu arrives.
 import { account } from './account.js';
-import { $, APP_OPEN, LANGS, LANG_NAMES, S, STORES, appLink, data, esc, link, onUpdate, reveal, setLang, state, weekdayName } from './core.js';
+import { $, APP_OPEN, L, LANGS, LANG_NAMES, S, STORES, appLink, byId, data, esc, link, onUpdate, put, reveal, serviceLink, setLang, state, weekdayName } from './core.js';
+import { SERVICES } from './services.js';
 
 // Plain labels and the booking button. The research of 2 Dec 2026 said at most four; on 3 Dec the user asked for the
 // prices in the menu too, so "Prijzen" goes to the price list and "Behandelingen" to the offer on the home page, which
@@ -63,22 +64,22 @@ function header() {
     return `<a href="${href(path)}"${cls}${current ? ' aria-current="page"' : ''}>${S(key)}</a>`;
   }).join('');
   const langs = LANGS.map((l) => `<option value="${l}"${l === state.lang ? ' selected' : ''}>${LANG_NAMES[l]}</option>`).join('');
-  $('#top').innerHTML = `
+  put($('#top'), `
     <nav class="top-nav" aria-label="${esc(S('menu'))}">${nav}</nav>
     <a class="top-brand" href="${link('')}">${brand()}</a>
     <div class="top-side">
       <label class="lang">${globe}<select id="lang" aria-label="${esc(S('language'))}">${langs}</select></label>
-      <a class="top-me" href="${link('account/')}">${person}<span>${me?.name ? esc(me.name.split(' ')[0]) : S('myBlanche')}</span></a>
+      <a class="top-me" href="${link('account/')}" aria-label="${esc(me?.name ? me.name.split(' ')[0] : S('myBlanche'))}">${person}<span>${me?.name ? esc(me.name.split(' ')[0]) : S('myBlanche')}</span></a>
       <a class="btn btn-cherry btn-sm top-book" href="${link('afspraak/')}">${S('bookShort')}</a>
       <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu"><span></span><span></span><span class="sr">${S('menu')}</span></button>
-    </div>`;
-  $('#menu').innerHTML = `
+    </div>`);
+  put($('#menu'), `
     <nav>${NAV.map(([path, key]) => `<a href="${href(path)}">${S(key)}</a>`).join('')}<a href="${link('account/')}">${S('myBlanche')}</a>${APP_OPEN ? `<a href="${appLink('')}">${S('theApp')}</a>` : ''}</nav>
     <div class="menu-foot">
       <a class="btn btn-cherry" href="${link('afspraak/')}">${S('bookNow')}</a>
       <label class="lang">${globe}<select id="lang-menu" aria-label="${esc(S('language'))}">${langs}</select></label>
       ${inStores()}
-    </div>`;
+    </div>`);
   for (const select of [$('#lang'), $('#lang-menu')]) select.addEventListener('change', (e) => setLang(e.target.value));
   const btn = $('.menu-btn');
   btn.addEventListener('click', () => {
@@ -108,7 +109,7 @@ function footer() {
     )
     .join('');
   const first = data.catalog.locations[0];
-  $('#foot').innerHTML = `
+  put($('#foot'), `
     <div class="foot-grid">
       <div class="foot-brand">
         <a href="${link('')}">${brand('on-dark')}</a>
@@ -138,12 +139,15 @@ function footer() {
         <a href="${link('privacy/')}">${S('privacy')}</a>
       </div>
     </div>
+    <nav class="foot-services" aria-label="${esc(S('navTreatments'))}">${SERVICES.filter((s) => s.covers.some((id) => byId[id]))
+      .map((s) => `<a href="${serviceLink(s)}">${esc(L(s.name))}</a>`)
+      .join('')}</nav>
     <div class="foot-fine">
       <span>© ${new Date().getFullYear()} Blanche · ${esc(first?.address ?? '')} ${esc(first?.city ?? '')}</span>
       ${business.kvk ? `<span>${S('kvk', { n: esc(business.kvk) })}</span>` : ''}
       <span>${S('vatShort')}</span>
       <span>${S('poweredBy')}</span>
-    </div>`;
+    </div>`);
 }
 
 /**
@@ -187,11 +191,16 @@ function bookBar() {
 }
 
 export function shell() {
-  document.body.insertAdjacentHTML(
-    'afterbegin',
-    `<a class="skip" href="#main">${S('skip')}</a><header class="top" id="top"></header><div class="menu" id="menu" hidden></div>`,
-  );
-  document.body.insertAdjacentHTML('beforeend', `<footer class="foot" id="foot"></footer>`);
+  // On myblanche.nl the frame came with the page (core.js, put).
+  if (!$('#top')) {
+    document.body.insertAdjacentHTML(
+      'afterbegin',
+      `<a class="skip" href="#main">${S('skip')}</a><header class="top" id="top"></header><div class="menu" id="menu" hidden></div>`,
+    );
+    document.body.insertAdjacentHTML('beforeend', `<footer class="foot" id="foot"></footer>`);
+  }
+  /** The page's Dutch title, as its HTML has it: written for search results, so it stays. */
+  const own = document.title;
   // The header turns solid once the page scrolls (over a photo it starts clear on the home page).
   const onScroll = () => document.body.classList.toggle('scrolled', scrollY > 24);
   addEventListener('scroll', onScroll, { passive: true });
@@ -203,7 +212,7 @@ export function shell() {
     $('.skip').textContent = S('skip');
     // The tab's title in the visitor's language (a treatment page names the treatment itself).
     const key = TITLES[document.body.dataset.page];
-    if (key) document.title = `${S(key)} · Blanche`;
+    document.title = state.lang === 'nl' || !key ? own : `${S(key)} · Blanche`;
   });
   account.onChange(header);
   bookBar();

@@ -3,7 +3,7 @@
 // a lightbox with the look's name and a way to book it. Photos load lazily in two sizes; clips play muted while in view
 // and not by themselves for someone who prefers less motion. The page's own texts are here, per language; the shared
 // ones come from js/i18n.js.
-import { $, $$, L, S, data, esc, link, onUpdate, params, state } from '../core.js';
+import { $, $$, L, S, data, esc, link, onUpdate, params, put, state } from '../core.js';
 import { arrow } from '../shell.js';
 
 const COPY = {
@@ -138,7 +138,7 @@ function tile(it, i) {
   const media =
     it.kind === 'video'
       ? `<video muted loop playsinline preload="none" poster="${link(`${it.src}.jpg`)}" data-src="${link(`${it.src}.mp4`)}" width="${it.w}" height="${it.h}"></video><span class="werk-tag">${esc(C().video)}</span>`
-      : `<img src="${link(`${it.src}-640.webp`)}" srcset="${link(`${it.src}-640.webp`)} 640w, ${link(`${it.src}-1280.webp`)} 1280w" sizes="(min-width: 1500px) 23vw, (min-width: 1100px) 31vw, (min-width: 640px) 46vw, 50vw" width="${it.w}" height="${it.h}" alt="" loading="lazy" decoding="async" />`;
+      : `<img src="${link(`${it.src}-640.webp`)}" srcset="${link(`${it.src}-640.webp`)} 640w, ${link(`${it.src}-1280.webp`)} 1280w" sizes="(min-width: 1500px) 23vw, (min-width: 1100px) 31vw, (min-width: 640px) 46vw, 50vw" width="${it.w}" height="${it.h}" alt="${esc(`${C().cats[it.cat]}: ${name(it)}, Blanche Nijmegen`)}" loading="lazy" decoding="async" />`;
   return `<button type="button" class="werk-item" data-i="${i}" data-cat="${it.cat}" aria-label="${label}">${media}</button>`;
 }
 
@@ -301,8 +301,7 @@ export function start() {
   onUpdate(async () => {
     list ??= fetch(link('data/werk.json')).then((r) => r.json());
     const { items } = await list;
-    main.innerHTML = page(items);
+    put(main, page(items));
     mount(main, items);
-    document.title = `${S('navWork')} · Blanche`;
   });
 }

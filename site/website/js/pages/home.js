@@ -6,7 +6,7 @@
 // top). How Blanche works ("Stil of kletsen?" first), the colours of the season on a real hand, looks, gift cards, the
 // app, Instagram, the visit, and working together.
 import { api } from '../api.js';
-import { $, APP_OPEN, REFILL_MAILS, STORES, appLink, byId, data, esc, hoursOn, img, inSentence, L, link, listOf, LOCALE, lookSpec, money, onUpdate, ownStore, reveal, S, saved, shadeArt, state, treatmentForShade, treatments, weekdayName } from '../core.js';
+import { $, APP_OPEN, REFILL_MAILS, STORES, appLink, byId, data, esc, hoursOn, img, inSentence, L, link, listOf, LOCALE, lookSpec, money, onUpdate, ownStore, put, reveal, S, saved, shadeArt, state, treatmentForShade, treatmentLink, treatments, weekdayName } from '../core.js';
 import { coat } from '../fx.js';
 import { palette, tryOn } from '../kleurstudio.js';
 import { arrow, brand, placeCard } from '../shell.js';
@@ -28,7 +28,7 @@ const score = (n) => new Intl.NumberFormat(LOCALE[state.lang], { minimumFraction
 /** "Vandaag open 09:00–21:00" or "Vandaag gesloten", from the hours in Huidly. */
 function today() {
   const h = hoursOn(place());
-  return h ? `<li class="open">${S('todayOpen', { a: h.open, b: h.close })}</li>` : `<li class="shut">${S('todayClosed')}</li>`;
+  return h ? `<li class="open" data-today>${S('todayOpen', { a: h.open, b: h.close })}</li>` : `<li class="shut" data-today>${S('todayClosed')}</li>`;
 }
 
 /**
@@ -68,8 +68,7 @@ function hero() {
   return `
     <section class="intro">
       <div class="intro-head">
-        <h1 class="hero-name">Blanche</h1>
-        <p class="hero-tagline">${TAGLINE}</p>
+        <h1><span class="hero-name">Blanche</span> <span class="hero-tagline">${TAGLINE}</span></h1>
       </div>
       <div class="film" role="group" aria-label="${esc(S('filmLabel'))}">${still('img-1782', 'left', link('werk/?soort=lashes'), esc(crafts.join(' & ')))}
         <figure class="film-main">
@@ -111,7 +110,7 @@ function menu() {
     const tagline = data.content.categories.find((x) => x.id === c.id)?.tagline;
     const rows = treatments()
       .filter((t) => t.category === c.id)
-      .map((t) => `<li><a href="${link(`behandeling/?id=${t.id}`)}"><span class="pl-name">${esc(L(t.name))}</span><span class="dots"></span>${arrow}</a></li>`)
+      .map((t) => `<li><a href="${treatmentLink(t.id)}"><span class="pl-name">${esc(L(t.name))}</span><span class="dots"></span>${arrow}</a></li>`)
       .join('');
     return `
       <article class="craft" data-reveal>
@@ -180,7 +179,7 @@ function looks() {
       const on = mine.includes(l.id);
       return `
       <article class="look" data-reveal style="--i: ${i}">
-        <a class="look-photo" href="${link(`afspraak/?behandeling=${l.service}&kleur=${l.shade}&look=${l.id}`)}"><img src="${img(l.photo)}" alt="" loading="lazy" /></a>
+        <a class="look-photo" href="${link(`afspraak/?behandeling=${l.service}&kleur=${l.shade}&look=${l.id}`)}"><img src="${img(l.photo)}" alt="${esc(`${L(l.name)}, ${L(t?.name)}`)}" loading="lazy" /></a>
         <button type="button" class="heart${on ? ' on' : ''}" data-save="${l.id}" aria-pressed="${on}" aria-label="${esc(S('saveLook'))}"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></button>
         <div class="look-text">
           <h3>${esc(L(l.name))}</h3>
@@ -447,7 +446,7 @@ export function start() {
   listen(main);
   let first = true;
   onUpdate(() => {
-    main.innerHTML = [hero(), facts(), menu(), values(), shades(), looks(), gift(), app(), insta(), visit(), cafeBand(), partners()].join('');
+    put(main, [hero(), facts(), menu(), values(), shades(), looks(), gift(), app(), insta(), visit(), cafeBand(), partners()].join(''));
     mount(main);
     reveal(main);
     // "Behandelingen" in the menu of another page opens this page at #aanbod: the section only exists once drawn, and

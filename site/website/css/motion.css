@@ -24,8 +24,8 @@
 /* ── The opening: the photo settles once, the words follow ───────────── */
 
 @media (prefers-reduced-motion: no-preference) {
-  .intro-head > * { animation: lift 0.6s ease-out both; }
-  .intro-head > :nth-child(2) { animation-delay: 0.06s; }
+  .intro-head h1 > * { animation: lift 0.6s ease-out both; }
+  .intro-head h1 > :nth-child(2) { animation-delay: 0.06s; }
   .film-frame, .film-still > a { animation: settle 1.2s cubic-bezier(0.22, 1, 0.36, 1) both; }
   .film-still.left > a { animation-delay: 0.1s; }
   .film-still.right > a { animation-delay: 0.18s; }

@@ -3,8 +3,10 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- The page of a service: scripts/service-pages.mjs makes /behandelingen/<slug>/ out of this file for every one in
+         js/services.js. At its own address it only shows a treatment of the menu that has no page yet (?id=…). -->
     <!-- Blanche's own website; booking, accounts and gift cards run on Huidly. The demo copy stays out of search results;
-         on myblanche.nl the Worker takes the next line out (domain/worker.js). -->
+         on myblanche.nl the build takes the next line out (scripts/build-cf.mjs). -->
     <meta name="robots" content="noindex, nofollow" />
     <meta name="theme-color" content="#FFFDF8" />
     <title>Behandeling · Blanche</title>
@@ -22,6 +24,7 @@
     <meta property="og:image:alt" content="Blanche: nagels, wimpers &amp; brows in Nijmegen" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="../favicon.ico" />
+    <link rel="apple-touch-icon" href="../apple-touch-icon.png" />
     <link rel="stylesheet" href="../css/site.css" />
     <link rel="stylesheet" href="../css/motion.css" />
     <script>try{var c=localStorage.getItem('blanche-coat');if(/^#[0-9a-f]{6}$/i.test(c||''))document.documentElement.style.setProperty('--coat',c)}catch(e){}</script>

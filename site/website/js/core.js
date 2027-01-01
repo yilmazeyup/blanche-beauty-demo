@@ -4,6 +4,7 @@
 import { api } from './api.js';
 import { lines } from './fx.js';
 import { STRINGS } from './i18n.js';
+import { pathOf } from './services.js';
 
 /** The site's root folder, wherever it is served (…/website/). */
 export const ROOT = new URL('../', import.meta.url);
@@ -75,16 +76,16 @@ export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&a
 /** A text in the current language; {name} is filled in, *word* becomes the serif accent. Values are put in as given. */
 export function S(key, vars = {}) {
   const raw = STRINGS[state.lang]?.[key] ?? STRINGS.nl[key] ?? key;
-  return raw
-    .replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m))
-    // The accent and the punctuation right after it stay on one line (the accent is a box: css/motion.css).
-    .replace(/\*([^*]+)\*([.,!?;:…’”»)،؟]*)/g, (m, word, after) => (after ? `<span class="nobr"><em>${word}</em>${after}</span>` : `<em>${word}</em>`));
+  return accent(raw.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m)));
 }
+/** *word* becomes the serif accent; the punctuation right after it stays on its line (the accent is a box: css/motion.css). */
+export const accent = (text) =>
+  text.replace(/\*([^*]+)\*([.,!?;:…’”»)،؟]*)/g, (m, word, after) => (after ? `<span class="nobr"><em>${word}</em>${after}</span>` : `<em>${word}</em>`));
 /** A text from the data in the current language. */
 export const L = (value) => (value && typeof value === 'object' ? (value[state.lang] ?? value.nl ?? '') : String(value ?? ''));
 
-/** A name inside a sentence: first letter lower-cased, except German nouns and Arabic. */
-export const inSentence = (s) => (state.lang === 'de' || state.lang === 'ar' ? s : s.charAt(0).toLocaleLowerCase(LOCALE[state.lang]) + s.slice(1));
+/** A name inside a sentence: first letter lower-cased, except German nouns, Arabic and abbreviations (BIAB). */
+export const inSentence = (s) => (state.lang === 'de' || state.lang === 'ar' || /^\p{Lu}{2}/u.test(s) ? s : s.charAt(0).toLocaleLowerCase(LOCALE[state.lang]) + s.slice(1));
 /** "dinsdag en woensdag", "الثلاثاء والأربعاء": a list the way each language joins it. */
 export const listOf = (items) => new Intl.ListFormat(LOCALE[state.lang], { type: 'conjunction' }).format(items);
 /** The colon after a label; French puts a no-break space before it. */
@@ -107,6 +108,9 @@ index();
 export const treatments = () => data.catalog.treatments;
 export const addOnsOf = (t) => (t?.addOns ?? []).map((id) => data.catalog.addOns.find((a) => a.id === id)).filter(Boolean);
 export const locationOf = (id) => data.catalog.locations.find((l) => l.id === id);
+/** The page of a service (services.js), and the one a treatment stands on. */
+export const serviceLink = (s) => link(`behandelingen/${s.slug}/`);
+export const treatmentLink = (id) => link(pathOf(id));
 export const photoOf = (t) => img(data.content.photos[t.id] ?? data.content.categoryPhotos[t.category] ?? 'nails-red');
 export const categoryName = (id) => L(data.catalog.categories.find((c) => c.id === id)?.name ?? id);
 export const priceLine = (t) => `${t.priceTo ? `${S('from')} ` : ''}${money(t.priceFrom)}`;
@@ -116,6 +120,39 @@ export const minutesOf = (t) => (t.minutesFrom ? `${t.minutesFrom}–${t.minutes
 export const treatmentForShade = (shade) => (!shade || shade.family === 'nude' ? 'biab-nude' : 'biab-art-2');
 /** The rest of a booking link for that colour: the design "gel polish" when it is level 2. */
 export const shadeArt = (shade) => (shade && shade.family !== 'nude' ? '&art=gel-polish' : '');
+
+// ── Drawing a page ───────────────────────────────────────────────────────
+//
+// On myblanche.nl every page arrives with its Dutch text in the HTML already: scripts/prerender.mjs runs this same code
+// at build time and writes what it puts into #main, the header, the menu and the footer (each marked data-pre). Search
+// engines and link previews that run no JavaScript read it there, and a visitor sees the page before the code is in.
+
+/** Puts html into el. What came with the page stays where it is as far as it is the same, so nothing flashes. */
+export function put(el, html) {
+  if (el.dataset.pre === undefined) {
+    el.innerHTML = html;
+    return;
+  }
+  delete el.dataset.pre;
+  const fresh = document.createElement('template');
+  fresh.innerHTML = html;
+  settle(el, fresh.content);
+}
+/** Makes `at` hold what `to` holds, replacing only the parts that differ. */
+function settle(at, to) {
+  const now = [...at.childNodes];
+  const next = [...to.childNodes];
+  next.forEach((node, i) => {
+    const old = now[i];
+    if (!old) return at.append(node);
+    if (old.isEqualNode(node)) return;
+    if (old.nodeType !== Node.ELEMENT_NODE || old.nodeName !== node.nodeName) return old.replaceWith(node);
+    for (const { name } of [...old.attributes]) if (!node.hasAttribute(name)) old.removeAttribute(name);
+    for (const { name, value } of [...node.attributes]) if (old.getAttribute(name) !== value) old.setAttribute(name, value);
+    settle(old, node);
+  });
+  for (const node of now.slice(next.length)) node.remove();
+}
 
 // ── Updates: a new language or the live menu from Huidly ─────────────────
 

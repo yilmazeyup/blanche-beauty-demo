@@ -7,7 +7,7 @@
 // there while Huidly answers for the Club (club/program, 20 Dec 2026); subscriptions and paying online through Stripe
 // while the studio has them on (`offer`, 26 Dec 2026).
 import { offerNow, program } from '../club.js';
-import { $, S, data, esc, link, onUpdate, state } from '../core.js';
+import { $, S, data, esc, link, onUpdate, put, state } from '../core.js';
 
 const NL = (b, club, offer) => `
   <h2>Wie zijn wij</h2>
@@ -84,9 +84,9 @@ export function start() {
   const draw = () => {
     const place = data.catalog.locations.find((l) => l.id === 'nijmegen');
     const b = { ...data.catalog.business, address: place?.address ?? '', city: place?.city ?? '' };
-    main.innerHTML = `
+    put(main, `
       <section class="page-head compact"><p class="eyebrow">${S('privacy')}</p><h1 class="display">${S('privacyTitle')}</h1></section>
-      <section class="band prose">${state.lang === 'nl' ? NL(b, club, offer) : `<p class="note">${S('privacyBinding')}</p>${EN(b, club, offer)}`}</section>`;
+      <section class="band prose">${state.lang === 'nl' ? NL(b, club, offer) : `<p class="note">${S('privacyBinding')}</p>${EN(b, club, offer)}`}</section>`);
   };
   onUpdate(draw);
   Promise.all([program(), offerNow()]).then(([p, o]) => {

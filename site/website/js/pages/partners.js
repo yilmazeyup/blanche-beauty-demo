@@ -5,7 +5,7 @@
 // studio gives them. Since the go-live (20 Dec 2026) the app is named only once the site leads to it (core.js APP_OPEN),
 // and "a personal discount code" is not offered until Huidly can make such codes. The page's own texts are here, per
 // language; the shared ones come from js/i18n.js.
-import { $, APP_OPEN, LOCALE, S, data, esc, img, link, onUpdate, reveal, state } from '../core.js';
+import { $, APP_OPEN, LOCALE, S, data, esc, img, link, onUpdate, put, reveal, state } from '../core.js';
 import { arrow } from '../shell.js';
 
 const COPY = {
@@ -319,8 +319,7 @@ function page() {
 export function start() {
   const main = $('#main');
   onUpdate(() => {
-    main.innerHTML = page();
+    put(main, page());
     reveal(main);
-    document.title = `${S('partnersEyebrow')} · Blanche`;
   });
 }

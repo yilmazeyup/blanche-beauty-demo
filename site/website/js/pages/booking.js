@@ -18,7 +18,7 @@
 import { account } from '../account.js';
 import { api } from '../api.js';
 import { dealPrice, itemLine, myClub, program } from '../club.js';
-import { $, $$, L, LOCALE, S, byId, cancelRule, categoryName, colon, data, esc, img, link, locationOf, money, onUpdate, params, photoOf, state, treatments } from '../core.js';
+import { $, $$, L, LOCALE, S, byId, cancelRule, categoryName, colon, data, esc, img, link, locationOf, money, onUpdate, params, photoOf, put, state, treatments } from '../core.js';
 import { errorText, signIn } from '../signin.js';
 
 const DAYS = 28;
@@ -1066,7 +1066,7 @@ export function start() {
     if (e.target.closest('[data-signout]')) account.signOut();
   });
   onUpdate(() => {
-    main.innerHTML = page();
+    put(main, page());
     drawTreatment();
     drawPlaces();
     drawStylist();

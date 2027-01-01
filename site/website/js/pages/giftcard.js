@@ -7,7 +7,7 @@
 import { account } from '../account.js';
 import { api } from '../api.js';
 import { offerNow, payChoice, toCheckout } from '../club.js';
-import { $, L, S, data, esc, link, money, onUpdate, params } from '../core.js';
+import { $, L, S, data, esc, link, money, onUpdate, params, put } from '../core.js';
 import { brand } from '../shell.js';
 import { errorText, signIn } from '../signin.js';
 
@@ -210,7 +210,7 @@ export function start() {
     if (e.target.closest('[data-signout]')) account.signOut();
   });
   onUpdate(() => {
-    main.innerHTML = page();
+    put(main, page());
     drawCards();
     drawWhere();
     drawYou();

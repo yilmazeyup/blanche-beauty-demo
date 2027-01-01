@@ -1,7 +1,7 @@
 // Kleurstudio: every gel colour of the studio on a real hand, by family. Pick one and book it (a nude shade is BIAB
 // nude, any other colour nail art level 2, gel polish), or take it back to the booking you came from (?terug=afspraak;
 // ?familie=nude shows the nude shades only, for BIAB nude).
-import { $, S, data, esc, img, link, onUpdate, params, shadeArt, treatmentForShade } from '../core.js';
+import { $, S, data, esc, img, link, onUpdate, params, put, shadeArt, treatmentForShade } from '../core.js';
 import { coat } from '../fx.js';
 import { palette, tryOn } from '../kleurstudio.js';
 import { arrow } from '../shell.js';
@@ -17,7 +17,7 @@ export function start() {
   const bookingLink = (s) =>
     params.get('behandeling') ? `afspraak/?behandeling=${params.get('behandeling')}&kleur=${s.id}` : `afspraak/?behandeling=${treatmentForShade(s)}${shadeArt(s)}&kleur=${s.id}`;
   onUpdate(() => {
-    main.innerHTML = `
+    put(main, `
       <section class="page-head compact">
         <p class="eyebrow">${S('shadeStudio')}</p>
         <h1 class="display">${S('studioPageTitle')}</h1>
@@ -42,7 +42,7 @@ export function start() {
           </a>
           <div class="studio-palette"></div>
         </div>
-      </section>${swatchBand()}`;
+      </section>${swatchBand()}`);
     const hand = tryOn($('.studio-hand', main), { photo: img('nails-hand'), alt: S('handAlt') });
     const pick = (s) => {
       current = s;

@@ -10,7 +10,7 @@
 // The page's own texts are here, per language; the shared ones come from js/i18n.js.
 import { account } from '../account.js';
 import { cafeDeal, myClub, program, spaced } from '../club.js';
-import { $, LOCALE, S, data, esc, hoursLine, hoursOn, link, onUpdate, openDaily, reveal, state } from '../core.js';
+import { $, LOCALE, S, data, esc, hoursLine, hoursOn, link, onUpdate, openDaily, put, reveal, state } from '../core.js';
 import { arrow, hoursList } from '../shell.js';
 
 const t = (nl, en, ar, fr, de, it) => ({ nl, en, ar, fr, de, it });
@@ -225,7 +225,7 @@ export function cafeBand() {
         <a class="cafe-line-mark" href="${link('cafe/')}" tabindex="-1" aria-hidden="true">${cafeMark()}</a>
         <div class="cafe-line-text">
           <h2 class="title small">${accent(c.homeTitle)}</h2>
-          <p>${esc(c.homeText)}${data.catalog.cafe ? ` ${esc(today())}.` : ''} <span data-cafe-deal></span></p>
+          <p>${esc(c.homeText)}${data.catalog.cafe ? ` <span data-today>${esc(today())}.</span>` : ''} <span data-cafe-deal></span></p>
         </div>
         <a class="btn btn-line" href="${link('cafe/')}">${esc(c.homeCta)} ${arrow}</a>
       </div>
@@ -254,7 +254,7 @@ function page() {
         <p class="lede">${esc(c.lede)}</p>
         <div class="actions">
           <a class="btn btn-ink" href="#kaart">${esc(c.toMenu)}</a>
-          ${cafe ? `<span class="tag tag-soft">${esc(today())}</span>` : ''}
+          ${cafe ? `<span class="tag tag-soft" data-today>${esc(today())}</span>` : ''}
         </div>
       </div>
       ${
@@ -320,9 +320,9 @@ export async function mountCafeBand(root) {
 export function start() {
   const main = $('#main');
   onUpdate(() => {
-    main.innerHTML = page();
+    put(main, page());
     reveal(main);
-    document.title = 'Blanche Café';
+    if (state.lang !== 'nl') document.title = 'Blanche Café';
     mountStamps(main);
   });
   account.onChange(() => mountStamps(main));

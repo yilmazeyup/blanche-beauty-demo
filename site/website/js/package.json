@@ -1,0 +1,4 @@
+{
+  "//": "The site's code is written as modules; the build scripts run some of it in Node (scripts/prerender.mjs).",
+  "type": "module"
+}

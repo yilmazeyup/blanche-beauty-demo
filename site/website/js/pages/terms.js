@@ -11,7 +11,7 @@
 // with the studio's own rules from Huidly. The 14 days to pay after a failed collection and the mail three days before
 // one are Huidly's (api/src/lib/subflow.js, GRACE_DAYS and NOTICE_DAYS): change them there and here together.
 import { offerNow, program } from '../club.js';
-import { $, S, byId, cancelRule, data, esc, link, money, onUpdate, state } from '../core.js';
+import { $, S, byId, cancelRule, data, esc, link, money, onUpdate, put, state } from '../core.js';
 
 const NL = (b, v) => `
   <h2 id="wie">Wie zijn wij</h2>
@@ -175,9 +175,9 @@ export function start() {
       club,
       offer,
     };
-    main.innerHTML = `
+    put(main, `
       <section class="page-head compact"><p class="eyebrow">${S('terms')}</p><h1 class="display">${S('termsTitle')}</h1></section>
-      <section class="band prose">${state.lang === 'nl' ? NL(b, v) : `<p class="note">${S('privacyBinding')}</p>${EN(b, v)}`}</section>`;
+      <section class="band prose">${state.lang === 'nl' ? NL(b, v) : `<p class="note">${S('privacyBinding')}</p>${EN(b, v)}`}</section>`);
     if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
   };
   onUpdate(draw);

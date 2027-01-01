@@ -3,7 +3,7 @@
 // The choice travels on to the booking (?behandeling, ?kleur, ?vorm, ?art: the nail art level and design it is). It can come in on the URL (?kleur, ?vorm, ?kunst), and
 // ?terug=app leads back to the app's shade studio (older versions of the app). Nothing loads before the visitor starts:
 // MediaPipe is about 12 MB. Inside the app (?in=app) the page is only the hand, and the app has the buttons (live-app.js).
-import { $, $$, L, S, data, esc, img, link, onUpdate, params, treatmentForShade } from '../core.js';
+import { $, $$, L, S, data, esc, img, link, onUpdate, params, put, treatmentForShade } from '../core.js';
 import { IN_APP } from '../in-app.js';
 import { arrow } from '../shell.js';
 import { ARTS, SHAPES, liveNails } from '../live-nails.js';
@@ -51,18 +51,18 @@ export async function start() {
   const fromApp = params.get('terug') === 'app';
   let captured = null; // the object URL of the last photo
 
-  main.innerHTML = `
+  put(main, `
     <section class="live">
       <div class="live-stage" id="live-stage" data-status="idle">
         <img class="live-poster" src="${img(POSTER)}" alt="" decoding="async" />
         <div class="live-intro">
-          <h1 class="display" data-t="liveTitle"></h1>
-          <p class="lede" data-t="liveText"></p>
+          <h1 class="display" data-t="liveTitle">${S('liveTitle')}</h1>
+          <p class="lede" data-t="liveText">${S('liveText')}</p>
           <div class="actions">
-            <button class="btn btn-cherry" type="button" data-start></button>
-            <button class="btn btn-line" type="button" data-sample></button>
+            <button class="btn btn-cherry" type="button" data-start>${S('liveStart')}</button>
+            <button class="btn btn-line" type="button" data-sample>${S('livePhoto')}</button>
           </div>
-          <p class="fine"><span data-t="livePrivacy"></span> <span data-t="liveSize"></span></p>
+          <p class="fine"><span data-t="livePrivacy">${S('livePrivacy')}</span> <span data-t="liveSize">${S('liveSize')}</span></p>
         </div>
         <p class="live-status" role="status" aria-live="polite"></p>
         <div class="live-tools">
@@ -74,15 +74,15 @@ export async function start() {
         <a class="live-back" data-back></a>
         <div class="live-chosen" aria-live="polite"></div>
         <fieldset class="live-field">
-          <legend data-t="liveShape"></legend>
+          <legend data-t="liveShape">${S('liveShape')}</legend>
           <div class="live-chips shapes" role="radiogroup" data-group="shape"></div>
         </fieldset>
         <fieldset class="live-field">
-          <legend data-t="liveColour"></legend>
+          <legend data-t="liveColour">${S('liveColour')}</legend>
           <div class="live-swatches" role="radiogroup" data-group="shade"></div>
         </fieldset>
         <fieldset class="live-field">
-          <legend data-t="liveArt"></legend>
+          <legend data-t="liveArt">${S('liveArt')}</legend>
           <div class="live-chips" role="radiogroup" data-group="art"></div>
         </fieldset>
         <div class="actions">
@@ -92,7 +92,7 @@ export async function start() {
     </section>
     <div class="live-sheet" hidden>
       <div class="live-sheet-card" role="dialog" aria-modal="true" aria-labelledby="live-sheet-title">
-        <h2 class="title" id="live-sheet-title" data-t="liveSheetTitle"></h2>
+        <h2 class="title" id="live-sheet-title" data-t="liveSheetTitle">${S('liveSheetTitle')}</h2>
         <img class="live-shot" alt="" />
         <div class="actions">
           <a class="btn btn-cherry" data-save download></a>
@@ -100,7 +100,7 @@ export async function start() {
           <button class="btn btn-line" type="button" data-again></button>
         </div>
       </div>
-    </div>`;
+    </div>`);
 
   const stage = $('#live-stage', main);
   const sheet = $('.live-sheet', main);
